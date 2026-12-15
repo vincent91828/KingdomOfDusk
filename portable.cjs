@@ -17,6 +17,8 @@ function harness(text){
    'loadStore();return {read:()=>copy({slot,s,undoStack,atlas,pins,selectedSave,endings,playback,sound,loaded,subtitles,mix}),'+
    'prime(){loaded=true;s.hp=132;s.steps=79;s.gear[0]="sprout";s.crafted=["sprout"];s.taken[idAt(0,55,61)]=1;'+
    's.bag=["buckler"];s.def+=2;undoStack=[newState()];pins={"0":[[54,60]]};atlas={"0":{"7":1}};'+
+   's.meet={0:1,2:1};s.discoveries={orchard:1,post:1,causeway:1};s.towerWays={0:0,1:1};s.chime=2;'+
+   'recordStudy(duel("1",55,61));atlas.passages={42:{how:"引魂燈"}};'+
    'selectedSave=copy({...s,steps:65,chart:atlas,labels:pins});endings=[0,2];playback=1;sound=false;mix.combat=24;mix.ui=0;subtitles=true},'+
    'next(){s.steps++;storeGame()},offline,loadStore}');
   const game=run(desk,{createObjectURL:b=>{blob=b;return "blob:mock"}},
@@ -33,6 +35,7 @@ function harness(text){
  const {slot:offlineSlot,...actual}=restored.read();
  assert.deepEqual(actual,state);
  assert.ok(offlineSlot.startsWith(slot+'.portable.'));
+ assert.ok(actual.atlas.field[1]&&actual.s.discoveries.post&&actual.selectedSave.chart.field[1]);
  restored.next();restored.loadStore();assert.equal(restored.read().s.steps,80);
  assert.equal(live.read().s.steps,79);
  const again=harness(await restored.save(true));

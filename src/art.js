@@ -1,6 +1,6 @@
 // All world art is drawn at the game's native pixel resolution.
 const board=document.getElementById('board'),view=board.getContext('2d'),bg=document.createElement('canvas');
-bg.width=544;bg.height=352;
+bg.width=544;bg.height=352;view.imageSmoothingEnabled=false;
 let ctx=view,seed=347,terrain=-1,lightFX=[],stepAnim=null,burst=null;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const rn=n=>Math.floor(rand()*n);
@@ -248,7 +248,14 @@ function makeWorld(){
  box(0,0,bg.width,bg.height,'#091220');
  ctx.save();ctx.translate(-patchX*32,-patchY*32);
  for(let y=patchY;y<patchY+19;y++)for(let x=patchX;x<patchX+25;x++){
-  if(!inside(x,y))continue;
+  if(!inside(x,y)){
+   if(r===land&&y>=r.h&&x>=0&&x<r.w){
+    const a=x*32,b=y*32;
+    box(a,b,32,32,'#112640');
+    for(let i=0;i<4;i++)box(a+(i*7+x*81)%19,b+4+i*8,8,1,'#284365')
+   }
+   continue
+  }
   let k=ground(x,y),i=r.style[y*r.w+x],t=themes[i],c=terrainKind(r,k,i),v=salt(x,y)%7;
   let a=x*32,b=y*32;
   if(c==='trees'){box(a,b,32,32,t[4]);continue}
@@ -478,6 +485,7 @@ function paintGame(now){
   fieldTraces(x,y,u,v,t,o,k);
   changedLandscape(x,y,u,v,t);
   memoryFloor(x,y,u,v,t,o);
+  if(postIsleArt(x,y,u,v,t,o))continue;
   if(o)special(o,t);
   else if(stagAt(x,y)){
    glow(u+16,v+14,28,'#6eeaff',.6);sprite('deer',u+16,v+26+Math.round(Math.sin(t/420)));star(u+27,v+5,honey)

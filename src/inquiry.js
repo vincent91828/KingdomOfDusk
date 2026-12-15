@@ -44,6 +44,7 @@ function pastResult(d,full=false){
  if(!logs)return '';
  return (full?['last','trial']:[logs.last?'last':'trial']).map(key=>{
   const rec=logs[key];if(!rec)return '';
+  if(!full&&rec.loss===(d.blocked?null:d.cost)&&rec.dead===d.lethal&&rec.heal===d.heal)return '';
   const label=(key==='last'?'上次交手':'上次試打')+(rec.phase?'〔昨日〕':'〔黃昏〕');
   const result=rec.loss==null?'未破防':'−'+rec.loss+' HP'+(rec.dead?' 倒下':rec.heal?'　+'+rec.heal:'');
   return '<div class="pastFight">'+label+' '+result+(full?'<br>攻 '+rec.atk+'　防 '+rec.def+'　'+rec.summary:'')+'</div>'
@@ -59,16 +60,19 @@ function fieldCard(d,compact=false){
  const level=insight(d);
  const info=level?'血 '+d.hp+'　攻 '+d.atk+'　防 '+d.def:'';
  const tag=d.field.name?'<span class="tactic">'+d.field.name+'</span>':'';
- const price='<b class="'+(d.lethal?'loss':'safe')+'">'+forecast(d)+'</b>';
+ const danger=d.lethal?'loss':d.cost>=d.start*.25?'costly':'safe';
+ const price='<b class="'+danger+'">'+forecast(d)+'</b>';
  if(compact)return (info?info+'<br>':'')+price+(tag?' · '+tag:'')+(level===2&&getHaul().total[d.k]?'<br>'+drops[d.k]+' ×1':'');
- return '<div class="encounterBand"><span>'+(info||'初見')+'</span>'+price+'</div>'+
+ const result=level===2&&!d.lethal?'<small>'+d.turns+' 回合　戰後 '+d.after+' HP</small>':'';
+ return '<div class="encounterBand">'+pix('enemy:'+d.k)+'<div><span>'+(info||'初見')+'</span>'+result+'</div>'+price+'</div>'+
   (tag?'<div class="tactic">'+d.field.detail+'</div>':'')+
-  (level===2?matchTable(d)+bossNote(d)+(d.lethal?'':'<p class="safe">戰後 '+d.after+' HP</p>'):'')+pastResult(d)
+  (level===2?bossNote(d):'')+pastResult(d)
 }
 // A single plan is shared by simulation, combat and every preview.
 // Direction-only actions require actual adjacency; travel time never
 // advances while someone browses equipment.
 function passReason(d){
+ if(inLine(d.k,d.x,d.y,d.r))return '和郵差排成一列';
  if(d.k==='8')return '從南面靠近';
  if(d.k==='5')return '昨日的軍禮';
  if(d.k==='7'&&s.bag.includes('lantern'))return '引魂燈';
@@ -87,6 +91,7 @@ function battlefield(k,x,y,r,kit){
  if(k==='nettle'&&s.phase)apply('含苞','蝕毒尚未甦醒',{quiet:true});
  if(k==='4'&&near&&s.y<y)apply('背襲','防禦 −6',{armor:6});
  if(k==='8'&&near&&s.x===x&&s.y>y)apply('盲側','第二顆頭沒看見你',{slow:true});
+ if(atInspection(k,x,y,r)&&s.dark[idAt(0,53,84)])apply('燈下無影','失去穿甲，防禦 −7',{quiet:true,armor:7});
  if(k==='6'&&kit.includes('hammer'))apply('碎岩','防禦 −8',{armor:8});
  if(at(60,28)&&k==='9'&&royalLights()===0)apply('失去炬火','防禦 −10，先攻消失',{armor:10,quiet:true});
  if(at(60,21)&&k==='Y'){

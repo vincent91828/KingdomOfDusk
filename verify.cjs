@@ -7,6 +7,9 @@ const rules=part("'use strict';","// All world art")+part('const packedJourney='
 const test=()=>{
  let d,stepAnim,burst,gold='gold',lastToast,backing={};
  const localStorage={setItem:(k,v)=>backing[k]=v,getItem:k=>backing[k]??null};
+ var document={getElementById:()=>({classList:{add(){}},querySelectorAll:()=>[]}),querySelectorAll:()=>[]};
+ function icon(){return ''} function pix(){return ''} function paintIcons(){}
+ function drawAtlas(){return {left:0,top:0,scale:1}}
  function openDialog(tag,title,body,options){d={tag,title,body,options};modal=true;stopWalk()}
  function closeDialog(){modal=false;d=null}
  function playClash(plan,done){assert.ok(!plan.lethal);done()}
@@ -117,6 +120,35 @@ const test=()=>{
  interact(36,84);choose('候潮碼頭');assert.deepEqual([s.x,s.y,s.phase],[58,76,1]);
  undo();assert.equal(s.x,36);
  console.log('Ferry docks, return layer and rewind passed');
+ start();s.x=58;s.y=76;s.beacon=true;reveal();
+ interact(58,77);assert.ok(!d.options.some(a=>a[0]==='回信礁'));closeDialog();
+ s.discoveries.post=1;interact(58,77);choose('回信礁');assert.equal(here(),'回信礁');
+ trip(50,82);const inspectorPlan=()=>duel('7',50,81);
+ assert.ok(inspectorPlan().beats[0].kind==='hero');assert.equal(inspectorPlan().ability,'穿甲');
+ trip(53,84,50,82);assert.equal(inspectorPlan().ability,'');
+ for(let n=0;n<7&&!inspectorPlan().pass;n++)trip(50,83,50,82);
+ assert.ok(inspectorPlan().pass);
+ const a0=s.atk;trip(50,81,50,78);assert.equal(s.kills,0);assert.equal(s.atk,a0+2);
+ undo();assert.equal(s.atk,a0);go(50,78);assert.equal(s.atk,a0+2);
+ trip(50,86);interact(50,87);choose('候潮碼頭');assert.deepEqual([s.x,s.y],[58,76]);
+ console.log('Mail island, light, porter timing, zero-kill reward and return passed');
+ // A plausible early kit and late kit should each be able to overturn a
+ // lethal prediction with information, without changing the inventory.
+ start();Object.assign(s,{hp:300,max:300,atk:19,def:17});
+ const choke=()=>duel('scarab',83,58);
+ assert.ok(choke().lethal);s.dark[idAt(0,81,57)]=1;
+ assert.equal(choke().cost,182);assert.equal(choke().after,118);
+ const bud=()=>duel('nettle',36,58);
+ assert.ok(bud().lethal);s.phase=1;assert.equal(bud().cost,126);
+ start();Object.assign(s,{hp:900,max:900,atk:72,def:52,x:60,y:22});
+ assert.ok(checkKing().lethal);
+ s.y=20;s.phase=1;s.dark[idAt(0,58,34)]=1;s.dark[idAt(0,62,34)]=1;
+ assert.equal(checkKing().cost,414);
+ start();s.x=55;s.y=60;reveal();const locked=slime();
+ assert.ok(!fieldCard(locked).includes('23'));recordStudy(locked,true);
+ assert.equal((fieldCard(locked).match(/12 HP/g)||[]).length,1);
+ s.atk+=2;assert.ok(fieldCard(slime()).includes('上次試打'));
+ console.log('Three lethal routes overturned and cost display verified');
  // A gate is an object on ordinary ground. Every open gate costs exactly
  // one key, survives a reload and disappears in both time layers.
  const locks=[...things.values()].filter(o=>o.k==='g');
@@ -140,9 +172,6 @@ const test=()=>{
  }
  console.log('Locks in both layers, three tower returns, legacy recovery and incidental contact passed');
  // Run the real map and retry menus on old saves and on both sides of a stat threshold.
- var document={getElementById:()=>({classList:{add(){}},querySelectorAll:()=>[]}),querySelectorAll:()=>[]};
- function icon(){return ''} function pix(){return ''} function paintIcons(){}
- function drawAtlas(){return {left:0,top:0,scale:1}}
  start();mapDialog();assert.ok(d.body.includes('chartMap')&&!d.body.includes('retryOpen'));closeDialog();
  const first=keyAt(55,61);
  s.challenges={[first]:1};s.hp=1;

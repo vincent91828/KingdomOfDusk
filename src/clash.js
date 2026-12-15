@@ -32,7 +32,7 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  entry[3]=Math.max(0,entry[3]-field.armor);
  if(field.quiet||field.slow&&entry[4]==='連擊')entry[4]='';
  const [name,hp,atk,def,ability]=entry,boss=bosses[k],ward=!!boss&&s.bag.includes(boss.relic);
- const pass=!!s.spared[keyAt(x,y,r)]||k==='5'&&s.phase===1||k==='8'&&s.room===r&&s.x===x&&s.y===y+1||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
+ const pass=inLine(k,x,y,r)||!!s.spared[keyAt(x,y,r)]||k==='5'&&s.phase===1||k==='8'&&s.room===r&&s.x===x&&s.y===y+1||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
  const initial=stats(kit),first=ability==='先攻'||kit.includes('basalt');
  const dodges=[s.bag.includes('wind')?'順風貝':'',s.bag.includes('feather')?'風羽披肩':'',kit.includes('time')?'時蝕懷錶':''].filter(Boolean);
  let amber=kit.includes('amber')?7:0,thread=s.bag.includes('thread')?12:0;

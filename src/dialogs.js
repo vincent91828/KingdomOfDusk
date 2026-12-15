@@ -114,6 +114,7 @@ function drawAtlas(canvas,mini=false){
  for(let [x,y] of points){
   let o=objectAt(x,y);
   if(o?.k==='portal'&&(o.style!=='ivy'||s.taken['path'+o.id]))badge(x,y,'#fff2c1',mini?2:5,'square');
+  if(o?.k==='boat')badge(x,y,'#e66155',mini?2:5,'square');
   if(o?.k==='g')badge(x,y,'#ffce59',mini?2:5,'square');
   if(o?.k==='camp'&&s.lit[o.id])badge(x,y,'#ffb044',mini?3:7,'diamond');
   if(o?.k==='smith')badge(x,y,'#ec995e',mini?3:6,'square');

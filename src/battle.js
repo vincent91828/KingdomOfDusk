@@ -182,7 +182,7 @@ function stopFilm(finish){
 function endTrial(b){
  b.finished=true;b.paused=true;
  const d=b.d,other=b.choices[1-b.index];
- if(b.choices[0]===d&&d.kit.every((id,i)=>id===s.gear[i]))recordStudy(d,true);
+ if(d.kit.every((id,i)=>id===s.gear[i]))recordStudy(d,true);
  let bonus='';
  if(other&&!d.lethal&&!other.lethal){
   const delta=other.cost-d.cost;

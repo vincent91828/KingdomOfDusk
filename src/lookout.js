@@ -14,7 +14,7 @@ function attachView(kind){
  const el=$('distance');
  panorama={el,kind,drift:0,want:0,last:0};
  el.onpointermove=e=>{
-  const rect=el.getBoundingClientRect();if(rect.width&&panorama)panorama.want=(e.clientX-rect.left)/rect.width-.5
+  const rect=el.getBoundingClientRect();if(rect.width&&panorama?.el===el)panorama.want=(e.clientX-rect.left)/rect.width-.5
  };
  el.onpointerleave=()=>{if(panorama)panorama.want=0};
  viewDistance(performance.now(),true)

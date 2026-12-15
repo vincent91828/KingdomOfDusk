@@ -471,7 +471,13 @@ aside{padding:1.05em 1em;gap:.55em}
 
 /* Encounter ledger */
 .encounterBand{display:flex;align-items:center;justify-content:space-between;gap:.85em;flex-wrap:wrap;padding:.82em 1em;background:linear-gradient(95deg,#192f42,#0b1728);border-inline:2px solid #b48b53;color:#f4e1be;font-variant-numeric:tabular-nums}
-.encounterBand .loss{color:#ffab99}
+#copy .encounterBand b.loss,#look b.loss{color:#ff958c}
+#copy .encounterBand b.costly,#look b.costly{color:#ffcb77}
+#copy .encounterBand b.safe{color:#a0eacd}
+.encounterBand .pix{width:3.4em;height:3.4em;filter:drop-shadow(0 .2em .25em #0c0c1e)}
+.encounterBand>div{flex:1 1 auto}
+.encounterBand small{display:block;color:#c2d9e9;font-size:.89em}
+@media(max-width:540px){.encounterBand{padding:.4em .6em;gap:.2em .65em}.encounterBand .pix{width:2.8em;height:2.8em}.encounterBand b{margin-left:auto}}
 .traitRule,.pastFight,.tactic{font-size:.925em;line-height:1.6}
 .tactic{color:#8ee3d5}.pastFight{margin:.5em 0;padding:.45em .8em;border-left:2px solid #638ea2;background:#18304880;color:#c2d6e8}
 .traitRule{color:#edcf9d;margin:.4em 0}.tactic:not(span){padding:.5em .1em}

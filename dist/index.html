@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>暮鐘之國 · 水中的王城</title>
+<title>暮鐘之國 · 第八封信</title>
 <style id="visuals">
 :root{color-scheme:dark;--gold:#f1d39a;--soft:#b8c9df;--ink:#091323;--hair:#b69b64a6;--serif:'Noto Serif TC','Songti TC','Source Han Serif TC','Noto Serif CJK TC',PMingLiU,serif;--s:min(1vw,1.6vh)}
 *{box-sizing:border-box}
@@ -478,7 +478,13 @@ aside{padding:1.05em 1em;gap:.55em}
 
 /* Encounter ledger */
 .encounterBand{display:flex;align-items:center;justify-content:space-between;gap:.85em;flex-wrap:wrap;padding:.82em 1em;background:linear-gradient(95deg,#192f42,#0b1728);border-inline:2px solid #b48b53;color:#f4e1be;font-variant-numeric:tabular-nums}
-.encounterBand .loss{color:#ffab99}
+#copy .encounterBand b.loss,#look b.loss{color:#ff958c}
+#copy .encounterBand b.costly,#look b.costly{color:#ffcb77}
+#copy .encounterBand b.safe{color:#a0eacd}
+.encounterBand .pix{width:3.4em;height:3.4em;filter:drop-shadow(0 .2em .25em #0c0c1e)}
+.encounterBand>div{flex:1 1 auto}
+.encounterBand small{display:block;color:#c2d9e9;font-size:.89em}
+@media(max-width:540px){.encounterBand{padding:.4em .6em;gap:.2em .65em}.encounterBand .pix{width:2.8em;height:2.8em}.encounterBand b{margin-left:auto}}
 .traitRule,.pastFight,.tactic{font-size:.925em;line-height:1.6}
 .tactic{color:#8ee3d5}.pastFight{margin:.5em 0;padding:.45em .8em;border-left:2px solid #638ea2;background:#18304880;color:#c2d6e8}
 .traitRule{color:#edcf9d;margin:.4em 0}.tactic:not(span){padding:.5em .1em}
@@ -509,7 +515,7 @@ aside{padding:1.05em 1em;gap:.55em}
 </svg>
 <h1>暮鐘之國</h1>
 <div class="subtitle">Kingdom of Dusk</div>
-<div class="chapter">水中的王城</div>
+<div class="chapter">第八封信</div>
 <nav id="mainNav">
 <button id="play" class="ornate"><span id="playtext">開始旅程</span></button>
 <button id="newTitle" hidden>新的旅程</button>
@@ -1330,7 +1336,7 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  entry[3]=Math.max(0,entry[3]-field.armor);
  if(field.quiet||field.slow&&entry[4]==='連擊')entry[4]='';
  const [name,hp,atk,def,ability]=entry,boss=bosses[k],ward=!!boss&&s.bag.includes(boss.relic);
- const pass=!!s.spared[keyAt(x,y,r)]||k==='5'&&s.phase===1||k==='8'&&s.room===r&&s.x===x&&s.y===y+1||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
+ const pass=inLine(k,x,y,r)||!!s.spared[keyAt(x,y,r)]||k==='5'&&s.phase===1||k==='8'&&s.room===r&&s.x===x&&s.y===y+1||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
  const initial=stats(kit),first=ability==='先攻'||kit.includes('basalt');
  const dodges=[s.bag.includes('wind')?'順風貝':'',s.bag.includes('feather')?'風羽披肩':'',kit.includes('time')?'時蝕懷錶':''].filter(Boolean);
  let amber=kit.includes('amber')?7:0,thread=s.bag.includes('thread')?12:0;
@@ -1721,6 +1727,7 @@ function pastResult(d,full=false){
  if(!logs)return '';
  return (full?['last','trial']:[logs.last?'last':'trial']).map(key=>{
   const rec=logs[key];if(!rec)return '';
+  if(!full&&rec.loss===(d.blocked?null:d.cost)&&rec.dead===d.lethal&&rec.heal===d.heal)return '';
   const label=(key==='last'?'上次交手':'上次試打')+(rec.phase?'〔昨日〕':'〔黃昏〕');
   const result=rec.loss==null?'未破防':'−'+rec.loss+' HP'+(rec.dead?' 倒下':rec.heal?'　+'+rec.heal:'');
   return '<div class="pastFight">'+label+' '+result+(full?'<br>攻 '+rec.atk+'　防 '+rec.def+'　'+rec.summary:'')+'</div>'
@@ -1736,16 +1743,19 @@ function fieldCard(d,compact=false){
  const level=insight(d);
  const info=level?'血 '+d.hp+'　攻 '+d.atk+'　防 '+d.def:'';
  const tag=d.field.name?'<span class="tactic">'+d.field.name+'</span>':'';
- const price='<b class="'+(d.lethal?'loss':'safe')+'">'+forecast(d)+'</b>';
+ const danger=d.lethal?'loss':d.cost>=d.start*.25?'costly':'safe';
+ const price='<b class="'+danger+'">'+forecast(d)+'</b>';
  if(compact)return (info?info+'<br>':'')+price+(tag?' · '+tag:'')+(level===2&&getHaul().total[d.k]?'<br>'+drops[d.k]+' ×1':'');
- return '<div class="encounterBand"><span>'+(info||'初見')+'</span>'+price+'</div>'+
+ const result=level===2&&!d.lethal?'<small>'+d.turns+' 回合　戰後 '+d.after+' HP</small>':'';
+ return '<div class="encounterBand">'+pix('enemy:'+d.k)+'<div><span>'+(info||'初見')+'</span>'+result+'</div>'+price+'</div>'+
   (tag?'<div class="tactic">'+d.field.detail+'</div>':'')+
-  (level===2?matchTable(d)+bossNote(d)+(d.lethal?'':'<p class="safe">戰後 '+d.after+' HP</p>'):'')+pastResult(d)
+  (level===2?bossNote(d):'')+pastResult(d)
 }
 // A single plan is shared by simulation, combat and every preview.
 // Direction-only actions require actual adjacency; travel time never
 // advances while someone browses equipment.
 function passReason(d){
+ if(inLine(d.k,d.x,d.y,d.r))return '和郵差排成一列';
  if(d.k==='8')return '從南面靠近';
  if(d.k==='5')return '昨日的軍禮';
  if(d.k==='7'&&s.bag.includes('lantern'))return '引魂燈';
@@ -1764,6 +1774,7 @@ function battlefield(k,x,y,r,kit){
  if(k==='nettle'&&s.phase)apply('含苞','蝕毒尚未甦醒',{quiet:true});
  if(k==='4'&&near&&s.y<y)apply('背襲','防禦 −6',{armor:6});
  if(k==='8'&&near&&s.x===x&&s.y>y)apply('盲側','第二顆頭沒看見你',{slow:true});
+ if(atInspection(k,x,y,r)&&s.dark[idAt(0,53,84)])apply('燈下無影','失去穿甲，防禦 −7',{quiet:true,armor:7});
  if(k==='6'&&kit.includes('hammer'))apply('碎岩','防禦 −8',{armor:8});
  if(at(60,28)&&k==='9'&&royalLights()===0)apply('失去炬火','防禦 −10，先攻消失',{armor:10,quiet:true});
  if(at(60,21)&&k==='Y'){
@@ -1840,7 +1851,7 @@ function addPier(p){
 piers.forEach(addPier);
 function activeFerry(){return !!(s.beacon||s.discoveries.post)}
 function takeFerry(o){
- const ports=piers.filter(p=>p!==o.port);
+ const ports=piers.filter(p=>p!==o.port&&(p!==outpost||s.discoveries.post));
  const actions=ports.map(dest=>[dest.name,()=>{
   if(!activeFerry()||s.room!==0||Math.abs(s.x-o.x)+Math.abs(s.y-o.y)!==1)return;
   checkpoint();closeDialog();moveWorld(0,...dest.landing,s.phase);
@@ -1873,7 +1884,7 @@ for(const [r,x,y,role,name,story,pastStory] of witnesses){
 const girlSpots=[
  [L,58,61,'村口','「你送信會走到明天嗎？那你可以先替我看看海嗎？」','「井後面有爸爸爬過的梯子。你不信？我把他掉的鈕扣撿來了。」'],
  [abbey,13,7,'紅頂禮拜堂','「爸爸讓我低頭，數到八。數到七的時候，繩子就掉下來了。」','「他們把媽媽的鞋擺反了。她喜歡看海，不喜歡看山。」'],
- [L,96,32,'暮鴉墓園','「我來量身高。去年在這裡，前年也在這裡。」','「白床單裡有海的味道。你幫我抓住這一角。」'],
+ [L,96,32,'暮鴉墓園','「去年我有這麼高。前年也這麼高。後來我就沒削過鉛筆了。」','「白床單裡有海的味道。你幫我抓住這一角。」'],
  [loft,11,9,'岬角','「我在鏡子背面畫了好多門。燈一熄掉，就能走進去。」','「爸爸說我只能選一個明天。那我就選有風的。」'],
  [tower,14,8,'鐘繩下','「原來那麼響的東西，只要一根這麼細的線。」','「再等我一下。我想記住今天的你。」']
 ];
@@ -1892,6 +1903,7 @@ function witnessLine(o){
  const yesterday=s.phase&&o.pastStory,home=o.visit===0;
  if(home&&s.discoveries.orchard)return '「樹真的照我畫的那樣子長了！我在最中間留了一顆，給你。」';
  if(o.visit===3&&s.beacon)return '「你看，海上也有人眨眼！我就知道那邊還有人。」';
+ if(o.visit===4&&s.taken[mailSlot.id])return '「我把你畫得高了一點點，這樣才看得到海。」';
  if(o.visit===4&&s.discoveries.post)return '「信上有媽媽畫的船。這次我想自己拉繩子。」';
  if(o.k==='host'){
   if(s.discoveries.post)return '「退房了？好，父女二人……咦，這頁我終於寫完了。」';
@@ -1913,7 +1925,7 @@ function witnessLine(o){
    break;
   case 'hunter':
    if(!s.phase)return o.story;
-   if(s.marks.includes('白鹿印'))return '「原來連你也聽過牠的心跳。把這根線帶走吧，我不再追了。」';
+   if(s.marks.includes('白鹿印'))return '「原來連你也聽過牠的心跳。把這根線留在這兒吧，我不再追了。」';
    break;
   case 'digger':
    if(s.marks.includes('餘燼印'))return '「主教的爐子滅了。今天總算有一片葉子，落到她墓上。」';
@@ -1952,9 +1964,71 @@ function openNotebook(){
 }
 
 
+// The last stop reuses empty sea, within the original map. The porter walks
+// only when the player moves. Two ticks per opening avoid checkerboard locks.
+const outpost={name:'回信礁',x:50,y:87,landing:[50,86]};
+piers.push(outpost);addPier(outpost);
+rect(L,46,83,9,3,'.',6);rect(L,48,82,5,1,'.',6);
+rect(L,47,78,7,3,'.',6);rect(L,50,80,1,7,'-',6);
+named(L,50,82,5,5,'回信礁','紙船最後停泊的地方。');
+scatter(L,'bloom',[47,84,53,85,48,79,51,78]);
+scatter(L,'!',[47,83,53,83,48,80,52,80]);
+const inspector=guard(L,50,81,'7',215,28,25);
+bindRanks();
+inspector.profile[0]='驗信的亡魂';
+lookingGlass(L,51,84,53,84,'郵差踩著一排濕漉漉的鞋印，走到橋頭。每逢兩頂帽簷重疊，驗信人就欠一次身。');
+const mailSlot=put(L,50,78,'cache',{name:'第八封信',text:'收件人寫著「那位從王國外走進來的人」。信封裡是莉亞畫的你，肩上趴著那隻紙鳥。攻擊 +2，生命上限與生命 +25',atk:2,hp:25});
+tale(L,46,85,'sign','投遞區外','王國境內，一枚。境外，兩枚。\n\n寄往明天的郵件，不收郵資。',{pastStory:'今日投件七封。郵差一名未歸。'});
+tale(L,52,79,'picture','寄件口','紙船裡的字跡浮上來，又沉下去。',{vista:'west',pastStory:'紙船向著王國之外的海面，排成一條細線。'});
+const porterX=()=>[47,48,49,50,50,51,52,53,52,51,50,50,49,48][s.steps%14];
+function atInspection(k,x,y,r){
+ return k==='7'&&r===0&&x===50&&y===81
+}
+function inLine(k,x,y,r){
+ return atInspection(k,x,y,r)&&s.room===r&&s.x===50&&s.y===82&&porterX()===50
+}
+function postIsleArt(x,y,u,v,t,o){
+ if(s.room!==0||x<46||x>54||y<78||y>86)return;
+ const a=u+16,b=v+16;
+ if(y===83&&x>=47&&x<=53){
+  for(const n of [-1,1]){
+   box(a+5*n,b+n*3,4,2,'#624545');box(a+5*n,b+n*3+3,2,1,'#624545');
+  }
+  if(!s.taken[inspector.id]&&x===porterX()){
+   ctx.save();ctx.globalAlpha=s.phase ? .78 : .46;
+   sprite('npc',a,b+8,{l:'#86efff',g:'#91c3ff',k:'#497597',p:ice});
+   box(a-10,b-15,21,4,'#2178ae');box(a-7,b-19,14,5,'#87c1cd');
+   box(a+5,b,9,7,'#694032');box(a+6,b+1,7,3,honey);
+   ctx.restore()
+  }
+ }
+ if(x===50&&y===82&&!s.taken[inspector.id]&&!s.spared[inspector.id]){
+  const clear=porterX()===50;
+  for(const j of [-1,1]){
+   box(a+j*12,b-15,2,30,clear?'#a4ffde':'#8e5e49');
+   if(clear)star(a+j*12,b-9,honey)
+  }
+  if(clear)glow(a,b-8,21,'#72e6c5',.36)
+ }
+ if(y===79&&x===50){
+  box(a-5,b,11,6,'#fff2c9');beam(a-5,b,a,b+4,bronze);beam(a,b+4,a+5,b,bronze);
+  box(a-1,b+3,3,2,red)
+ }
+ if(o?.id===mailSlot.id){
+  box(a-11,b-13,23,27,ink);box(a-9,b-12,19,24,'#a23e46');box(a-7,b-11,15,21,'#d05a4e');
+  box(a-6,b-6,13,4,ink);box(a-12,b-14,25,4,bronze);box(a-11,b-13,23,1,gold);
+  star(a,b+4,honey);paperBird(a-2,b-18+Math.sin(t/275),ice,2);return true
+ }
+ if(s.taken[mailSlot.id]&&y===81&&watery(ground(x,y))&&x!==50){
+  const n=salt(x,y)%7000;let z=(n+Math.floor(t*.45))%240;
+  if(z<90)paperBird(a,b-10+z*.16,honey,1)
+ }
+ return false
+}
+
 // All world art is drawn at the game's native pixel resolution.
 const board=document.getElementById('board'),view=board.getContext('2d'),bg=document.createElement('canvas');
-bg.width=544;bg.height=352;
+bg.width=544;bg.height=352;view.imageSmoothingEnabled=false;
 let ctx=view,seed=347,terrain=-1,lightFX=[],stepAnim=null,burst=null;
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const rn=n=>Math.floor(rand()*n);
@@ -2202,7 +2276,14 @@ function makeWorld(){
  box(0,0,bg.width,bg.height,'#091220');
  ctx.save();ctx.translate(-patchX*32,-patchY*32);
  for(let y=patchY;y<patchY+19;y++)for(let x=patchX;x<patchX+25;x++){
-  if(!inside(x,y))continue;
+  if(!inside(x,y)){
+   if(r===land&&y>=r.h&&x>=0&&x<r.w){
+    const a=x*32,b=y*32;
+    box(a,b,32,32,'#112640');
+    for(let i=0;i<4;i++)box(a+(i*7+x*81)%19,b+4+i*8,8,1,'#284365')
+   }
+   continue
+  }
   let k=ground(x,y),i=r.style[y*r.w+x],t=themes[i],c=terrainKind(r,k,i),v=salt(x,y)%7;
   let a=x*32,b=y*32;
   if(c==='trees'){box(a,b,32,32,t[4]);continue}
@@ -2432,6 +2513,7 @@ function paintGame(now){
   fieldTraces(x,y,u,v,t,o,k);
   changedLandscape(x,y,u,v,t);
   memoryFloor(x,y,u,v,t,o);
+  if(postIsleArt(x,y,u,v,t,o))continue;
   if(o)special(o,t);
   else if(stagAt(x,y)){
    glow(u+16,v+14,28,'#6eeaff',.6);sprite('deer',u+16,v+26+Math.round(Math.sin(t/420)));star(u+27,v+5,honey)
@@ -2692,7 +2774,7 @@ function ground(x,y){
 function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=things.get(key);
- if(o?.k==='boat'&&!activeFerry())return null;
+ if(o?.k==='boat'&&(!activeFerry()||o.port===outpost&&!s.discoveries.post))return null;
  if(o?.k==='girl'&&!childPresent(o))return null;
  if(o===pearBank&&rootAwake())return null;
  if(o?.returnOf!=null&&s.towerWays?.[o.returnOf]==null)return null;
@@ -2769,6 +2851,8 @@ function focusInfo(x,y){
  if(k==='spring')return [o.name,'一次回復 '+o.amount+' HP。滿血時留在原地。'];
  if(k==='portal'&&o.returnOf!=null)return [o.returnOf===1?'升降臺':'潮門',''];
  if(k==='portal'&&o.style==='border')return [o.name,'通往'+o.bearing+'境，踏入後可原路折返。'];
+ if(o?.id===mailSlot.id)return ['紅色郵筒',''];
+ if(o?.harvest)return ['金色的梨',''];
  if(k==='cache')return ['封存的寶箱','灰塵下透出一點光。'];
  if(k==='keeper')return ['巡爐狸','牠沒有敵意，似乎想交換什麼。'];
  if(k==='crack'||k==='seal')return [k==='crack'?'龜裂的石壁':'金色封印','走近調查，這裡似乎藏著一條路。'];
@@ -2884,7 +2968,7 @@ function fight(k,x,y,clicked,review=false){
  opts.push(['模擬戰鬥',()=>trialClash(d,()=>fight(k,x,y,true,true))]);
  opts.push(['調整裝備',()=>forgeUI(s.crafted.length?'gear':'forge',null,'',null,{k,x,y})]);
  opts.push(['先離開',closeDialog]);
- openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(d.ability||'近戰'),d.name,msg,opts)
+ openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(d.ability||'近戰'),d.name,msg,opts);paintIcons($('copy'))
 }
 function remember(id,title,body){
  if(!s.read[id]){s.read[id]=[here(),title,body];dirty=true}
@@ -3132,6 +3216,7 @@ function drawAtlas(canvas,mini=false){
  for(let [x,y] of points){
   let o=objectAt(x,y);
   if(o?.k==='portal'&&(o.style!=='ivy'||s.taken['path'+o.id]))badge(x,y,'#fff2c1',mini?2:5,'square');
+  if(o?.k==='boat')badge(x,y,'#e66155',mini?2:5,'square');
   if(o?.k==='g')badge(x,y,'#ffce59',mini?2:5,'square');
   if(o?.k==='camp'&&s.lit[o.id])badge(x,y,'#ffb044',mini?3:7,'diamond');
   if(o?.k==='smith')badge(x,y,'#ec995e',mini?3:6,'square');
@@ -4691,7 +4776,7 @@ function valveArt(o,a,b,t){
  disk(a,b+9,13,4,ink);box(a-6,b,13,11,'#784941');box(a-4,b+1,2,10,bronze);
  disk(a,b-2,12,12,ink);disk(a,b-2,10,10,col);disk(a,b-2,8,8,'#2b2541');
  for(let i=0;i<6;i++){
-  let rad=i*Math.PI/3+(opened?.7:0);
+  let rad=i*Math.PI/3+(opened ? .7 : 0);
   beam(a,b-2,a+10*Math.cos(rad),b-2+10*Math.sin(rad),col,2)
  }
  disk(a,b-2,4,4,bronze);disk(a,b-3,2,2,honey);
@@ -4910,8 +4995,8 @@ function memoryScene(t){
  if(s.room!==abbey.id||!s.phase||!nowVisible(11,6))return;
  // The silent service. A strand parts, the candles stop and the paper
  // calendar ignites. The loop never takes movement away from the player.
- const a=11*32+16,b=6*32+16,q=still?.68:(t%10500)/10500;
- const fade=still?.68:Math.min(1,q*8,(1-q)*7),cut=Math.min(1,Math.max(0,(q-.46)*8));
+ const a=11*32+16,b=6*32+16,q=still ? .68 : (t%10500)/10500;
+ const fade=still ? .68 : Math.min(1,q*8,(1-q)*7),cut=Math.min(1,Math.max(0,(q-.46)*8));
  ctx.save();ctx.globalAlpha=fade*.75;
  beam(a,b-130,a,b-60-16*cut,'#f3cc85',2);
  disk(a,b-46,15,15,'#694657');disk(a,b-46,12,12,'#deb968');
@@ -4943,7 +5028,7 @@ function attachView(kind){
  const el=$('distance');
  panorama={el,kind,drift:0,want:0,last:0};
  el.onpointermove=e=>{
-  const rect=el.getBoundingClientRect();if(rect.width&&panorama)panorama.want=(e.clientX-rect.left)/rect.width-.5
+  const rect=el.getBoundingClientRect();if(rect.width&&panorama?.el===el)panorama.want=(e.clientX-rect.left)/rect.width-.5
  };
  el.onpointerleave=()=>{if(panorama)panorama.want=0};
  viewDistance(performance.now(),true)
@@ -5288,7 +5373,7 @@ function stopFilm(finish){
 function endTrial(b){
  b.finished=true;b.paused=true;
  const d=b.d,other=b.choices[1-b.index];
- if(b.choices[0]===d&&d.kit.every((id,i)=>id===s.gear[i]))recordStudy(d,true);
+ if(d.kit.every((id,i)=>id===s.gear[i]))recordStudy(d,true);
  let bonus='';
  if(other&&!d.lethal&&!other.lethal){
   const delta=other.cost-d.cost;
@@ -5898,7 +5983,7 @@ const score=(()=>{
 })();
 
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 水中的王城</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 第八封信</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -5906,7 +5991,7 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V11'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V12'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){

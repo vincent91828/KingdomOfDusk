@@ -51,7 +51,7 @@ function addPier(p){
 piers.forEach(addPier);
 function activeFerry(){return !!(s.beacon||s.discoveries.post)}
 function takeFerry(o){
- const ports=piers.filter(p=>p!==o.port);
+ const ports=piers.filter(p=>p!==o.port&&(p!==outpost||s.discoveries.post));
  const actions=ports.map(dest=>[dest.name,()=>{
   if(!activeFerry()||s.room!==0||Math.abs(s.x-o.x)+Math.abs(s.y-o.y)!==1)return;
   checkpoint();closeDialog();moveWorld(0,...dest.landing,s.phase);

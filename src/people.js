@@ -14,7 +14,7 @@ for(const [r,x,y,role,name,story,pastStory] of witnesses){
 const girlSpots=[
  [L,58,61,'村口','「你送信會走到明天嗎？那你可以先替我看看海嗎？」','「井後面有爸爸爬過的梯子。你不信？我把他掉的鈕扣撿來了。」'],
  [abbey,13,7,'紅頂禮拜堂','「爸爸讓我低頭，數到八。數到七的時候，繩子就掉下來了。」','「他們把媽媽的鞋擺反了。她喜歡看海，不喜歡看山。」'],
- [L,96,32,'暮鴉墓園','「我來量身高。去年在這裡，前年也在這裡。」','「白床單裡有海的味道。你幫我抓住這一角。」'],
+ [L,96,32,'暮鴉墓園','「去年我有這麼高。前年也這麼高。後來我就沒削過鉛筆了。」','「白床單裡有海的味道。你幫我抓住這一角。」'],
  [loft,11,9,'岬角','「我在鏡子背面畫了好多門。燈一熄掉，就能走進去。」','「爸爸說我只能選一個明天。那我就選有風的。」'],
  [tower,14,8,'鐘繩下','「原來那麼響的東西，只要一根這麼細的線。」','「再等我一下。我想記住今天的你。」']
 ];
@@ -33,6 +33,7 @@ function witnessLine(o){
  const yesterday=s.phase&&o.pastStory,home=o.visit===0;
  if(home&&s.discoveries.orchard)return '「樹真的照我畫的那樣子長了！我在最中間留了一顆，給你。」';
  if(o.visit===3&&s.beacon)return '「你看，海上也有人眨眼！我就知道那邊還有人。」';
+ if(o.visit===4&&s.taken[mailSlot.id])return '「我把你畫得高了一點點，這樣才看得到海。」';
  if(o.visit===4&&s.discoveries.post)return '「信上有媽媽畫的船。這次我想自己拉繩子。」';
  if(o.k==='host'){
   if(s.discoveries.post)return '「退房了？好，父女二人……咦，這頁我終於寫完了。」';
@@ -54,7 +55,7 @@ function witnessLine(o){
    break;
   case 'hunter':
    if(!s.phase)return o.story;
-   if(s.marks.includes('白鹿印'))return '「原來連你也聽過牠的心跳。把這根線帶走吧，我不再追了。」';
+   if(s.marks.includes('白鹿印'))return '「原來連你也聽過牠的心跳。把這根線留在這兒吧，我不再追了。」';
    break;
   case 'digger':
    if(s.marks.includes('餘燼印'))return '「主教的爐子滅了。今天總算有一片葉子，落到她墓上。」';

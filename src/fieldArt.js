@@ -35,7 +35,7 @@ function valveArt(o,a,b,t){
  disk(a,b+9,13,4,ink);box(a-6,b,13,11,'#784941');box(a-4,b+1,2,10,bronze);
  disk(a,b-2,12,12,ink);disk(a,b-2,10,10,col);disk(a,b-2,8,8,'#2b2541');
  for(let i=0;i<6;i++){
-  let rad=i*Math.PI/3+(opened?.7:0);
+  let rad=i*Math.PI/3+(opened ? .7 : 0);
   beam(a,b-2,a+10*Math.cos(rad),b-2+10*Math.sin(rad),col,2)
  }
  disk(a,b-2,4,4,bronze);disk(a,b-3,2,2,honey);

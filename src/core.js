@@ -68,7 +68,7 @@ function ground(x,y){
 function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=things.get(key);
- if(o?.k==='boat'&&!activeFerry())return null;
+ if(o?.k==='boat'&&(!activeFerry()||o.port===outpost&&!s.discoveries.post))return null;
  if(o?.k==='girl'&&!childPresent(o))return null;
  if(o===pearBank&&rootAwake())return null;
  if(o?.returnOf!=null&&s.towerWays?.[o.returnOf]==null)return null;
@@ -145,6 +145,8 @@ function focusInfo(x,y){
  if(k==='spring')return [o.name,'一次回復 '+o.amount+' HP。滿血時留在原地。'];
  if(k==='portal'&&o.returnOf!=null)return [o.returnOf===1?'升降臺':'潮門',''];
  if(k==='portal'&&o.style==='border')return [o.name,'通往'+o.bearing+'境，踏入後可原路折返。'];
+ if(o?.id===mailSlot.id)return ['紅色郵筒',''];
+ if(o?.harvest)return ['金色的梨',''];
  if(k==='cache')return ['封存的寶箱','灰塵下透出一點光。'];
  if(k==='keeper')return ['巡爐狸','牠沒有敵意，似乎想交換什麼。'];
  if(k==='crack'||k==='seal')return [k==='crack'?'龜裂的石壁':'金色封印','走近調查，這裡似乎藏著一條路。'];
@@ -260,7 +262,7 @@ function fight(k,x,y,clicked,review=false){
  opts.push(['模擬戰鬥',()=>trialClash(d,()=>fight(k,x,y,true,true))]);
  opts.push(['調整裝備',()=>forgeUI(s.crafted.length?'gear':'forge',null,'',null,{k,x,y})]);
  opts.push(['先離開',closeDialog]);
- openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(d.ability||'近戰'),d.name,msg,opts)
+ openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(d.ability||'近戰'),d.name,msg,opts);paintIcons($('copy'))
 }
 function remember(id,title,body){
  if(!s.read[id]){s.read[id]=[here(),title,body];dirty=true}
