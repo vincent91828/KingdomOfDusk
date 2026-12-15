@@ -38,3 +38,32 @@ function crossPlate(x,y){
  }
 }
 
+
+// A ferry is moored alongside passable land. The landing is never its own
+// interaction tile, so the traveller may always turn back without a camp.
+const piers=[
+ {name:'候潮碼頭',x:58,y:77,landing:[58,76]},
+ {name:'岬角孤燈',x:36,y:84,landing:[36,83]}
+];
+function addPier(p){
+ put(L,p.x,p.y,'boat',{name:'紅繩渡船',port:p})
+}
+piers.forEach(addPier);
+function activeFerry(){return !!(s.beacon||s.discoveries.post)}
+function takeFerry(o){
+ const ports=piers.filter(p=>p!==o.port);
+ const actions=ports.map(dest=>[dest.name,()=>{
+  if(!activeFerry()||s.room!==0||Math.abs(s.x-o.x)+Math.abs(s.y-o.y)!==1)return;
+  checkpoint();closeDialog();moveWorld(0,...dest.landing,s.phase);
+  sceneryEvent('tide',s.x,s.y);fx('tide')
+ }]);
+ openDialog(o.port.name,o.name,'<canvas id="distance" width="400" height="180" role="img" aria-label="繫紅繩的小船"></canvas>',[...actions,['留在岸邊',closeDialog]]);
+ if(typeof attachView==='function')attachView('ferry')
+}
+const summit=tale(ridge,16,5,'picture','雪線之上','白色的峰頂伸出雲海。下面是王城，還有一道長得不可思議的影子。');
+for(const [room,x,y,story,pastStory] of [
+ [L,58,49,'河水往南流，城的倒影卻慢慢向北漂。','橋上的旗子都朝著同一個方向。'],
+ [loft,13,5,'天上的鐘塔和水裡的那一座，只差一寸。','每扇窗子都還亮著。'],
+ [hut,14,4,'畫上的屋頂是紅的。畫框下，半片花瓣。','鏡面暗下去的那一刻，小女孩從畫裡向你揮手。'],
+ [tower,9,26,'白花從漁村一路開到海上。','海對面也有人把燈點亮了。']
+])Object.assign(things.get(idAt(room.id,x,y)),{story,pastStory});

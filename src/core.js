@@ -68,6 +68,7 @@ function ground(x,y){
 function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=things.get(key);
+ if(o?.k==='boat'&&!activeFerry())return null;
  if(o?.k==='girl'&&!childPresent(o))return null;
  if(o===pearBank&&rootAwake())return null;
  if(o?.returnOf!=null&&s.towerWays?.[o.returnOf]==null)return null;
@@ -155,7 +156,7 @@ function focusInfo(x,y){
  if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
  if(o?.story)return [o.role==='hunter'&&!s.phase?'空靴子':o.name,''];
  if(k==='portal')return o.style==='ivy'&&!s.taken['path'+o.id]?null:[({door:'半掩的門',mine:'黑黝黝的洞口',stairs:'石階',lift:'升降臺',out:'出口',ivy:'藤蔓後的小徑',arch:'浸水的拱門'})[o.style],'靠近就可以通過。'];
- if(k==='valve'||k==='furrow')return [o.name,''];
+ if(k==='boat'||k==='valve'||k==='furrow')return [o.name,''];
  if(k==='lamp')return [s.dark[o.id]?'熄滅的燈':'銅製油燈',s.dark[o.id]?'燈芯還帶著熱氣。':'火光倒映在附近的玻璃上。'];
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
@@ -270,8 +271,7 @@ function speak(o){
  if(o.k==='m'){collect(o.x,o.y);place(o.x,o.y)}
  if(o.blueprint)toast('新配方　'+patterns[o.blueprint].name);
  storeGame();fx('page');
- let visual=['pool','picture'].includes(o.k)?'<div class="viewpoint"></div>':'';
- openDialog(here()+'　·　已記入手札',o.name,visual+paras(body)+(o.blueprint?'<p class="end">學會鍛造　'+patterns[o.blueprint].name+'</p>':''),[['闔上手札',closeDialog]])
+ openDialog(here(),o.name,paras(body)+(o.blueprint?'<p class="end">學會鍛造　'+patterns[o.blueprint].name+'</p>':''),[['闔上手札',closeDialog]])
 }
 function portal(o){
  const concealed=o.style==='ivy'&&!s.taken['path'+o.id];
@@ -328,6 +328,8 @@ function interact(x,y,clicked=false){
  if(enemies[k]){fight(k,x,y,clicked);return}
  if(items[k]||k==='r'){pickup(k,x,y);return}
  if(['witness','girl','host','priest'].includes(k)){visitPerson(o);return}
+ if(k==='boat')return takeFerry(o);
+ if(k==='pool'||k==='picture')return glimpse(o);
  if(o?.story){speak(o);return}
  switch(k){
   case 'portal':

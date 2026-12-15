@@ -6,7 +6,7 @@ snapshot(default_folder())
 from pathlib import Path
 from base64 import b64encode
 p=Path('src')
-js='\n'.join((p/(x+'.js')).read_text(encoding='utf-8') for x in ['world','smith','clash','frontier','inquiry','ripples','people','art','borderArt','core','dialogs','workshop','horizon','actors','motion','travel','dusk','fieldArt','peopleArt','battle','foley','soundtrack','game'])
+js='\n'.join((p/(x+'.js')).read_text(encoding='utf-8') for x in ['world','smith','clash','frontier','inquiry','ripples','people','art','borderArt','core','dialogs','workshop','horizon','actors','motion','travel','dusk','fieldArt','peopleArt','lookout','battle','foley','soundtrack','game'])
 bank={f.stem:b64encode(f.read_bytes()).decode('ascii') for f in sorted((p/'audio').iterdir()) if f.suffix in {'.mp3','.pcm'}}
 assert len(bank)==25 and js.count('/*BANK*/{}')==1
 js=js.replace('/*BANK*/{}',json.dumps(bank,separators=(',',':')))

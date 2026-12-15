@@ -333,6 +333,7 @@ function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
  if(['witness','girl','host','priest'].includes(k)){personArt(o,a,b,t);return}
+ if(k==='boat'){skiff(a,b+3,32,t);return}
  if(k==='furrow')return;
  if(o.harvest){
   if(!rootAwake()){disk(a,b+6,12,5,'#52667b');disk(a,b+4,10,4,'#7f96a2')}
@@ -472,6 +473,8 @@ function paintGame(now){
   }
   if(!shown)continue;
   traces(x,y,u,v,t,o,k);
+  horizonSigns(x,y,t,k);
+  roadHome(x,y,t);
   fieldTraces(x,y,u,v,t,o,k);
   changedLandscape(x,y,u,v,t);
   memoryFloor(x,y,u,v,t,o);

@@ -91,6 +91,10 @@ const test=()=>{
    reveal();paintGame(advance(210));assert.equal(drawDepth(),0)
   }
  }
+ for(const kind of ['river','cape','grove','west','summit','ferry'])for(const phase of [0,1]){
+  s.phase=phase;panorama={el:document.createElement('canvas'),kind,drift:0,want:.32,last:0};
+  viewDistance(advance(140),true);assert.equal(drawDepth(),0);panorama=null
+ }
  s=newState();s.x=45;s.y=63;
  const source=nearbySounds().secret;assert.ok(source?.pan>0);
  s.x=49;assert.ok(nearbySounds().secret?.pan<0);

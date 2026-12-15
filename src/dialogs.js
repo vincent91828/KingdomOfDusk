@@ -45,7 +45,7 @@ function numberFX(x,y,n){
  let el=$('damage'),[cx,cy]=focusTile(s.x,s.y);el.textContent='−'+n;el.style.left=(8.5+x-cx)/17*100+'%';el.style.top=(5.18+y-cy)/11*100+'%';el.style.animation='none';void el.offsetWidth;el.style.animation='rise .86s ease-out'
 }
 function openDialog(tag,title,html,options=[]){
- $('dialog').classList.remove('chart','ledger');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
+ panorama=null;$('dialog').classList.remove('chart','ledger','panorama');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
  $('copy').innerHTML=html;$('choices').replaceChildren();
  for(let [label,action] of options){
   let btn=document.createElement('button');btn.textContent=label;btn.onclick=action;$('choices').append(btn)
@@ -56,7 +56,7 @@ function openDialog(tag,title,html,options=[]){
  btn.focus({preventScroll:true})
 }
 function closeDialog(){
- score.cancelPreview();
+ panorama=null;score.cancelPreview();
  $('veil').hidden=true;modal=false;stopWalk();
  for(let sec of [$('title'),$('game'),document.querySelector('.titletools')])sec.inert=false;
  if(playing){board.focus({preventScroll:true});update();if(pendingPrize)requestAnimationFrame(sendPrize)}else $('play').focus({preventScroll:true})

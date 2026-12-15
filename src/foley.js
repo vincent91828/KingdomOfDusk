@@ -41,7 +41,7 @@ function surfaceSound(){
 }
 const acoustic=(()=>{
  let output,channels,scenery={},nextScan=0,nextSpot=0,nextSecret=0,nextFire=0,restUntil=0;
- let place='',lastCaption='',lastHit=-1,lastHint='';
+ let heardBell=false,place='',lastCaption='',lastHit=-1,lastHint='';
  const buffers=new Map(),voices=new Set();
  function random(lo,hi){return lo+Math.random()*(hi-lo)}
  function connectPan(source,x=0){
@@ -233,6 +233,15 @@ const acoustic=(()=>{
   caption(idle?null:secret);
   if(idle||!sound||!channels||ac.state!=='running'||s.room===tower.id||ac.currentTime<restUntil)return;
   // No looping noise. A single breath of air or surf, followed by real silence.
+  const dist=distanceToBell();
+  if(dist>14)heardBell=false;
+  if(dist<=8&&!heardBell){
+   const entrance=towerPaths.find(o=>o.r===s.room&&(o.phase==null||o.phase===s.phase));
+   if(entrance){
+    const pan=Math.max(-.79,Math.min(.79,(entrance.x-s.x)/6));
+    play('bell',.24,pan,.7,'clue');heardBell=true
+   }
+  }
   const region=soundRegion();
   if(!nextSpot){nextSpot=now+random(5500,9600);nextFire=now+random(1600,5100)}
   if(now>=nextSpot){

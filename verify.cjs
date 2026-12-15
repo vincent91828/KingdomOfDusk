@@ -111,6 +111,12 @@ const test=()=>{
   const npc=things.get(idAt(room,x,y));s.phase=0;const line=witnessLine(npc);s.phase=1;assert.notEqual(line,witnessLine(npc),role)
  }
  console.log('NPC timelines, visits, letter delivery and undo passed');
+ start();s.x=58;s.y=76;s.phase=1;reveal();assert.equal(objectAt(58,77),null);
+ s.discoveries.post=1;interact(58,77);choose('岬角孤燈');
+ assert.deepEqual([s.x,s.y,s.phase],[36,83,1]);assert.ok(walkable(tile(36,83)));
+ interact(36,84);choose('候潮碼頭');assert.deepEqual([s.x,s.y,s.phase],[58,76,1]);
+ undo();assert.equal(s.x,36);
+ console.log('Ferry docks, return layer and rewind passed');
  // A gate is an object on ordinary ground. Every open gate costs exactly
  // one key, survives a reload and disappears in both time layers.
  const locks=[...things.values()].filter(o=>o.k==='g');
