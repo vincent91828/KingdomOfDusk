@@ -476,3 +476,7 @@ aside{padding:1.05em 1em;gap:.55em}
 .tactic{color:#8ee3d5}.pastFight{margin:.5em 0;padding:.45em .8em;border-left:2px solid #638ea2;background:#18304880;color:#c2d6e8}
 .traitRule{color:#edcf9d;margin:.4em 0}.tactic:not(span){padding:.5em .1em}
 #look .tactic{white-space:nowrap}
+.postmarks{color:#ffda91;text-align:center;letter-spacing:.38em;margin:.3em 0 .88em}.postmarks .dim{color:#688394}
+.foldedBird{width:100%;height:5.6em;position:relative;background:radial-gradient(ellipse at 50% 110%,#326074,#0e1a2c 69%);overflow:hidden;border-block:1px solid #ceb27b45}
+.foldedBird:before,.foldedBird:after{content:"";position:absolute;top:12%;height:76%;width:7em;left:calc(50% - 3.5em);background:linear-gradient(120deg,#8ba2b8 34%,#fae8bd 35% 66%,#fffbdd 67%);clip-path:polygon(0 5%,43% 54%,93% 0,71% 49%,89% 37%,100% 44%,88% 48%,62% 81%,32% 78%)}
+.foldedBird:after{transform:scaleY(-.5) translateY(-112%);opacity:.26;filter:blur(1.5px)}

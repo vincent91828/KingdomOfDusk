@@ -79,7 +79,7 @@ function atBell(){
 function finish(i){
  if(!endings.includes(i))endings.push(i);
  storeGame();storeOptions();fx('page');
- openDialog('暮鐘之國　·　終章',endStory[i][0],'<div class="viewpoint finale"></div>'+paras(endStory[i][1])+'<div class="entry end">足跡 '+s.steps+' 步　｜　遺物 '+s.bag.length+' 件　｜　交戰 '+s.kills+' 次</div>',[['繼續探索',closeDialog],['回到標題',home]])
+ openDialog('暮鐘之國　·　終章',endStory[i][0],'<div class="viewpoint finale"></div>'+paras(endStory[i][1])+(s.discoveries.post&&[2,3,4].includes(i)?'<p>父親摺下第一個角，莉亞接過來，摺完剩下的。小船的船底有一枚郵戳，日期是今天。</p>':'')+'<div class="entry end">足跡 '+s.steps+' 步　｜　遺物 '+s.bag.length+' 件　｜　交戰 '+s.kills+' 次</div>',[['繼續探索',closeDialog],['回到標題',home]])
 }
 // Only the area seen with the player's own eyes is charted. The map grows
 // around these observations and never discloses the remaining world bounds.
@@ -170,7 +170,7 @@ function notesDialog(){
  let notes=Object.values(s.read);
  let list=notes.reverse().map(([area,title,n])=>'<details class="entry"><summary><span>'+area+'</span>'+title+'</summary>'+paras(n)+'</details>').join('');
  let history=endings.map(i=>endStory[i][0]).join('　·　');
- openDialog('旅人手札','黃昏裡的筆記','<p>王城的鐘已經停了很久。村裡的人將每一次日落都當成同一個傍晚。</p><div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
+ openDialog('旅人手札','黃昏裡的筆記',openNotebook()+'<div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
 }
 function helpDialog(){
  openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>離村越遠，魔物通常越強。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。高代價的遭遇會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見只能估計危險。親自交手或在近處完成試打，圖鑑便能精算該個體的損血。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])

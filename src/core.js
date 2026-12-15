@@ -61,12 +61,15 @@ function ground(x,y){
  const r=rooms[s.room];
  if(!within(r,x,y))return '#';
  const id=keyAt(x,y);
+ if(!s.room){const altered=alteredGround(x,y,id);if(altered)return altered}
  if(phantomRoad.has(id)&&(s.gear.includes('lamp')||s.discoveries.seaway))return 'mist';
  return s.phase?r.past.get(keyAt(x,y))??r.grid[y][x]:r.grid[y][x]
 }
 function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=things.get(key);
+ if(o?.k==='girl'&&!childPresent(o))return null;
+ if(o===pearBank&&rootAwake())return null;
  if(o?.returnOf!=null&&s.towerWays?.[o.returnOf]==null)return null;
  if(o&&(!o.invisible||s.gear.includes('lamp'))&&!s.taken[key]&&(o.phase==null||s.phase===o.phase))return o;
  return null
@@ -150,9 +153,9 @@ function focusInfo(x,y){
  }
  if(items[k])return items[k];
  if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
- if(o?.story)return [o.name,''];
+ if(o?.story)return [o.role==='hunter'&&!s.phase?'空靴子':o.name,''];
  if(k==='portal')return o.style==='ivy'&&!s.taken['path'+o.id]?null:[({door:'半掩的門',mine:'黑黝黝的洞口',stairs:'石階',lift:'升降臺',out:'出口',ivy:'藤蔓後的小徑',arch:'浸水的拱門'})[o.style],'靠近就可以通過。'];
- if(k==='valve')return [o.name,''];
+ if(k==='valve'||k==='furrow')return [o.name,''];
  if(k==='lamp')return [s.dark[o.id]?'熄滅的燈':'銅製油燈',s.dark[o.id]?'燈芯還帶著熱氣。':'火光倒映在附近的玻璃上。'];
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
@@ -160,11 +163,12 @@ function focusInfo(x,y){
 }
 function moveWorld(room,x,y,phase,msg){
  stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
- s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
+ delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
  lockUntil=performance.now()+195;reveal();fx('page');update();storeGame()
 }
 function place(x,y){
  if(x!==s.x||y!==s.y){
+  crossPlate(x,y);
   stepAnim={dx:x-s.x,dy:y-s.y,time:performance.now()};s.x=x;s.y=y;s.steps++;fx('walk')
  }
  if(s.room===0&&!s.phase){
@@ -285,7 +289,7 @@ function reflect(o){
   checkpoint();let next=1-s.phase;
   // The tile directly south of each glass is kept open on both sides.
   moveWorld(s.room,o.x,o.y+1,next,next?'有一片花瓣，從鏡子裡飄了出來。':'風又涼了下來。');flash(s.x,s.y,'#89faff');fx('mirror');sceneryEvent('mirror',s.x,s.y);
-  remember('glass','在倒影裡','熄了旁邊的燈，我竟然穿過了鏡面。另一側有些路還沒有斷，有些人還沒有離開。\n\n再走進一面鏡子，或循著地圖上的火光，就能回到現在。');storeGame()
+  remember('glass','在倒影裡','火光一消失，鏡子背後的她就向我伸出了手。手心裡全是粉筆灰。');reveal();update();storeGame()
  }else{
   remember('glass'+o.id,'鏡裡的風景',o.vision);
   openDialog(here(),'落地鏡',paras(o.vision),[['移開視線',closeDialog]])
@@ -323,6 +327,7 @@ function interact(x,y,clicked=false){
  stopWalk();target=[x,y];update();
  if(enemies[k]){fight(k,x,y,clicked);return}
  if(items[k]||k==='r'){pickup(k,x,y);return}
+ if(['witness','girl','host','priest'].includes(k)){visitPerson(o);return}
  if(o?.story){speak(o);return}
  switch(k){
   case 'portal':
@@ -337,6 +342,7 @@ function interact(x,y,clicked=false){
   case 'cache':return takeCache(o);
   case 'camp':
    if(!s.lit[o.id]){s.lit[o.id]=1;storeGame()}return mapDialog();
+  case 'furrow':return sow();
   case 'valve':case 'lamp':{
    checkpoint();s.dark[o.id]=!s.dark[o.id];rev++;fx(k==='valve'?'tide':'click');flash(x,y,'#9cecff');update();storeGame();
    return

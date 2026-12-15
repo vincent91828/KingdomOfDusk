@@ -243,7 +243,7 @@ function terrainKind(r,k,i){
 }
 function salt(x,y){return (Math.imul(x,21586769)^Math.imul(y,6521773)^Math.imul(x*y,916111))>>>0}
 function makeWorld(){
- let r=rooms[s.room];terrain=sheetId();ctx=bg.getContext('2d');lightFX=[];
+ let r=rooms[s.room];terrain=tileset();ctx=bg.getContext('2d');lightFX=[];
  patchX=Math.round(camX/32)-4;patchY=Math.round(camY/32)-4;
  box(0,0,bg.width,bg.height,'#091220');
  ctx.save();ctx.translate(-patchX*32,-patchY*32);
@@ -332,6 +332,13 @@ function flame(x,y,t,c=gold){
 function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
+ if(['witness','girl','host','priest'].includes(k)){personArt(o,a,b,t);return}
+ if(k==='furrow')return;
+ if(o.harvest){
+  if(!rootAwake()){disk(a,b+6,12,5,'#52667b');disk(a,b+4,10,4,'#7f96a2')}
+  glow(a,b,18,'#ffeb86',.4);disk(a,b+f,6,7,bronze);disk(a,b+f,5,6,'#ffca58');disk(a,b-5+f,3,5,'#ffd776');
+  box(a,b-12+f,2,5,bronze);disk(a+4,b-10+f,4,2,'#add368');star(a-3,b-2+f,honey,1);return
+ }
  if(k==='valve'){valveArt(o,a,b,t);return}
  if(k==='B'){greatBell(a,b,t);return}
  if(k==='portal'&&(o.to[0]===tower.id||o.r===tower.id)){threshold(o,a,b,t);return}
@@ -429,7 +436,7 @@ function drawFog(){
 }
 function paintGame(now){
  const t=still?0:now,[a,b,phase]=camera(now);
- if(terrain!==sheetId()||Math.abs(camX/32-patchX-4)>3.5||Math.abs(camY/32-patchY-4)>3.5)makeWorld();
+ if(terrain!==tileset()||Math.abs(camX/32-patchX-4)>3.5||Math.abs(camY/32-patchY-4)>3.5)makeWorld();
  ctx.save();ctx.translate(-camX,-camY);ctx.drawImage(bg,patchX*32,patchY*32);
  for(let [x,y,c,r] of lightFX)glow(x,y,r,c,.57);
  const r=rooms[s.room],garden=r.id===0||r===shore;
@@ -466,11 +473,14 @@ function paintGame(now){
   if(!shown)continue;
   traces(x,y,u,v,t,o,k);
   fieldTraces(x,y,u,v,t,o,k);
+  changedLandscape(x,y,u,v,t);
+  memoryFloor(x,y,u,v,t,o);
   if(o)special(o,t);
   else if(stagAt(x,y)){
    glow(u+16,v+14,28,'#6eeaff',.6);sprite('deer',u+16,v+26+Math.round(Math.sin(t/420)));star(u+27,v+5,honey)
   }
  }
+ memoryScene(t);
  if(target&&!modal&&nowVisible(...target)){
   const k=tile(...target);
   if(!['#','H','i','w'].includes(k)&&objectAt(...target)?.style!=='ivy')corners(...target,'#ffde9f')
@@ -494,6 +504,7 @@ function paintGame(now){
   }
  }
  traveler(a,b,t,phase,stepAnim,mapCut);
+ if(s.bag.includes('letter')&&!s.discoveries.post)paperBird(a-11,b-15+Math.sin(t/410)*2,ice,Math.sin(t/215)*2);
  if(mapCut&&!still)fieldStrike(now);
  if(phase===1){box(a-5,b+17,11,1,'#ffe8a1');box(a-2,b+18,5,1,'#ffe8a1')}
  if(burst&&now-burst.t<390&&!still){

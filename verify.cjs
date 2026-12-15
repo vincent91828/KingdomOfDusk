@@ -78,6 +78,39 @@ const test=()=>{
  s.dark[idAt(0,58,34)]=s.dark[idAt(0,62,34)]=1;assert.equal(checkKing().def,30);
  s.steps=10;assert.ok(checkKing().beats.some(e=>e.second));
  console.log('Journal, rehearsal, rewinds, field effects and directional attacks passed');
+ // Two time-layer puzzles. Visit on foot from a normal save, including
+ // the return to the same camp and reconstruction of the cached terrain.
+ start();s.x=67;s.y=60;reveal();
+ interact(67,61);assert.equal(ground(67,62),'~');assert.ok(!s.discoveries.orchard);
+ trip(72,69);assert.ok(s.read[pearGrave.id]);homeSeed();
+ function homeSeed(){fireAt(58,59);trip(66,58,64,58,67,61)}
+ assert.equal(s.phase,1);assert.ok(s.discoveries.orchard);assert.equal(ground(67,62),'~');
+ undo();assert.ok(!s.discoveries.orchard);interact(67,61);
+ fireAt(58,59);assert.equal(ground(67,62),'-');let oldDef=s.def;
+ trip(68,64);assert.equal(s.def,oldDef+2);storeGame();loadStore();
+ assert.equal(ground(69,69),'+');assert.equal(tile(68,64),'-');
+ undo();assert.equal(s.def,oldDef);assert.equal(tile(68,64),'cache');
+ start();s.x=57;s.y=33;s.phase=1;reveal();
+ trip(57,32,57,33,59,33,59,32);assert.ok(!s.chime);assert.equal(ground(57,31),'~');
+ trip(59,33,57,33,57,32,57,33,55,33,55,32,55,33,59,33,59,32);
+ assert.equal(ground(57,31),'-');undo();assert.equal(ground(57,31),'~');assert.equal(s.chime,2);
+ go(59,32);storeGame();loadStore();trip(57,32,57,20,60,20);
+ assert.ok(duel('Y',60,21).field.name.includes('繞背'));assert.equal(s.kills,0);
+ s.phase=0;assert.equal(ground(57,31),'+');trip(57,20,57,32);assert.equal(s.kills,0);
+ console.log('Yesterday planting, orchard shortcut, mirrored procession and royal detour passed');
+ // A traveller who missed the village can meet the daughter elsewhere first.
+ start();trip(66,58,64,58,68,53,13,7);assert.ok(s.meet[1]&&!s.meet[0]);fireAt(58,59);trip(58,61);assert.ok(s.meet[0]);
+ // Meetings are independent. Delivery changes the notebook, not the relic.
+ start();trip(58,61);assert.equal(stops(s),1);trip(66,58,64,58);
+ assert.equal(objectAt(58,61),null);assert.equal(objectAt(96,32).visit,2);
+ trip(56,57,5,11,11,13,68,53,13,7);
+ assert.equal(stops(s),2);interact(13,7,true);choose('伸出停著紙鳥的手');closeDialog();
+ assert.ok(s.discoveries.post&&s.bag.includes('letter'));storeGame();loadStore();
+ assert.ok(s.discoveries.post);undo();assert.ok(!s.discoveries.post&&s.bag.includes('letter'));
+ for(const [room,x,y,role] of witnesses){
+  const npc=things.get(idAt(room,x,y));s.phase=0;const line=witnessLine(npc);s.phase=1;assert.notEqual(line,witnessLine(npc),role)
+ }
+ console.log('NPC timelines, visits, letter delivery and undo passed');
  // A gate is an object on ordinary ground. Every open gate costs exactly
  // one key, survives a reload and disappears in both time layers.
  const locks=[...things.values()].filter(o=>o.k==='g');

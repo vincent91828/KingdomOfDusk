@@ -84,6 +84,13 @@ const test=()=>{
   for(const dir in dirs){s.face=dir;paintGame(advance(110));assert.equal(drawDepth(),0)}
  }
  for(const k in enemies)idleCreature(k,15,15,advance(1),!!bosses[k]);
+ for(const [room,x,y] of [...witnesses,...girlSpots.map(([r,x,y])=>[r.id,x,y]),[0,57,33],[0,67,60],[0,82,58],[0,60,22],[4,11,7],[2,10,9]]){
+  for(const phase of [0,1])for(const alternate of [0,1]){
+   s=newState();Object.assign(s,{room,x,y,phase});s.bag=['letter','watch'];
+   if(alternate){s.meet={0:1};s.discoveries={orchard:1,causeway:1};s.dark[idAt(0,81,57)]=1}
+   reveal();paintGame(advance(210));assert.equal(drawDepth(),0)
+  }
+ }
  s=newState();s.x=45;s.y=63;
  const source=nearbySounds().secret;assert.ok(source?.pan>0);
  s.x=49;assert.ok(nearbySounds().secret?.pan<0);
