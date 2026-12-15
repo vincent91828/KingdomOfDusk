@@ -1,0 +1,317 @@
+// Headless playthroughs. Extract the shipped rules. Paths are planned from
+// world data, but all steps, victories, switches and travel use game actions.
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const source=fs.readFileSync('dist/index.html','utf8').match(/<script>([\s\S]*)<\/script>/)[1];new Function(source);
+const part=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
+const rules=part("'use strict';","// All world art")+part('const packedJourney=',"const icons=")+part("const endStory","// Only the area")+part("function backToFire","function bagDialog")+part("function schedule(d,trial)","function startFilm(d,options)");
+const test=()=>{
+ let d,stepAnim,burst,gold='gold',lastToast,backing={};
+ const localStorage={setItem:(k,v)=>backing[k]=v,getItem:k=>backing[k]??null};
+ function openDialog(tag,title,body,options){d={tag,title,body,options};modal=true;stopWalk()}
+ function closeDialog(){modal=false;d=null}
+ function playClash(plan,done){assert.ok(!plan.lethal);done()}
+ function fx(){}
+ function rewardEffects(){}
+ function sceneryEvent(){}
+ function toast(n){lastToast=n}
+ function home(){}
+ function update(){}
+ function numberFX(){}
+ function fireAt(x,y,r=0){let c=things.get(keyAt(x,y,r));assert.ok(c&&c.k==='camp'&&s.lit[c.id],JSON.stringify(c));backToFire(c);assert.equal(s.room,r)}
+ function choose(n){assert.ok(d,n);let b=d.options.find(a=>a[0]===n);assert.ok(b,n+' '+d.title);b[1]()}
+ function go(x,y){
+  // Prefer quiet trails, then paths with monsters that can be beaten.
+  let path;
+  for(let combat of [false,true]){
+   let q=[[s.x,s.y,[]]],seen=new Set([keyAt(s.x,s.y)]);
+   for(let i=0;i<q.length&&!path;i++){
+    let [u,v,p]=q[i];if(u===x&&v===y){path=p;break}
+    for(let pt of neighbors(u,v)){
+     let id=keyAt(...pt);if(seen.has(id))continue;
+     let k=tile(...pt);
+     if((x===pt[0]&&y===pt[1])||walkable(k)||['i','v','a','d','h','k','m','r','stag'].includes(k)||(combat&&(k==='spring'||k==='p'||k==='g'&&s.keys||enemies[k]&&!duel(k,...pt).fatal))){
+      seen.add(id);q.push([...pt,[...p,pt]])
+     }
+    }
+   }
+   if(path)break
+  }
+  assert.ok(path,'unreachable '+[s.room,x,y,'from',s.x,s.y,s.hp,s.atk,s.def]);
+  for(let [j,p]of path.entries()){
+   let k=tile(...p);assert.equal(Math.abs(s.x-p[0])+Math.abs(s.y-p[1]),1);
+   interact(...p,k==='portal'&&objectAt(...p)?.to[0]===tower.id);
+   if(k==='B'){
+    assert.ok(!d&&pullBell('e',0));tendBell(859);assert.ok(!d);releaseBell('e');tendBell(900);assert.ok(!d);
+    assert.ok(pullBell('e',1000));tendBell(1860);assert.ok(d)
+   }
+   if(d?.options.some(a=>a[0]==='和平借道'))choose('和平借道');
+   else if(k!=='keeper'&&d?.options.some(a=>a[0]==='迎戰'))choose('迎戰');
+   if(d?.options.some(a=>a[0]==='使用鑰匙'))choose('使用鑰匙');
+   if(d&&k==='keeper'&&d.options.some(a=>a[0]==='用凝膠 ×1 交換'))choose('用凝膠 ×1 交換');
+   if(d&&k!=='B')closeDialog();
+   if(j<path.length-1||enemies[k]||items[k]||k==='r')assert.ok(s.x===p[0]&&s.y===p[1],'blocked '+[k,s.room,p,s.x,s.y,lastToast]);
+   assert.ok(s.hp>0&&s.hp<=s.max)
+  }
+ }
+ function trip(...route){for(let i=0;i<route.length;i+=2)go(route[i],route[i+1])}
+ function status(n){console.log(n,JSON.stringify({room:s.room,phase:s.phase,hp:s.hp,max:s.max,atk:s.atk,def:s.def,relics:s.bag.length,marks:s.marks.length,kills:s.kills,steps:s.steps}))}
+ function start(){s=newState();modal=false;d=null;playing=true;loaded=true;undoStack=[];atlas={};pins={};reveal()}
+ // A gate is an object on ordinary ground. Every open gate costs exactly
+ // one key, survives a reload and disappears in both time layers.
+ const locks=[...things.values()].filter(o=>o.k==='g');
+ assert.equal(locks.length,5);
+ for(const r of rooms)assert.ok(!r.grid.some(row=>row.includes('g')));
+ for(const o of locks)for(const phase of [0,1]){
+  start();s.room=o.r;s.phase=phase;
+  const [x,y]=neighbors(o.x,o.y).find(p=>walkable(tile(...p))||tile(...p)==='a');
+  if(tile(x,y)==='a')collect(x,y);s.x=x;s.y=y;reveal();assert.ok(nowVisible(o.x,o.y));assert.equal(objectAt(o.x,o.y),o);
+  interact(o.x,o.y);assert.equal(tile(o.x,o.y),'g');s.keys=2;
+  interact(o.x,o.y);choose('使用鑰匙');assert.equal(s.keys,1);
+  storeGame();loadStore();assert.ok(walkable(tile(o.x,o.y)));
+  interact(x,y);interact(o.x,o.y);assert.equal(s.keys,1);
+  s.phase=1-phase;assert.ok(walkable(tile(o.x,o.y)));undo();assert.equal(s.keys,2);assert.equal(tile(o.x,o.y),'g')
+ }
+ for(const [r,x,y,u,v,backX,backY,phase] of [[0,60,16,60,17,12,31,0],[1,46,3,46,4,10,13,1],[8,32,9,31,9,13,23,1]]){
+  start();Object.assign(s,{room:r,x:u,y:v,phase});reveal();interact(x,y);assert.equal(s.room,r);
+  interact(x,y,true);assert.equal(s.room,7);assert.ok(nowVisible(backX,backY));
+  storeGame();loadStore();interact(backX,backY);assert.deepEqual([s.room,s.x,s.y,s.phase],[r,u,v,phase]);
+  undo();delete s.towerWays;reveal();assert.equal(tile(backX,backY),'portal')
+ }
+ console.log('Locks in both layers, three tower returns, legacy recovery and incidental contact passed');
+ // Run the real map and retry menus on old saves and on both sides of a stat threshold.
+ var document={getElementById:()=>({classList:{add(){}},querySelectorAll:()=>[]}),querySelectorAll:()=>[]};
+ function icon(){return ''} function pix(){return ''} function paintIcons(){}
+ function drawAtlas(){return {left:0,top:0,scale:1}}
+ start();mapDialog();assert.ok(d.body.includes('chartMap')&&!d.body.includes('retryOpen'));closeDialog();
+ const first=keyAt(55,61);
+ s.challenges={[first]:1};s.hp=1;
+ mapDialog();assert.ok(d.body.includes('0 / 1 可擊敗'));closeDialog();
+ s.hp=s.max;mapDialog();assert.ok(d.body.includes('1 / 1 可擊敗'));closeDialog();
+ retryDialog();assert.ok(d.body.includes('data-sim="'+first+'"')&&d.body.includes('data-go='));closeDialog();
+ s.taken[first]=1;mapDialog();assert.ok(!d.body.includes('retryOpen'));closeDialog();
+ console.log('Map, retry state and camp shortcuts passed.');
+ start();assert.equal(duel('2').loss,35);assert.ok(!known(30,57));assert.equal(route(43,51),null);
+ assert.equal(focusInfo(43,51),null);
+ trip(66,58,64,58);assert.equal(s.phase,1);undo();assert.equal(s.phase,0);
+ trip(64,58,63,63,63,64);assert.equal(s.room,1);trip(46,3);assert.equal(s.room,7);go(12,6);choose('敲響暮鐘');closeDialog();assert.equal(s.kills,0);assert.equal(s.bag.length,0);status('secret');
+ function forgeUI(){} // only the DOM ledger is omitted here
+ function need(k,n=1){return (getHaul().free[k]||0)>=n}
+ function hunt(x,y){
+  const id=keyAt(x,y),k=things.get(id)?.k;
+  if(s.taken[id])return;
+  go(x,y);
+  if(!s.taken[id]&&s.spared[id]){
+   interact(x,y,true);
+   choose('迎戰');if(d)closeDialog()
+  }
+  assert.ok(s.taken[id],'monster not defeated '+[x,y,k,s.hp,lastToast]);
+ }
+ function create(id,pos=patterns[id].slot){
+  assert.ok(recipeReady(id),id+' missing '+JSON.stringify(getHaul().free));
+  assert.ok(commitGear('craft',id,pos));assert.ok(!recipeReady(id));assert.equal(s.gear[pos],id)
+ }
+ function scrap(id){assert.ok(commitGear('break',id));assert.ok(!s.gear.includes(id));assert.ok(!commitGear('break',id))}
+ function testplan(id){let before=JSON.stringify(getHaul());create(id);scrap(id);assert.equal(JSON.stringify(getHaul()),before)}
+ function homeFire(){fireAt(58,59)}
+ function basics(mirror=false){
+  start();
+  trip(52,61,53,58,55,65,58,52,71,59,72,58,62,50,58,70,56,73,51,71);
+  trip(55,61,55,63,61,66,50,60,69,60,45,61,47,60,44,59,41,66,37,58);
+  create('sprout');create('dew');homeFire();trip(61,58);
+  if(mirror){trip(66,58,64,58,66,60,56,57,5,11,11,13,68,53,11,6,11,21);homeFire()}
+ }
+ function north(){homeFire();trip(60,43,61,39,60,38,53,38,56,34,65,36,67,39,66,38,64,32);trip(9,31,23,37)}
+ function south(){homeFire();trip(56,76,18,11,10,12);create('brine',3)}
+ function west(){homeFire();trip(36,58,31,58,28,58,30,57,5,9,14,11,11,13)}
+ function east(){homeFire();trip(74,60,75,69,79,57,81,61,83,58,87,57,91,59,92,55,104,58,7,19,8,6)}
+ function openings(order,mirror){
+  basics(mirror);
+  for(const v of order)({N:north,E:east,W:west,S:south})[v]();
+  scrap('brine');create('emberblade');homeFire();trip(58,56,59,53);create('mosscloak');
+ }
+ function gather(){
+  fireAt(58,38);trip(46,37,49,37,75,32,73,38,78,35,93,29,99,29,87,26,97,31,94,24);
+  fireAt(32,59);trip(35,65,43,51,23,66,21,57,13,65,15,54,15,66,8,65);
+  trip(30,16);
+  fireAt(88,59);trip(86,65,97,60,90,59,90,56);
+  trip(61,35,64,37,66,37,63,38,59,36,57,27,53,28,63,23,61,24);
+  trip(46,42,40,39,34,12,27,24,28,28,18,11,17,30,16,34,14,31,13,34,11,24,9,33,21,10);
+  fireAt(58,38);trip(49,35,47,35,26,32,34,30,31,34,39,30,40,27,36,28,25,29,18,25,17,10);
+  trip(19,10,22,12,32,11,6,16);
+  fireAt(23,6,12);trip(33,13,30,16,20,22,18,24,32,32);
+ }
+ function prepare(){
+  fireAt(42,21,11);trip(33,7,33,31,29,30,21,18);
+  fireAt(18,40,9);hunt(19,32);create('thornmail');
+  fireAt(88,59);hunt(99,54);hunt(94,55);create('time',3);
+  fireAt(58,38);hunt(54,37);
+  fireAt(54,27,1);hunt(59,17);hunt(22,11);create('axe');create('hammer');
+  fireAt(18,40,9);trip(15,32,16,29);
+  homeFire();trip(52,55,52,54,80,54,80,50);
+  fireAt(54,27,1);trip(49,26,44,25);
+  assert.ok(commitGear('equip','axe',0));fireAt(15,32,1);trip(7,32,5,29);
+  fireAt(7,20,10);trip(14,8,22,6,16,28,24,20);
+ }
+ function king(){
+  fireAt(58,38);hunt(60,28);hunt(60,21);trip(54,18,66,18,60,16);
+  assert.equal(s.room,7);go(12,6);choose('敲響暮鐘');closeDialog();
+ }
+ const routes=['NSWE','SNEW','NSEW','SNWE','SWEN','SENW','NWES','NESW'];
+ for(const [i,order] of routes.entries()){
+  openings(order,i>=4);gather();prepare();king();
+  assert.ok(s.kills>0&&s.room===7&&s.taken[idAt(0,60,21)]);
+  console.log('Cross-region route to the bell',order,'ok')
+ }
+ fireAt(58,38);trip(45,38,29,28,29,26,17,19);
+ fireAt(97,29);trip(98,23,90,23,95,23,10,19,8,23,12,11,26,11,22,29,26,29,17,9,17,6);
+ assert.equal(s.marks.length,3);
+ fireAt(58,38);trip(60,16,12,6);choose('把鐘繩交給莉亞');closeDialog();go(12,6);choose('留下守夜');closeDialog();
+ homeFire();trip(42,75,42,82,34,80,10,6,13,10,10,13);
+ fireAt(58,38);trip(60,16,12,6);choose('帶莉亞去海邊');closeDialog();assert.equal(endings.length,4);
+ homeFire();trip(36,51,32,51);fireAt(58,38);trip(46,33);hunt(46,28);
+ fireAt(7,20,10);hunt(19,18);trip(41,27);
+ fireAt(18,25,12);hunt(11,20);create('brine',2);trip(10,35);
+ fireAt(18,40,9);hunt(19,23);scrap('hammer');create('flint',3);trip(13,13,25,13);
+ fireAt(7,20,10);trip(37,7);
+ fireAt(21,17,9);trip(19,12,19,9,19,5,8,16);
+ fireAt(19,18,11);trip(11,30);assert.ok(commitGear('equip','mosscloak',1));trip(14,7);
+ trip(14,20,12,20,6,20);create('eclipseMail');
+ fireAt(18,25,12);trip(31,41,24,45,22,49,22,53);
+ fireAt(7,20,10);trip(31,17,35,17,41,17);create('dawn');
+ hunt(19,18);fireAt(15,32,1);hunt(30,14);hunt(41,36);hunt(58,10);hunt(53,21);create('soul',2);
+ fireAt(18,40,9);hunt(13,15);hunt(25,15);fireAt(42,21,11);hunt(27,10);hunt(23,29);fireAt(32,59);trip(11,54);fireAt(16,11);trip(12,12);homeFire();trip(55,49,55,47,55,46);
+ create('dragon',2);
+ fireAt(15,32,1);trip(2,22,16,18);assert.equal(s.room,13);
+ trip(12,12,12,6);
+ fireAt(58,38);trip(60,16,12,6);choose('把發條還給莉亞');closeDialog();assert.equal(endings.length,5);
+ for(const id of [...s.crafted])scrap(id);
+ homeFire();hunt(79,62);
+ fireAt(15,32,1);hunt(19,10);hunt(15,11);hunt(34,27);
+ create('lamp',3);
+ homeFire();trip(60,77);assert.equal(tile(61,77),'mist');
+ trip(61,77);scrap('lamp');assert.equal(tile(61,77),'mist');create('lamp',3);
+ hunt(68,82);trip(68,84);scrap('lamp');
+ assert.equal(s.bag.length,Object.keys(relics).length);
+ for(const p of Object.keys(patterns))testplan(p);
+ console.log('All plans earned, forged and reclaimed',knownPlans().length);
+ const expected=copy(s);storeGame();s=newState();loadStore();assert.deepEqual(s,expected);
+// Mirror saves did not distinguish a defeated enemy from a peaceful passage.
+// Check old automatic, manual and undo slots, then reload and reclaim a drop.
+ start();
+ assert.equal(duel('1',55,61).cost,12);
+ const old=copy(s);
+ for(const name of Object.keys(journalState()))delete old[name];
+ for(const pt of [[50,60],[60,28],[52,61]])old.taken[idAt(0,...pt)]=1;
+ old.kills=1;
+ backing[slot]=JSON.stringify({state:old,stack:[old],atlas:{},pins:{}});
+ backing[slot+'.save']=JSON.stringify(old);
+ loadStore();
+ assert.equal(s.legacy,2);
+ assert.equal(getHaul().free[1],1);
+ assert.equal(getHaul().free[9],1);
+ assert.equal(getHaul(selectedSave).free[9],1);
+ assert.equal(getHaul(undoStack[0]).free[1],1);
+ delete s.legacy;
+ storeGame();loadStore();
+ assert.equal(s.legacy,undefined);
+ create('sprout');assert.equal(getHaul().free[1],0);assert.equal(stats().atk,12);
+ assert.equal(duel('1',55,61).cost,8);
+ storeGame();loadStore();assert.equal(getHaul().free[1],0);
+ scrap('sprout');assert.equal(getHaul().free[1],1);
+ undo();assert.equal(s.gear[0],'sprout');assert.equal(getHaul().free[1],0);
+ console.log('Legacy auto/manual/undo, gear persistence and damage prediction passed.');
+// Every playback path, at early to late stats, with all recipes.
+ start();
+ const predict=(k,gear=gearSlots)=>duel(k,undefined,undefined,gear);
+ const plain=predict('1'),blade=predict('1',['sprout']);
+ assert.deepEqual([plain.strike,plain.cost,plain.turns,plain.counters],[7,12,4,3]);
+ assert.deepEqual([blade.strike,blade.cost,blade.turns,blade.counters],[9,8,3,2]);
+ assert.equal(predict('2').beats[0].kind,'foe');
+ assert.equal(predict('4').beats[0].broken,false);
+ assert.equal(predict('6').blocked,true);
+ s.atk=18;assert.equal(predict('6',[null,null,'thorn']).beats[0].broken,true);
+ s.atk=26;assert.equal(predict('1').hits,1);
+ s.atk=49;assert.equal(predict('1').beats[0].overkill,true);
+ s.hp=s.max=1600;s.atk=25;s.def=10;
+ assert.ok(predict('8',['fang']).beats.some(e=>e.extra));
+ assert.equal(predict('8',[null,'banner']).counters*2,predict('8').counters);
+ assert.equal(predict('7',[null,'veil']).beats.find(e=>e.kind==='foe').damage,8);
+ assert.equal(predict('5',[null,null,'amber']).cost,predict('5').cost-7);
+ assert.equal(predict('2',['mute']).strike,48);
+ assert.equal(predict('1',[null,'basalt']).beats[0].kind,'foe');
+ assert.ok(predict('1',[null,'basalt']).beats[0].damage===0);
+ s.bag=['feather'];
+ assert.deepEqual(predict('8',[null,null,'time']).beats.filter(e=>e.dodge).map(e=>e.dodge),['風羽披肩','時蝕懷錶']);
+ s.bag=[];s.hp=1400;
+ assert.equal(predict('8',[null,'coal','dew','soul']).heal,19);
+ s.max=s.hp=200;s.atk=29;
+ const powers=predict('8',['scale']).beats.filter(e=>e.kind==='hero').map(e=>e.attack);
+ assert.ok(powers.at(-1)>powers[0]);
+ for(const k in bosses){
+  s.hp=s.max=99999;s.atk=enemies[k][3]+Math.max(15,Math.floor(enemies[k][1]/12));s.def=26;s.bag=[];
+  const normal=predict(k);
+  assert.deepEqual(normal.beats.filter(e=>e.kind==='shift').map(e=>e.phase),[1,2]);
+  s.bag=[bosses[k].relic];
+  const calm=predict(k);
+  assert.ok(calm.ward&&calm.cost<normal.cost,k+' ward should help');
+ }
+ let checked=0;
+ for(const k in enemies)for(const p in patterns)for(const [atk,def,hp] of [[10,5,160],[16,18,8],[38,32,505],[55,47,534],[75,51,420]]){
+  s.atk=atk;s.def=def;s.hp=hp;s.max=hp+20;s.bag=hp>500?['thread','feather','fang']:[];
+  const gear=wornWith(p,patterns[p].slot,gearSlots);
+  const stateBefore=JSON.stringify(s),d=predict(k,gear);
+  let me=s.hp,enemy=d.hp,round=0;
+  for(const hit of d.beats){
+   if(hit.kind==='hero')enemy=Math.max(0,enemy-hit.damage);
+   if(hit.kind==='foe')me=Math.max(0,me-hit.damage);
+   if(hit.kind==='heal')me+=hit.damage;
+   assert.ok(hit.round>=round);
+   round=hit.round;
+   assert.equal(hit.life,me);assert.equal(hit.foe,enemy);
+  }
+  assert.equal(d.after,me);assert.equal(d.lethal,me===0||enemy>0);
+  if(!d.lethal)assert.equal(d.after,s.hp-d.cost+d.heal);
+  for(const trial of [false,true]){
+   const events=schedule(d,trial);
+   assert.ok(events.total>0&&Number.isFinite(events.total));
+   assert.equal(events.frames.length,d.beats.length);
+   assert.ok(events.frames.every(v=>v.impact>v.at&&v.impact<v.at+v.length));
+  }
+  assert.equal(JSON.stringify(s),stateBefore);checked++
+ }
+ console.log('Impact projections, loadouts, survival and battle timing passed',checked);
+
+ function isolated(side,goal){
+  start();
+  const free={};
+  for(let o of things.values()){
+   const dx=o.x-60,dy=o.y-60;
+   const heading=Math.abs(dx)>Math.abs(dy)?dx>0?'東':'西':dy>0?'南':'北';
+   const included=o.r===0?Math.hypot(dx,dy)<=12||heading===side:
+     (o.r===2||o.r===4||o.r===3&&side==='西'||o.r===5&&side==='東'||o.r===6&&side==='南'||o.r===8&&side==='西'||rooms[o.r].axis?.bearing===side);
+   if(!included||['sunhour','sundial','seed','starhelm','tusk','heartfire','tomorrow'].includes(o.what))continue;
+   if(o.what){
+    const [,,a,d,h]=relics[o.what];s.bag.push(o.what);
+    s.atk+=a;s.def+=d;s.max+=h
+   }
+   if(o.k==='a')s.atk++;if(o.k==='d')s.def++;if(o.k==='h')s.max+=30;
+   if(o.k==='cache'){s.atk+=o.atk||0;s.def+=o.def||0;s.max+=o.hp||0}
+   if(enemies[o.k]&&!farDrops.has(o.k))free[o.k]=(free[o.k]||0)+1;
+  }
+  s.hp=s.max;for(let j=0;j<8;j++)s.discoveries[j]=1;
+  const available=i=>[null,...Object.keys(patterns).filter(k=>patterns[k].slot===i&&Object.entries(patterns[k].cost).every(([kind,n])=>free[kind]>=n))];
+  const trinkets=available(2),foe=[...things.values()].find(o=>o.k===goal);
+  let trials=0,peak=0;
+  for(const wep of available(0))for(const mail of available(1))for(const [i,r] of trinkets.entries())for(const extra of trinkets.slice(i)){
+   if(r&&r===extra)continue;
+   const kit=[wep,mail,r,extra],outcome=atFoe(foe,kit);
+   assert.ok(outcome.lethal,side+' cleared alone '+kit);
+   peak=Math.max(peak,outcome.hp-outcome.beats.at(-1).foe);trials++
+  }
+  console.log('Single sector',side,'blocked',trials,'kits, maximum damage',peak,'/',foe.profile[1])
+ }
+ for(const pair of [['北','winter'],['東','phoenix'],['西','mother'],['南','abyss']])isolated(...pair);
+
+ console.log('All tests passed.')
+};
+new Function('assert',rules+'\n'+test.toString().slice(5,-1))(assert)

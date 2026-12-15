@@ -1,0 +1,383 @@
+// Every room has a present and a remembered layer. Knowledge lives with the
+// player. No read flags are used to decide whether a secret can be reached.
+const packedJourney=typeof document!=='undefined'&&document.body.dataset.journey?JSON.parse(decodeURIComponent(document.body.dataset.journey)):null;
+const slot='kbDusk.mirror.1'+(packedJourney?'.portable.'+packedJourney.id:''),START=idAt(0,58,59);
+function newState(){
+ return {...journalState(),room:0,phase:0,x:60,y:60,face:'S',hp:160,max:160,atk:10,def:5,keys:0,kills:0,taken:{},read:{},bag:[],marks:[],lit:{[START]:1},dark:{},stag:0,steps:0,beacon:false}
+}
+const copy=o=>JSON.parse(JSON.stringify(o));
+let s=newState(),undoStack=[],endings=[],loaded=false,playing=false,canSave=true,atlas={},pins={},dirty=false;
+let target=null,autoPath=[],lastClick=0,lockUntil=0,held='',repeatAt=0,modal=false;
+const defaultMix={music:35,combat:45,world:8,spots:12,walk:10,clue:27,loot:30,ui:20},mix={...defaultMix};
+let playback=0,subtitles=false;
+let sound=true,still=false,confirmAll=false,selectedSave=null,visible=new Set(),lastArea='',rev=0;
+const sheetId=()=>s.room*2+s.phase;
+function readLocal(key){
+ try{return JSON.parse(localStorage.getItem(key))}catch{return null}
+}
+function loadStore(){
+ try{
+  const old=readLocal(slot)||packedJourney?.game;
+  if(old?.state){s=migrate(old.state);loaded=true;undoStack=(old.stack||[]).map(st=>{migrate(st);delete st.legacy;return st});atlas=old.atlas||{};pins=old.pins||{}}
+  const opts=readLocal(slot+'.opts')||packedJourney?.options;
+  if(opts){playback=[0,1,2].includes(opts.playback)?opts.playback:0;sound=opts.sound!==false;subtitles=!!opts.subtitles;
+   const legacy=opts.mix&&!('music' in opts.mix);
+   for(const key in defaultMix){
+    let n=opts.mix?.[key];
+    if(legacy){
+     // Respect quieter settings and muted V6 groups on first load.
+     const parent=({spots:'world',walk:'world',clue:'world',loot:'ui'})[key]||key;
+     n=Math.min(opts.mix[parent]??100,defaultMix[key])
+    }
+    mix[key]=Number.isFinite(n)?Math.max(0,Math.min(100,n)):defaultMix[key]
+   }
+   still=opts.still;confirmAll=opts.confirmAll;endings=opts.endings||[]}
+  selectedSave=migrate(readLocal(slot+'.save')||packedJourney?.manual);
+ }catch{canSave=false}
+}
+function storeGame(){
+ if(!loaded)return;
+ try{
+  localStorage.setItem(slot,JSON.stringify({state:s,stack:undoStack,atlas,pins}));canSave=true;
+ }catch{
+  try{localStorage.setItem(slot,JSON.stringify({state:s,stack:undoStack.slice(-16),atlas,pins}));canSave=true}catch{canSave=false}
+ }
+ dirty=false
+}
+function storeOptions(){try{localStorage.setItem(slot+'.opts',JSON.stringify({sound,still,confirmAll,endings,playback,mix,subtitles}))}catch{canSave=false}}
+function checkpoint(){undoStack.push(copy(s));if(undoStack.length>160)undoStack.shift();dirty=true}
+function stopWalk(){autoPath=[];held='';releaseBell()}
+function recover(state){
+ stopWalk();s=state;target=null;stepAnim=null;burst=null;lastArea='';reveal();closeDialog();update();storeGame();lockUntil=0
+}
+function undo(){
+ if(!undoStack.length){toast('還沒有可回溯的事件');return}
+ recover(undoStack.pop());toast('已回到上一次事件之前');fx('page')
+}
+function keyAt(x,y,r=s.room){return idAt(r,x,y)}
+function inside(x,y){return within(rooms[s.room],x,y)}
+function here(){return label(rooms[s.room],s.x,s.y)}
+function ground(x,y){
+ const r=rooms[s.room];
+ if(!within(r,x,y))return '#';
+ const id=keyAt(x,y);
+ if(phantomRoad.has(id)&&(s.gear.includes('lamp')||s.discoveries.seaway))return 'mist';
+ return s.phase?r.past.get(keyAt(x,y))??r.grid[y][x]:r.grid[y][x]
+}
+function objectAt(x,y){
+ if(!inside(x,y))return null;
+ let key=keyAt(x,y),o=things.get(key);
+ if(o?.returnOf!=null&&s.towerWays?.[o.returnOf]==null)return null;
+ if(o&&(!o.invisible||s.gear.includes('lamp'))&&!s.taken[key]&&(o.phase==null||s.phase===o.phase))return o;
+ return null
+}
+function stagAt(x,y){
+ return s.room===0&&!s.phase&&stagTrail[s.stag]?.[0]===x&&stagTrail[s.stag]?.[1]===y
+}
+function tile(x,y){return objectAt(x,y)?.k??(stagAt(x,y)?'stag':ground(x,y))}
+function collect(x,y){s.taken[keyAt(x,y)]=1}
+const basic=new Set(['.','+','-','bloom','mist']);
+function walkable(k){return basic.has(k)||(k==='='&&s.bag.includes('boots'))}
+function neighbors(x,y){return Object.values(dirs).map(([dx,dy])=>[x+dx,y+dy]).filter(p=>inside(...p))}
+const opaque=new Set(['#','H','w','i','g','shelf','hearth','portal','crack','seal','kiln']);
+function ray(x,y){
+ let dx=x-s.x,dy=y-s.y,n=Math.max(Math.abs(dx),Math.abs(dy));
+ let a=s.x,b=s.y;
+ for(let j=1;j<=n;j++){
+  let u=s.x+Math.round(dx*j/n),v=s.y+Math.round(dy*j/n);
+  if(u!==a&&v!==b&&opaque.has(tile(a,v))&&opaque.has(tile(u,b)))return false;
+  if(j<n&&opaque.has(tile(u,v)))return false;
+  a=u;b=v
+ }
+ return true
+}
+function eyeRange(){return (rooms[s.room].dark?4.25+(s.gear.includes('wing')?2:0):8.65)+(s.bag.includes('wick')?1:0)+(rooms[s.room].dark&&s.bag.includes('lantern')?2:0)}
+const nowVisible=(x,y)=>inside(x,y)&&visible.has(keyAt(x,y));
+const known=(x,y)=>inside(x,y)&&!!atlas[sheetId()]?.[keyAt(x,y)];
+// Keep short interiors in view while leaving longer passages free to scroll.
+function focusTile(x,y){
+ const limits={2:[11,11,8,8],3:[11,11,8,8],4:[11,11,8,16],5:[12,22,9,28],6:[10,10,8,9],7:[12,12,8,26]};
+ let lim=limits[s.room];
+ if(!lim)return [x,y];
+ const clamp=(n,a,b)=>Math.max(n-3,Math.min(n+3,Math.max(a,Math.min(b,n))));
+ return [clamp(x,lim[0],lim[1]),clamp(y,lim[2],lim[3])]
+}
+function reveal(){
+ if(s.room===tower.id&&!s.towerWays){
+  // Pre-V7 journeys may already be upstairs without an entrance record.
+  const prior=undoStack.slice().reverse().find(z=>z.room!==tower.id);
+  s.towerWays={1:prior?.room===1?prior.phase:s.phase,8:1,0:prior?.room===0?prior.phase:s.phase}
+ }
+ const eye=eyeRange(),d=Math.ceil(eye),page=atlas[sheetId()]??={},[cx,cy]=focusTile(s.x,s.y);visible.clear();
+ for(let v=s.y-d;v<=s.y+d;v++)for(let u=s.x-d;u<=s.x+d;u++){
+  if(Math.abs(u-cx)>8||Math.abs(v-cy)>5||!inside(u,v)||Math.hypot(u-s.x,v-s.y)>eye||!ray(u,v))continue;
+  let id=keyAt(u,v);visible.add(id);page[id]=1;markEncounter(objectAt(u,v))
+ }
+ for(let o of camps)if(o.r===s.room&&visible.has(o.id)&&Math.abs(o.x-s.x)+Math.abs(o.y-s.y)<=2&&!s.lit[o.id]){
+  s.lit[o.id]=1;flash(o.x,o.y);fx('loot')
+ }
+ rev++;dirty=true
+}
+function route(x,y){
+ if(!inside(x,y)||!known(x,y))return null;
+ const q=[[s.x,s.y]],links=new Map([[keyAt(s.x,s.y),null]]);
+ for(let i=0;i<q.length;i++){
+  let [a,b]=q[i];
+  if(a===x&&b===y){let path=[],p=q[i];while(links.get(keyAt(...p))){path.push(p);p=links.get(keyAt(...p))}return path.reverse()}
+  for(let p of neighbors(a,b)){
+   let id=keyAt(...p);if(links.has(id)||!known(...p))continue;
+   let k=tile(...p);
+   if(!(p[0]===x&&p[1]===y)&&!walkable(k)&&!s.spared[id]&&!['a','d','h','k'].includes(k)&&!((k==='v'||k==='i')&&s.taken['path'+id]))continue;
+   links.set(id,q[i]);q.push(p)
+  }
+ }
+ return null
+}
+function focusInfo(x,y){
+ if(!nowVisible(x,y))return null;
+ let k=tile(x,y),o=objectAt(x,y);
+ if(k==='mimic'&&!s.seen[o.id])return ['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'];
+ if(k==='smith'||k==='kiln')return ['鐵匠 · '+smiths[o.station][1],s.smiths[o.station]?'走近委託鍛造或拆解裝備。':'走近拜訪，學習鍛造。'];
+ if(k==='spring')return [o.name,'一次回復 '+o.amount+' HP。滿血時留在原地。'];
+ if(k==='portal'&&o.returnOf!=null)return [o.returnOf===1?'升降臺':'潮門',''];
+ if(k==='portal'&&o.style==='border')return [o.name,'通往'+o.bearing+'境，踏入後可原路折返。'];
+ if(k==='cache')return ['封存的寶箱','灰塵下透出一點光。'];
+ if(k==='keeper')return ['巡爐狸','牠沒有敵意，似乎想交換什麼。'];
+ if(k==='crack'||k==='seal')return [k==='crack'?'龜裂的石壁':'金色封印','走近調查，這裡似乎藏著一條路。'];
+ if(enemies[k]){
+  let d=duel(k,x,y);
+  return [d.name+(d.ability?' · '+d.ability:''),'血 '+d.hp+'　攻 '+d.atk+'　防 '+d.def+'<br><b class="'+(d.loss?'loss':'safe')+'">'+showLoss(d)+'</b>'+(getHaul().total[k]?'<br>'+drops[k]+' ×1':'')]
+ }
+ if(items[k])return items[k];
+ if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
+ if(o?.story)return [o.name,''];
+ if(k==='portal')return o.style==='ivy'&&!s.taken['path'+o.id]?null:[({door:'半掩的門',mine:'黑黝黝的洞口',stairs:'石階',lift:'升降臺',out:'出口',ivy:'藤蔓後的小徑',arch:'浸水的拱門'})[o.style],'靠近就可以通過。'];
+ if(k==='lamp')return [s.dark[o.id]?'熄滅的燈':'銅製油燈',s.dark[o.id]?'燈芯還帶著熱氣。':'火光倒映在附近的玻璃上。'];
+ if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
+ if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
+ return ({r:['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'],'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',s.beacon?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
+}
+function moveWorld(room,x,y,phase,msg){
+ stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
+ s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
+ lockUntil=performance.now()+195;reveal();fx('page');update();storeGame()
+}
+function place(x,y){
+ if(x!==s.x||y!==s.y){
+  stepAnim={dx:x-s.x,dy:y-s.y,time:performance.now()};s.x=x;s.y=y;s.steps++;fx('walk')
+ }
+ if(s.room===0&&!s.phase){
+  const p=stagTrail[s.stag];
+  if(p&&Math.hypot(x-p[0],y-p[1])<=1.45){
+   s.stag++;fx('page')
+  }
+ }
+ if(phantomRoad.has(keyAt(x,y))&&!s.discoveries.seaway){
+  s.discoveries.seaway=1;remember('seaway','無光的渡船','海面上浮出一道石板路。即使收起燈，走過的路也不會再沉下去。');sceneryEvent('tide',x,y)
+ }
+ target=null;reveal();update()
+}
+function flash(x,y,c=gold){burst={x:x*32+16,y:y*32+15,t:performance.now(),c}}
+function pickup(k,x,y){
+ if(k==='p'&&s.hp===s.max){place(x,y);toast('HP MAX');return}
+ checkpoint();collect(x,y);let label,desc,atk0=s.atk,def0=s.def,max0=s.max,hp0=s.hp;
+ if(items[k]){
+  [label,desc]=items[k];
+  if(k==='a')s.atk++;if(k==='d')s.def++;if(k==='k'){s.keys++;desc='持有 '+s.keys+' 把'}
+  if(k==='p'){let amount=Math.min(s.max-s.hp,75);s.hp+=amount;desc='回復 '+amount+' HP'}
+  if(k==='h'){s.hp+=30;s.max+=30}
+ }else{
+  let id=things.get(keyAt(x,y)).what,[name,effect,atk,def,hp]=relics[id];
+  label=name;desc=effect;s.atk+=atk;s.def+=def;s.hp+=hp;s.max+=hp;s.bag.push(id)
+ }
+ place(x,y);flash(x,y);fx('loot');storeGame();
+ rewardEffects({atk:s.atk-atk0,def:s.def-def0,max:s.max-max0,hp:s.max===max0?s.hp-hp0:0,keys:Number(k==='k'),bag:Number(k==='r'&&s.atk===atk0&&s.def===def0&&s.max===max0)});
+ if('rt'.includes(k)){
+  openDialog('永久遺物',label,'<p class="end">'+desc+'</p><p class="small" style="text-align:center">已裝備，效果將持續整趟旅程。</p>',[['收下',closeDialog]])
+ }
+}
+function fight(k,x,y,clicked,review=false){
+ stopWalk();
+ const id=keyAt(x,y),o=things.get(id);
+ if(!o||s.taken[id]||Math.abs(x-s.x)+Math.abs(y-s.y)>1)return;
+ if(o.invisible&&!s.gear.includes('lamp')){closeDialog();toast('燈光一滅，牠便隱去了。');return}
+ const mimic=k==='mimic'&&!s.seen[id];
+ if(mimic){s.seen[id]=1;fx('deny');storeGame()}
+ const d=duel(k,x,y),neutral=k==='keeper';
+ let committed=false;
+ const engage=()=>playClash(d,()=>settle('fight'));
+ const settle=action=>{
+  if(committed)return;
+  if(s.taken[id]||keyAt(x,y)!==id)return;
+  let old=knownPlans(),prior=getHaul(),pass=action==='pass',trade=action==='trade';
+  if(trade&&(!neutral||!(prior.free[1]>0))||pass&&!d.pass||!trade&&!pass&&d.lethal)return;
+  committed=true;closeDialog();checkpoint();
+  if(pass){
+   s.spared[id]=1;place(x,y);flash(x,y,'#87ecfc');fx('page');
+   storeGame();return
+  }
+  delete s.spared[id];collect(x,y);s.seen[id]=1;
+  if(trade)s.trades[id]=1;else{s.hp=d.after;s.kills++}
+  let seal=enemies[k][6];if(seal)s.marks.push(seal);
+  place(x,y);flash(x,y,trade?'#ffd889':'#ff7764');if(trade)fx('loot');else if(playback===2)fx('hit');
+  if(!trade&&playback===2&&d.cost)numberFX(x,y,d.cost);
+  let learned=findChanges(old);
+  if(!trade&&bosses[k])fx('rest');
+  let reward=drops[k]+' ×1';
+  toast(reward+(d.heal&&!trade?'　+'+d.heal+' HP':''));
+  storeGame();lockUntil=performance.now()+160;
+  if(seal||trade||farDrops.has(k)||k==='Y'||['beast','wyrm','warden','mimic','gild','frost','moth'].includes(k)&&!prior.total[k]){
+   let scene=({winter:'王的雙手終於鬆開。掌心的冰裡，封著一枚春天的花苞。',phoenix:'牠最後一次振翅。爐谷下起短短一陣金色的雨。',mother:'樹根收攏，露出了林地深處的一粒種子。',abyss:'潮聲退去。海面上的月亮，第一次圓了。',sleeper:'山脈長長地嘆了一口氣。石縫後透出一點日光。',hollow:'「已經早上了嗎？」他放下工具。樓梯盡頭，發條還在輕輕轉動。',b:'白鹿低下頭，鹿角化作一地粉白花瓣。',c:'最後一盞河燈緩緩駛向岸邊。',y:'大堂的燭火一盞接一盞熄滅。',mimic:'木箱吐出一把生鏽的鑰匙，悄悄合上了蓋子。',beast:'巨獸沉入月色，留下一片發亮的鱗。',wyrm:'餘燼落定，石堆裡卻還有一團跳動的火。',warden:'最後一面旗幟垂了下來。',keeper:trade?'牠抱著凝膠滾了兩圈，從尾巴裡摸出一塊炭交給你。':''})[k]||'';
+   let text=(scene?'<p>'+scene+'</p>':'')+'<p class="end">'+(seal?seal+'　·　':'')+reward+'</p>';
+   if(learned.length)text+='<p>學會鍛造　'+learned.join('、')+'</p>';
+   if(seal&&s.marks.length===3)text+='<p>三印齊聚。王城衛士將為你讓路。</p>';
+   const plan=knownPlans().find(p=>patterns[p].cost[k]&&recipeReady(p))||knownPlans().find(p=>patterns[p].cost[k]);
+   openDialog(here(),trade?'狸的回禮':seal||'取得素材',text,[['繼續探索',closeDialog],['查看鍛造',()=>forgeUI('forge',plan)]])
+  }
+ };
+ if(d.pass&&!clicked&&!review){settle('pass');return}
+ if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&d.cost<s.hp*.25){engage();return}
+ let specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。你還來得及縮回手。':d.pass?'牠願意讓路。想取素材時，隨時可以回來挑戰。':'';
+ let msg='<p class="end">生命 '+d.hp+'　攻擊 '+d.atk+'　防禦 '+d.def+'</p>'+(specialText?paras(specialText):'') +matchTable(d)+bossNote(d)+'<p class="'+(d.lethal?'loss':'safe')+'">'+showLoss(d,true)+(d.lethal?'':'　·　戰後 '+d.after+' HP')+'</p>';
+ if(getHaul().total[k])msg+='<p class="small">戰利品　'+drops[k]+' ×1</p>';
+ let opts=[];
+ if(d.pass)opts.push(['和平借道',()=>settle('pass')]);
+ if(neutral){
+  opts.push(['與牠交談',()=>openDialog('巡爐狸','尾巴裡的火種','<p>「拿一顆凝膠核心來，我就把炭給你。公道吧？」</p><p>牠說，礦山那頭蜥蜴吞過一整座熔爐。</p>',[['回到狸身旁',()=>fight(k,x,y,true,true)]])]);
+  if(getHaul().free[1]>0)opts.push(['用凝膠 ×1 交換',()=>settle('trade')])
+ }
+ if(!s.spared[id]&&(d.lethal||d.cost>=s.hp*.25)){
+  if(!s.challenges?.[id]){(s.challenges??={})[id]=1;storeGame()}
+ }
+ if(!d.lethal)opts.push(['迎戰',engage]);
+ opts.push(['模擬戰鬥',()=>trialClash(d,()=>fight(k,x,y,true,true))]);
+ opts.push(['調整裝備',()=>forgeUI(s.crafted.length?'gear':'forge',null,'',null,{k,x,y})]);
+ opts.push(['先離開',closeDialog]);
+ openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(d.ability||'近戰'),d.name,msg,opts)
+}
+function remember(id,title,body){
+ if(!s.read[id]){s.read[id]=[here(),title,body];dirty=true}
+}
+function speak(o){
+ const body=s.phase&&o.pastStory?o.pastStory:o.story;
+ remember(o.id+(s.phase&&o.pastStory?'past':''),o.name,body);
+ if(o.k==='m'){collect(o.x,o.y);place(o.x,o.y)}
+ if(o.blueprint)toast('新配方　'+patterns[o.blueprint].name);
+ storeGame();fx('page');
+ let visual=['pool','picture'].includes(o.k)?'<div class="viewpoint"></div>':'';
+ openDialog(here()+'　·　已記入手札',o.name,visual+paras(body)+(o.blueprint?'<p class="end">學會鍛造　'+patterns[o.blueprint].name+'</p>':''),[['闔上手札',closeDialog]])
+}
+function portal(o){
+ const concealed=o.style==='ivy'&&!s.taken['path'+o.id];
+ checkpoint();if(o.style==='ivy'){s.taken['path'+o.id]=1;s.discoveries[o.id]=1}
+ if(o.to[0]===tower.id){
+  (s.towerWays??={})[s.room]=s.phase;
+  s.towerFrom=s.room
+ }
+ const layer=o.r===tower.id?s.towerWays?.[o.to[0]]:undefined;
+ moveWorld(...o.to,layer??o.mode??s.phase);
+ if(concealed){sceneryEvent('door',s.x,s.y);fx('ivy')}
+}
+function reflect(o){
+ if(s.phase||s.dark[o.lamp]){
+  checkpoint();let next=1-s.phase;
+  // The tile directly south of each glass is kept open on both sides.
+  moveWorld(s.room,o.x,o.y+1,next,next?'有一片花瓣，從鏡子裡飄了出來。':'風又涼了下來。');flash(s.x,s.y,'#89faff');fx('mirror');sceneryEvent('mirror',s.x,s.y);
+  remember('glass','在倒影裡','熄了旁邊的燈，我竟然穿過了鏡面。另一側有些路還沒有斷，有些人還沒有離開。\n\n再走進一面鏡子，或循著地圖上的火光，就能回到現在。');storeGame()
+ }else{
+  remember('glass'+o.id,'鏡裡的風景',o.vision);
+  openDialog(here(),'落地鏡',paras(o.vision),[['移開視線',closeDialog]])
+ }
+}
+function well(){
+ if(s.x===63&&s.y===63){
+  checkpoint();remember('well','井壁上的梯子','井背後的石頭有腳踩過的痕跡。這裡藏著通往地下的梯子。');
+  moveWorld(deep.id,33,6,1,'鞋底碰到了鐵梯。');return
+ }
+ openDialog(here(),'井裡的星空','<p>井水裡有一扇亮著的窗。你向前探身，指尖碰到對面石壁上的鐵環。</p>',[['退開',closeDialog]])
+}
+function interact(x,y,clicked=false){
+ if(modal||!playing||!inside(x,y))return;
+ let dx=x-s.x,dy=y-s.y;
+ if(Math.abs(dx)+Math.abs(dy)>1){stopWalk();return}
+ let dir=Object.keys(dirs).find(k=>dirs[k][0]===dx&&dirs[k][1]===dy);
+ if(dir)s.face=dir;
+ const k=tile(x,y),o=objectAt(x,y);
+ target=null;
+ if(s.spared[keyAt(x,y)]&&(!clicked||autoPath.length)){place(x,y);return}
+ if(walkable(k)||k==='stag'){place(x,y);return}
+ if(k==='i'||k==='v'){
+  if(!s.taken['path'+keyAt(x,y)]){
+   s.taken['path'+keyAt(x,y)]=1;
+   const id=k==='i'?'vine':'tide';fx(k==='i'?'ivy':'tide');sceneryEvent(k==='i'?'ivy':'tide',x,y);
+   if(!s.read[id]){
+    const words=k==='i'?['穿堂風','有些藤蔓後面是空的。它們的葉尖總是向外飄。']:['花下的路','白色花瓣沿著水下的石路飄浮。試著踩進花瓣之間。'];
+    remember(id,...words)
+   }
+  }
+  place(x,y);return
+ }
+ if(['a','d','h','k'].includes(k)){held='';pickup(k,x,y);return}
+ stopWalk();target=[x,y];update();
+ if(enemies[k]){fight(k,x,y,clicked);return}
+ if(items[k]||k==='r'){pickup(k,x,y);return}
+ if(o?.story){speak(o);return}
+ switch(k){
+  case 'portal':
+   if(o.to[0]===tower.id&&!clicked){flash(x,y,gold);return}
+   return portal(o);
+  case 'smith':case 'kiln':return smithWelcome(o);
+  case 'crack':case 'seal':return breach(o);
+  case 'spring':{
+   if(s.hp===s.max){place(x,y);toast('HP MAX');return}
+   checkpoint();const n=Math.min(s.max-s.hp,o.amount);s.hp+=n;collect(x,y);place(x,y);flash(x,y);fx('loot');rewardEffects({hp:n});storeGame();return
+  }
+  case 'cache':return takeCache(o);
+  case 'camp':
+   if(!s.lit[o.id]){s.lit[o.id]=1;storeGame()}return mapDialog();
+  case 'lamp':{
+   checkpoint();s.dark[o.id]=!s.dark[o.id];rev++;fx('click');flash(x,y,'#9cecff');update();storeGame();
+   return
+  }
+  case 'mirror':return reflect(o);
+  case 'well':return well();
+  case 'beacon':
+   if(s.beacon){toast('光束緩緩掃過海面。');return}
+   checkpoint();s.beacon=true;remember('light','一盞留給孩子的燈','光束掃過海面時，遠處閃了兩次。有人正從村口向我招手。');
+   flash(x,y);storeGame();return openDialog('岬角孤燈','回信',paras(s.read.light[2]),[['守望片刻',closeDialog]]);
+  case 'g':
+   if(!s.keys){toast('還缺一把黃銅鑰匙');fx('deny');return}
+   return openDialog('封鎖的通路','金鎖門','<p>花一把鑰匙開啟這扇門？目前持有 '+s.keys+' 把。</p>',[['使用鑰匙',()=>{closeDialog();checkpoint();s.keys--;collect(x,y);place(x,y);storeGame();sceneryEvent('gate',x,y);fx('wall')}],['先離開',closeDialog]]);
+  case 'B':return;
+  case '=':toast('水有點深，站不穩。');return;
+  case 'hearth':toast('灰燼裡還有火星。');return;
+  case 'bed':toast('枕頭下壓著一片乾花。');return;
+  case 'shelf':toast('書脊上的年份都被刮掉了。');return;
+  case 'tomb':toast('名字已經被雨水沖淡了。');return;
+ }
+}
+const besideBell=()=>playing&&!modal&&s.room===tower.id&&Math.abs(s.x-12)+Math.abs(s.y-6)===1;
+let bellPull=null;
+function pullBell(input,t){
+ if(!besideBell())return false;
+ stopWalk();bellPull={input,t};return true
+}
+function releaseBell(input){
+ if(input==null||bellPull?.input===input)bellPull=null
+}
+function ringProgress(t){
+ if(!bellPull||!besideBell())return 0;
+ return Math.min(1,Math.max(0,(t-bellPull.t)/860))
+}
+function tendBell(t){
+ if(!besideBell()){bellPull=null;return}
+ if(ringProgress(t)>=1){
+  bellPull=null;fx('bell');atBell()
+ }
+}
+function investigate(){
+ const [dx,dy]=dirs[s.face],positions=[[s.x+dx,s.y+dy],[s.x,s.y],...neighbors(s.x,s.y)];
+ const found=positions.find(([x,y])=>inside(x,y)&&focusInfo(x,y)&&!walkable(tile(x,y)));
+ if(found)interact(...found,true);else if(['hearth','bed','tomb','shelf'].includes(tile(s.x+dx,s.y+dy)))interact(s.x+dx,s.y+dy,true);
+ else toast('靠近一格再調查')
+}

@@ -1,0 +1,198 @@
+// Keep the standalone document pristine for an in-game offline download.
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 暮鐘迴廊</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+function offline(withProgress=false){
+ let html=offlineHTML;
+ if(withProgress===true&&loaded){
+  const journey={id:Date.now(),game:{state:s,stack:undoStack,atlas,pins},manual:selectedSave,options:{sound,still,confirmAll,endings,playback,mix,subtitles}};
+  html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
+ }
+ let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+ link.download='KingdomOfDusk-V7'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+}
+let ac=null;
+function updateLook(){
+ const hover=target&&nowVisible(...target)?target:null;
+ const near=neighbors(s.x,s.y).find(pt=>enemies[tile(...pt)]);
+ const pt=hover&&focusInfo(...hover)?hover:near;
+ if(!pt)return quietView();
+ const k=tile(...pt),data=focusInfo(...pt);
+ if(!data)return quietView();
+ if(enemies[k])$('look').innerHTML='<strong>'+data[0]+'</strong><div>'+data[1]+'</div>';
+ else $('look').innerHTML='<div class="quietObject">'+data[0]+'</div>'
+}
+function update(){
+ if(!playing)return;
+ let name=here();
+ $('location').textContent=name;$('notice').textContent=s.phase?'昨日':'';
+ if(lastArea!==name){lastArea=name;$('location').animate?.([{opacity:.25},{opacity:1}],{duration:still?0:670})}
+ if(s.track)$('notice').textContent=enemies[s.track][0];
+ drawAtlas($('mini'),true);
+ updateGearBar();
+ const retry=challenges(),mapBtn=$('retryCount');
+ mapBtn.textContent=retry.filter(a=>!a.d.lethal).length||'';mapBtn.hidden=!mapBtn.textContent;
+ mapBtn.parentElement.title=retry.length?'再挑戰 · '+(mapBtn.textContent||0)+' 隻可擊敗':'足跡地圖';
+
+ let values=stats();
+ for(let k of ['hp','atk','def','keys']){
+  $(k).textContent=values[k]??s[k];$(k).classList.toggle('safe',values[k]>s[k]);
+  if(k==='atk'||k==='def')$(k).title='基礎 '+s[k]+'　裝備後 '+values[k]
+ }
+ $('max').textContent='/ '+s.max;$('life').style.width=s.hp/s.max*100+'%';
+ document.querySelector('[data-act="undo"]').disabled=undoStack.length===0;
+ updateLook()
+}
+function titleState(){
+ $('playtext').textContent=loaded?'繼續旅程':'開始旅程';$('newTitle').hidden=!loaded;
+ $('app').classList.toggle('playing',playing);$('game').hidden=!playing;$('title').hidden=playing
+}
+function begin(fresh){
+ mapCut=null;passage=null;pendingPrize=null;
+ if(fresh){s=newState();undoStack=[];atlas={};pins={}}
+ lastArea='';reveal();
+ playing=true;loaded=true;target=null;stepAnim=null;burst=null;lockUntil=0;titleState();closeDialog();storeGame();
+ paintGame(performance.now());fx('page');
+
+ if(s.legacy){
+  let n=s.legacy;delete s.legacy;storeGame();
+  openDialog('舊旅程　·　素材補發','鐵匠送來的包裹','<p>依舊存檔已清除的 '+n+' 個魔物位置，各補發一份素材。舊紀錄沒有區分借道與擊殺，兩種都會收到材料。</p><p>按 F 鍛造，I 換裝，B 查看圖鑑。</p>',[['收下',closeDialog],['查看鍛造',()=>forgeUI()]])
+ }
+}
+function home(){
+ storeGame();playing=false;titleState();closeDialog();syncTools()
+}
+function nav(action){
+ if(modal)return;
+ if(!playing&&!['sound','full','settings','help'].includes(action))return;
+ stopWalk();
+ ({map:mapDialog,notes:notesDialog,bag:bagDialog,forge:()=>forgeUI(),gear:()=>forgeUI('gear'),book:()=>forgeUI('book'),undo,settings:settingsDialog,help:helpDialog,sound:soundToggle,full:()=>{try{(document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen())?.catch(()=>{if(playing)toast('這個視窗無法切換全螢幕')})}catch{}}})[action]?.()
+}
+function walkDir(key){
+ if(performance.now()<lockUntil)return;
+ const [dx,dy]=dirs[key];
+ const auto=held,previousCut=mapCut;
+ interact(s.x+dx,s.y+dy);
+ if(!modal&&mapCut&&mapCut!==previousCut)held=auto;
+}
+function pointing(ev){
+ const r=board.getBoundingClientRect();return [Math.floor((camX+(ev.clientX-r.left)*544/r.width)/32),Math.floor((camY+(ev.clientY-r.top)*352/r.height)/32)]
+}
+board.addEventListener('pointermove',ev=>{
+ if(ev.pointerType==='touch'||modal||autoPath.length)return;
+ const a=pointing(ev);if(!inside(...a)||target&&target.join()===a.join())return;
+ target=nowVisible(...a)?a:null;updateLook()
+});
+board.onpointerleave=()=>{target=null;updateLook()};
+board.onpointerdown=ev=>{
+ if(modal||ev.button!==0||!playing||performance.now()<lockUntil)return;
+ ev.preventDefault();board.focus();stopWalk();
+ let [x,y]=pointing(ev);if(!inside(x,y))return;
+ if(x===12&&y===5&&besideBell())y=6;
+ if(!nowVisible(x,y)){target=null;return}
+ target=[x,y];const k=tile(x,y);updateLook();
+ if(k==='B'&&pullBell(ev.pointerId,performance.now())){board.setPointerCapture(ev.pointerId);return}
+ if(['#','~','!','w','H','f','lily','pew','stool','table'].includes(k)){return}
+ if(k==='='&&!walkable(k)){toast('這裡需要渡水靴');return}
+ const path=route(x,y);
+ if(!path){return}
+ if(!path.length){if(!walkable(k))interact(x,y,true);return}
+ autoPath=path;lastClick=0;tickWalk(performance.now())
+};
+function tickWalk(t){
+ if(held&&t>repeatAt){walkDir(held);repeatAt=t+122}
+ if(autoPath.length&&t-lastClick>=100){
+  let [x,y]=autoPath.shift();lastClick=t;interact(x,y,true);
+  if(autoPath.length){target=autoPath[autoPath.length-1];updateLook()}
+ }
+}
+const dirKeys={arrowup:'N',w:'N',arrowdown:'S',s:'S',arrowleft:'W',a:'W',arrowright:'E',d:'E'};
+document.addEventListener('keydown',ev=>{
+ if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+ const k=ev.key.toLowerCase();initFX();
+ if(k==='tab')return;
+ if(film){battleKeys(ev,k);return}
+ if(modal){
+  if(ev.target.type==='range'&&k!=='escape')return;
+  if(ev.repeat&&(k==='enter'||k===' ')){ev.preventDefault();return}
+  if(k==='escape'){ev.preventDefault();closeDialog();return}
+  if(!ev.repeat&&$('dialog').classList.contains('ledger')){
+   const other=({f:'forge',i:'gear',b:'book',g:'parts'})[k];
+   if(other){ev.preventDefault();$('copy').querySelector('[data-page="'+other+'"]')?.click();return}
+  }
+  if(dirKeys[k]&&k.startsWith('arrow')){
+   const buttons=[...$('dialog').querySelectorAll('button:not(:disabled),summary')];let i=buttons.indexOf(document.activeElement);
+   let nx=(i+(['N','W'].includes(dirKeys[k])?-1:1)+buttons.length)%buttons.length;buttons[nx]?.focus();ev.preventDefault()
+  }
+  return
+ }
+ if(!playing){
+  if(k==='enter'&&!ev.repeat&&document.activeElement.tagName!=='BUTTON'){ev.preventDefault();begin(!loaded)}
+  if(k==='escape')settingsDialog();
+  if(k==='arrowdown'||k==='arrowup'){
+   ev.preventDefault();let choices=[...document.querySelectorAll('nav button:not([hidden])')];let idx=choices.indexOf(document.activeElement);
+   choices[(idx+(k==='arrowdown'?1:-1)+choices.length)%choices.length].focus()
+  }
+  return
+ }
+ if(dirKeys[k]){
+  releaseBell();ev.preventDefault();if(ev.repeat)return;
+  board.focus({preventScroll:true});autoPath=[];held=dirKeys[k];repeatAt=performance.now()+260;walkDir(held);return
+ }
+ if(ev.repeat)return;
+ if(['e',' ','enter'].includes(k)){
+  if(document.activeElement.tagName==='BUTTON'&&k!=='e')return;
+  ev.preventDefault();if(!pullBell(k,performance.now())){stopWalk();investigate()}return
+ }
+ let act=({z:'undo',m:'map',j:'notes',i:'gear',b:'book',g:'bag',f:'forge',escape:'settings','?':'help'})[k];
+ if(act){ev.preventDefault();nav(act)}
+});
+document.addEventListener('keyup',e=>{releaseBell(e.key.toLowerCase());if(e.key===' '&&film)film.rush=false;if(dirKeys[e.key.toLowerCase()]===held)held=''});
+document.addEventListener('pointerdown',initFX,{capture:true});
+document.addEventListener('click',e=>{if(e.target.closest('button:not([data-check])'))fx('click')},true);
+document.addEventListener('fullscreenchange',syncTools);
+window.addEventListener('blur',()=>{if(film)film.rush=false;stopWalk();storeGame()});
+window.addEventListener('pagehide',storeGame);
+document.addEventListener('visibilitychange',()=>{acoustic.refresh();if(document.hidden){stopWalk();storeGame()}if(film)film.last=0});
+let titleCanvas=$('stars'),sky=titleCanvas.getContext('2d');
+function titleFrame(t){
+ const w=titleCanvas.clientWidth,h=titleCanvas.clientHeight;
+ if(w!==titleCanvas.width||h!==titleCanvas.height){titleCanvas.width=w;titleCanvas.height=h}
+ sky.clearRect(0,0,w,h);
+ if(still)return;
+ for(let i=0;i<58;i++){
+  let x=((i*257.13)%1000)/1000*w+Math.sin(i+t/2100)*14,y=h-((i*37.7+t*.009)%h),a=Math.max(0,Math.sin(i*23+t/980));
+  if(y<h*.32||a<=.04)continue;
+  sky.globalAlpha=a*.35;sky.fillStyle='#ffc75a';sky.fillRect(x-1,y-1,4,4);sky.globalAlpha=a;sky.fillStyle='#fff6b4';sky.fillRect(x,y,2,2)
+ }
+ sky.globalAlpha=1
+}
+let lastFrame=0;
+function run(t){
+ tendBell(t);acoustic.world(t);
+ if(film){runClash(t)}else if(t-lastFrame>22){
+  lastFrame=t;
+  if(playing){if(!modal){tickWalk(t);paintGame(t)}}
+  else titleFrame(t)
+ }
+ requestAnimationFrame(run)
+}
+for(let el of document.querySelectorAll('[data-dir]')){
+ el.onpointerdown=ev=>{
+  if(!playing||modal)return;
+  ev.preventDefault();el.setPointerCapture(ev.pointerId);
+  stopWalk();held=el.dataset.dir;repeatAt=performance.now()+300;walkDir(held)
+ };
+ el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>{if(held===el.dataset.dir)held=''};
+ el.onclick=e=>{if(e.detail===0)walkDir(el.dataset.dir)}
+}
+$('search').onpointerdown=e=>{
+ if(pullBell(e.pointerId,performance.now())){e.preventDefault();$('search').setPointerCapture(e.pointerId)}
+};
+for(const evt of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(evt,e=>releaseBell(e.pointerId),true);
+$('search').onclick=()=>{if(!modal&&!besideBell()){stopWalk();investigate()}};
+for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
+for(let el of document.querySelectorAll('[data-act]'))el.onclick=()=>nav(el.dataset.act);
+$('play').onclick=()=>begin(!loaded);$('newTitle').onclick=askRestart;$('close').onclick=closeDialog;
+$('veil').addEventListener('click',e=>{if(e.target===$('veil'))closeDialog()});
+document.documentElement.style.setProperty('--vista',getComputedStyle($('landscape')).backgroundImage);still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;loadStore();titleState();syncTools();requestAnimationFrame(run);
+
+setInterval(()=>{if(playing&&dirty)storeGame()},2200);
