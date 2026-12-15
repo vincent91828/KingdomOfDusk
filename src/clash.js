@@ -27,7 +27,10 @@ function stance(k,phase,rage,ward,entry=enemies[k]){
  return {a,f,combo,piercing}
 }
 function duel(k,x,y,kit=s.gear,r=s.room){
- const entry=specimen(k,x,y,r);
+ const field=battlefield(k,x,y,r,kit),entry=[...specimen(k,x,y,r)];
+ entry[2]=Math.max(0,entry[2]-field.attack);
+ entry[3]=Math.max(0,entry[3]-field.armor);
+ if(field.quiet||field.slow&&entry[4]==='連擊')entry[4]='';
  const [name,hp,atk,def,ability]=entry,boss=bosses[k],ward=!!boss&&s.bag.includes(boss.relic);
  const pass=!!s.spared[keyAt(x,y,r)]||k==='5'&&s.phase===1||k==='8'&&s.room===r&&s.x===x&&s.y===y+1||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
  const initial=stats(kit),first=ability==='先攻'||kit.includes('basalt');
@@ -37,7 +40,11 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  const penetration=(m,f)=>Math.min(f,m.pierce+Math.floor(f*m.ratio/100));
  let threshold=def-penetration(initial,def)+1;
  let life=s.hp,foe=hp,phase=0,rage=0,turns=0,hits=0,counters=0,blocked=false;
- const pose=()=>stance(k,phase,rage,ward,entry);
+ const pose=()=>{
+  const p=stance(k,phase,field.hold?0:rage,ward,entry);
+  if(field.slow)p.combo=false;
+  return p
+ };
  const power=()=>kit.includes('scale')?stats(kit,Math.max(1,life)):initial;
  function record(event){
   const {a,f}=pose(),{atk:attack,def:guard}=power();
@@ -93,7 +100,7 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  if(heal){life+=heal;record({kind:'heal',damage:heal,title:drains.map(t=>t[0]).join('、')})}
  const strike=beats.find(t=>t.kind==='hero')?.damage??0;
  turns=Math.max(turns,beats.at(-1).round);
- return {k,x,y,r,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
+ return {k,x,y,r,field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
 }
 function showLoss(d,challenge=false){
  if(d.pass&&!challenge)return '可借道 · 不消耗生命';

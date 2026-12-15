@@ -112,6 +112,7 @@ function drawObject(k,x,y,time){
   idleCreature(k,a,b,time,boss);
   ctx.globalAlpha=1;
   distantMark(things.get(pos),time,a,b);
+  traitBadge(things.get(pos),time,a,b);
   if(s.spared[pos])star(a+9,b-10,skyBlue,2);
   if(s.track===k){for(let j=-3;j<=3;j++)box(a+j,b-20+f-Math.abs(j),2,2,'#ff9ab5')}
  }else if(k==='a'||k==='d'){
@@ -331,6 +332,7 @@ function flame(x,y,t,c=gold){
 function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
+ if(k==='valve'){valveArt(o,a,b,t);return}
  if(k==='B'){greatBell(a,b,t);return}
  if(k==='portal'&&(o.to[0]===tower.id||o.r===tower.id)){threshold(o,a,b,t);return}
  if(borderArt(o,t,a,b)||smithArt(o,t,a,b))return;
@@ -463,6 +465,7 @@ function paintGame(now){
   }
   if(!shown)continue;
   traces(x,y,u,v,t,o,k);
+  fieldTraces(x,y,u,v,t,o,k);
   if(o)special(o,t);
   else if(stagAt(x,y)){
    glow(u+16,v+14,28,'#6eeaff',.6);sprite('deer',u+16,v+26+Math.round(Math.sin(t/420)));star(u+27,v+5,honey)

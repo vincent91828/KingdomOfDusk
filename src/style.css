@@ -468,3 +468,11 @@ aside{padding:1.05em 1em;gap:.55em}
 .quietObject,.bellMarks{display:flex;gap:1em;align-items:center;justify-content:center;color:var(--gold);font:600 1.05em var(--serif);letter-spacing:.1em}
 .quietObject:before,.quietObject:after{content:'';display:block;width:5px;height:5px;transform:rotate(45deg);background:var(--gold)}
 @media(max-aspect-ratio:6/5){#look{display:block}#look canvas{object-position:center 52%}}
+
+/* Encounter ledger */
+.encounterBand{display:flex;align-items:center;justify-content:space-between;gap:.85em;flex-wrap:wrap;padding:.82em 1em;background:linear-gradient(95deg,#192f42,#0b1728);border-inline:2px solid #b48b53;color:#f4e1be;font-variant-numeric:tabular-nums}
+.encounterBand .loss{color:#ffab99}
+.traitRule,.pastFight,.tactic{font-size:.925em;line-height:1.6}
+.tactic{color:#8ee3d5}.pastFight{margin:.5em 0;padding:.45em .8em;border-left:2px solid #638ea2;background:#18304880;color:#c2d6e8}
+.traitRule{color:#edcf9d;margin:.4em 0}.tactic:not(span){padding:.5em .1em}
+#look .tactic{white-space:nowrap}

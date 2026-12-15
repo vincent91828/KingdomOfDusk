@@ -56,6 +56,28 @@ const test=()=>{
  function trip(...route){for(let i=0;i<route.length;i+=2)go(route[i],route[i+1])}
  function status(n){console.log(n,JSON.stringify({room:s.room,phase:s.phase,hp:s.hp,max:s.max,atk:s.atk,def:s.def,relics:s.bag.length,marks:s.marks.length,kills:s.kills,steps:s.steps}))}
  function start(){s=newState();modal=false;d=null;playing=true;loaded=true;undoStack=[];atlas={};pins={};reveal()}
+ // Field observations belong to this journey, not the rewound inventory.
+ start();s.x=55;s.y=60;reveal();
+ const slime=()=>duel('1',55,61);
+ assert.equal(insight(slime()),0);assert.ok(!fieldCard(slime()).includes('12 HP'));
+ recordStudy(slime(),true);assert.equal(insight(slime()),2);
+ assert.equal(s.hp,160);assert.equal(s.kills,0);assert.equal(insight(duel('1',50,60)),1);
+ interact(55,61,true);choose('迎戰');assert.equal(s.hp,148);assert.ok(atlas.field[1][keyAt(55,61)].last);
+ undo();assert.equal(s.hp,160);assert.equal(s.kills,0);assert.equal(getHaul().total[1],undefined);
+ assert.equal(insight(slime()),2);storeGame();atlas={};loadStore();assert.equal(insight(slime()),2);
+ s.read[folio.id]=['','',''];assert.equal(insight(duel('1',50,60)),2);
+ start();s.x=60;s.y=57;reveal();assert.ok(duel('2',58,56).first);interact(61,57);
+ assert.ok(!duel('2',58,56).first);undo();assert.ok(duel('2',58,56).first);
+ start();s.x=81;s.y=58;reveal();s.atk=23;s.hp=s.max=900;
+ const iron=()=>duel('scarab',83,58),hot=iron();interact(81,57);
+ assert.ok(iron().cost<hot.cost&&!iron().beats.some(e=>e.second));undo();assert.equal(iron().cost,hot.cost);
+ start();s.x=60;s.y=42;assert.equal(duel('4',60,43).def,7);
+ s.y=44;assert.equal(duel('4',60,43).def,13);
+ start();s.x=60;s.y=20;s.phase=1;s.steps=8;s.atk=70;s.hp=s.max=3000;
+ const checkKing=()=>duel('Y',60,21);assert.equal(checkKing().def,38);assert.ok(!checkKing().beats.some(e=>e.second));
+ s.dark[idAt(0,58,34)]=s.dark[idAt(0,62,34)]=1;assert.equal(checkKing().def,30);
+ s.steps=10;assert.ok(checkKing().beats.some(e=>e.second));
+ console.log('Journal, rehearsal, rewinds, field effects and directional attacks passed');
  // A gate is an object on ordinary ground. Every open gate costs exactly
  // one key, survives a reload and disappears in both time layers.
  const locks=[...things.values()].filter(o=>o.k==='g');
@@ -87,6 +109,8 @@ const test=()=>{
  s.challenges={[first]:1};s.hp=1;
  mapDialog();assert.ok(d.body.includes('0 / 1 可擊敗'));closeDialog();
  s.hp=s.max;mapDialog();assert.ok(d.body.includes('1 / 1 可擊敗'));closeDialog();
+ retryDialog();assert.ok(!d.body.includes('data-sim='));closeDialog();
+ s.read[folio.id]=['','冊',''];s.read[idAt(0,54,58)]=['','頁',''];
  retryDialog();assert.ok(d.body.includes('data-sim="'+first+'"')&&d.body.includes('data-go='));closeDialog();
  s.taken[first]=1;mapDialog();assert.ok(!d.body.includes('retryOpen'));closeDialog();
  console.log('Map, retry state and camp shortcuts passed.');

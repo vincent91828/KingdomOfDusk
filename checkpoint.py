@@ -6,7 +6,7 @@ def default_folder():
     return Path(os.environ.get('DUSK_BACKUP_DIR') or Path.home()/'.dusk-checkpoints').expanduser()
 
 def tracked():
-    files=[*root.glob('*.py'),*root.glob('*.cjs'),*root.glob('*.md'),root/'dist/classic/index.html']
+    files=[*root.glob('*.py'),*root.glob('*.cjs'),*root.glob('*.md'),*root.glob('.openai/hosting.json'),root/'dist/classic/index.html']
     return sorted([*files,*(p for p in (root/'src').rglob('*') if p.is_file())])
 def digest(b): return hashlib.sha256(b).hexdigest()
 def snapshot(dest):

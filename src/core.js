@@ -146,12 +146,13 @@ function focusInfo(x,y){
  if(k==='crack'||k==='seal')return [k==='crack'?'龜裂的石壁':'金色封印','走近調查，這裡似乎藏著一條路。'];
  if(enemies[k]){
   let d=duel(k,x,y);
-  return [d.name+(d.ability?' · '+d.ability:''),'血 '+d.hp+'　攻 '+d.atk+'　防 '+d.def+'<br><b class="'+(d.loss?'loss':'safe')+'">'+showLoss(d)+'</b>'+(getHaul().total[k]?'<br>'+drops[k]+' ×1':'')]
+  return [d.name+(d.ability?' · '+d.ability:''),s.spared[o.id]?'已借道':fieldCard(d,true)]
  }
  if(items[k])return items[k];
  if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
  if(o?.story)return [o.name,''];
  if(k==='portal')return o.style==='ivy'&&!s.taken['path'+o.id]?null:[({door:'半掩的門',mine:'黑黝黝的洞口',stairs:'石階',lift:'升降臺',out:'出口',ivy:'藤蔓後的小徑',arch:'浸水的拱門'})[o.style],'靠近就可以通過。'];
+ if(k==='valve')return [o.name,''];
  if(k==='lamp')return [s.dark[o.id]?'熄滅的燈':'銅製油燈',s.dark[o.id]?'燈芯還帶著熱氣。':'火光倒映在附近的玻璃上。'];
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
@@ -213,22 +214,23 @@ function fight(k,x,y,clicked,review=false){
   if(trade&&(!neutral||!(prior.free[1]>0))||pass&&!d.pass||!trade&&!pass&&d.lethal)return;
   committed=true;closeDialog();checkpoint();
   if(pass){
-   s.spared[id]=1;place(x,y);flash(x,y,'#87ecfc');fx('page');
+   (atlas.passages??={})[id]??={how:passReason(d)};s.spared[id]=1;place(x,y);flash(x,y,'#87ecfc');fx('page');
    storeGame();return
   }
   delete s.spared[id];collect(x,y);s.seen[id]=1;
-  if(trade)s.trades[id]=1;else{s.hp=d.after;s.kills++}
+  if(trade)s.trades[id]=1;else{recordStudy(d);s.hp=d.after;s.kills++}
   let seal=enemies[k][6];if(seal)s.marks.push(seal);
   place(x,y);flash(x,y,trade?'#ffd889':'#ff7764');if(trade)fx('loot');else if(playback===2)fx('hit');
   if(!trade&&playback===2&&d.cost)numberFX(x,y,d.cost);
   let learned=findChanges(old);
   if(!trade&&bosses[k])fx('rest');
   let reward=drops[k]+' ×1';
-  toast(reward+(d.heal&&!trade?'　+'+d.heal+' HP':''));
+  if(!trade&&!d.boss)toast(reward+'　'+(d.cost?'−'+d.cost:'無傷')+(d.heal?'　+'+d.heal:'')+'　'+combatFindings(d));
   storeGame();lockUntil=performance.now()+160;
   if(seal||trade||farDrops.has(k)||k==='Y'||['beast','wyrm','warden','mimic','gild','frost','moth'].includes(k)&&!prior.total[k]){
    let scene=({winter:'王的雙手終於鬆開。掌心的冰裡，封著一枚春天的花苞。',phoenix:'牠最後一次振翅。爐谷下起短短一陣金色的雨。',mother:'樹根收攏，露出了林地深處的一粒種子。',abyss:'潮聲退去。海面上的月亮，第一次圓了。',sleeper:'山脈長長地嘆了一口氣。石縫後透出一點日光。',hollow:'「已經早上了嗎？」他放下工具。樓梯盡頭，發條還在輕輕轉動。',b:'白鹿低下頭，鹿角化作一地粉白花瓣。',c:'最後一盞河燈緩緩駛向岸邊。',y:'大堂的燭火一盞接一盞熄滅。',mimic:'木箱吐出一把生鏽的鑰匙，悄悄合上了蓋子。',beast:'巨獸沉入月色，留下一片發亮的鱗。',wyrm:'餘燼落定，石堆裡卻還有一團跳動的火。',warden:'最後一面旗幟垂了下來。',keeper:trade?'牠抱著凝膠滾了兩圈，從尾巴裡摸出一塊炭交給你。':''})[k]||'';
    let text=(scene?'<p>'+scene+'</p>':'')+'<p class="end">'+(seal?seal+'　·　':'')+reward+'</p>';
+   if(!trade)text+='<p class="small">'+combatFindings(d)+'</p>';
    if(learned.length)text+='<p>學會鍛造　'+learned.join('、')+'</p>';
    if(seal&&s.marks.length===3)text+='<p>三印齊聚。王城衛士將為你讓路。</p>';
    const plan=knownPlans().find(p=>patterns[p].cost[k]&&recipeReady(p))||knownPlans().find(p=>patterns[p].cost[k]);
@@ -236,9 +238,9 @@ function fight(k,x,y,clicked,review=false){
   }
  };
  if(d.pass&&!clicked&&!review){settle('pass');return}
- if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&d.cost<s.hp*.25){engage();return}
- let specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。你還來得及縮回手。':d.pass?'牠願意讓路。想取素材時，隨時可以回來挑戰。':'';
- let msg='<p class="end">生命 '+d.hp+'　攻擊 '+d.atk+'　防禦 '+d.def+'</p>'+(specialText?paras(specialText):'') +matchTable(d)+bossNote(d)+'<p class="'+(d.lethal?'loss':'safe')+'">'+showLoss(d,true)+(d.lethal?'':'　·　戰後 '+d.after+' HP')+'</p>';
+ if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&(insight(d)===2||!d.cost)&&d.cost<s.hp*.25){engage();return}
+ const specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。':'';
+ let msg=(specialText?paras(specialText):'')+fieldCard(d);
  if(getHaul().total[k])msg+='<p class="small">戰利品　'+drops[k]+' ×1</p>';
  let opts=[];
  if(d.pass)opts.push(['和平借道',()=>settle('pass')]);
@@ -335,8 +337,8 @@ function interact(x,y,clicked=false){
   case 'cache':return takeCache(o);
   case 'camp':
    if(!s.lit[o.id]){s.lit[o.id]=1;storeGame()}return mapDialog();
-  case 'lamp':{
-   checkpoint();s.dark[o.id]=!s.dark[o.id];rev++;fx('click');flash(x,y,'#9cecff');update();storeGame();
+  case 'valve':case 'lamp':{
+   checkpoint();s.dark[o.id]=!s.dark[o.id];rev++;fx(k==='valve'?'tide':'click');flash(x,y,'#9cecff');update();storeGame();
    return
   }
   case 'mirror':return reflect(o);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>暮鐘之國 · 暮鐘迴廊</title>
+<title>暮鐘之國 · 獵人手記</title>
 <style id="visuals">
 :root{color-scheme:dark;--gold:#f1d39a;--soft:#b8c9df;--ink:#091323;--hair:#b69b64a6;--serif:'Noto Serif TC','Songti TC','Source Han Serif TC','Noto Serif CJK TC',PMingLiU,serif;--s:min(1vw,1.6vh)}
 *{box-sizing:border-box}
@@ -476,6 +476,14 @@ aside{padding:1.05em 1em;gap:.55em}
 .quietObject:before,.quietObject:after{content:'';display:block;width:5px;height:5px;transform:rotate(45deg);background:var(--gold)}
 @media(max-aspect-ratio:6/5){#look{display:block}#look canvas{object-position:center 52%}}
 
+/* Encounter ledger */
+.encounterBand{display:flex;align-items:center;justify-content:space-between;gap:.85em;flex-wrap:wrap;padding:.82em 1em;background:linear-gradient(95deg,#192f42,#0b1728);border-inline:2px solid #b48b53;color:#f4e1be;font-variant-numeric:tabular-nums}
+.encounterBand .loss{color:#ffab99}
+.traitRule,.pastFight,.tactic{font-size:.925em;line-height:1.6}
+.tactic{color:#8ee3d5}.pastFight{margin:.5em 0;padding:.45em .8em;border-left:2px solid #638ea2;background:#18304880;color:#c2d6e8}
+.traitRule{color:#edcf9d;margin:.4em 0}.tactic:not(span){padding:.5em .1em}
+#look .tactic{white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -493,7 +501,7 @@ aside{padding:1.05em 1em;gap:.55em}
 </svg>
 <h1>暮鐘之國</h1>
 <div class="subtitle">Kingdom of Dusk</div>
-<div class="chapter">暮鐘迴廊</div>
+<div class="chapter">獵人手記</div>
 <nav id="mainNav">
 <button id="play" class="ornate"><span id="playtext">開始旅程</span></button>
 <button id="newTitle" hidden>新的旅程</button>
@@ -627,7 +635,7 @@ heart:['不熄的心','生命上限 +80，回復 80 HP',0,0,80,'heart']
 };
 const items={a:['緋色晶石','攻擊 +1'],d:['蒼藍晶石','防禦 +1'],h:['生命果實','生命上限 +30，回復 30 HP'],p:['薔薇藥水','回復 75 HP'],k:['黃銅鑰匙','打開一扇金鎖門']};
 Object.assign(relics,{
- watch:['遲了一秒的懷錶','最大生命 +45，攻擊 +2。錶蓋內夾了一幅粉筆畫。',2,0,45],
+ watch:['遲了一秒的懷錶','最大生命 +45，攻擊 +2。錶蓋內夾了一幅粉筆畫。能看見慢一拍的足跡。',2,0,45],
  salt:['海鹽指環','海風凝在一枚指環裡。攻擊 +4，防禦 +2',4,2,0],
  wick:['夜行者的燈芯','擴大視野。生命上限 +25',0,0,25],
  thread:['縫影針','每次戰鬥最終損傷減少 12 HP',0,0,0],
@@ -910,7 +918,7 @@ path(D,'~',1,[22,29,21,35,25,40,32,40]);path(D,'-',0,[19,32,24,32]);
 lookingGlass(D,29,23,31,23,'礦工提著一盞熄滅的油燈，走過北方水道上早已斷裂的棧橋。');
 scatter(D,'!',[58,39,57,32,52,25,28,26,12,32,19,12,40,42,61,9,46,41]);
 fire(D,54,27,'紫晶礦脈');fire(D,15,32,'地下船塢');
-tale(D,62,36,'m','工頭的備忘','把最亮的那盞燈留在礦口。\n\n下層工人總把雙頭犬餵得太飽，兩顆腦袋各盯著東西兩邊。站在正南方往北走，兩雙眼睛都看不見你。');
+tale(D,62,36,'m','工頭的備忘','把最亮的那盞燈留在礦口。\n\n下層工人總把雙頭犬餵得太飽，兩顆腦袋各盯著東西兩邊。我把桶子擱在牠尾巴下，回來時，肉還在裡頭。');
 tale(D,58,11,'grave','掘墓人的身高線','「今天也是七歲。」一百多道鉛筆痕緊緊疊在一起。');
 tale(D,37,41,'sign','舊礦道的岔口','井壁上有一段梯子，通往村西的藤架。\n\n另一口井已經封死，蓋子上刻了「鐘匠專用」。');
 tale(D,11,20,'m','潮濕的便箋','拖著最後一車銅礦回來時，我差點撞上自家的酒桶。地底的路比繞過樹林近得多。');
@@ -1247,7 +1255,7 @@ function markEncounter(o){
  if(!s.seen[o.id]){s.seen[o.id]=1;dirty=true}
 }
 function fieldGuide(k){
- return Object.keys(s.seen).map(id=>things.get(+id)).filter(o=>o?.k===k)
+ return [...new Set([...Object.keys(s.seen),...Object.keys(atlas.field?.[k]||{})])].map(id=>things.get(+id)).filter(o=>o?.k===k)
 }
 function smithWelcome(o){
  let plans=knownPlans();if(!s.smiths[o.station]){
@@ -1309,7 +1317,10 @@ function stance(k,phase,rage,ward,entry=enemies[k]){
  return {a,f,combo,piercing}
 }
 function duel(k,x,y,kit=s.gear,r=s.room){
- const entry=specimen(k,x,y,r);
+ const field=battlefield(k,x,y,r,kit),entry=[...specimen(k,x,y,r)];
+ entry[2]=Math.max(0,entry[2]-field.attack);
+ entry[3]=Math.max(0,entry[3]-field.armor);
+ if(field.quiet||field.slow&&entry[4]==='連擊')entry[4]='';
  const [name,hp,atk,def,ability]=entry,boss=bosses[k],ward=!!boss&&s.bag.includes(boss.relic);
  const pass=!!s.spared[keyAt(x,y,r)]||k==='5'&&s.phase===1||k==='8'&&s.room===r&&s.x===x&&s.y===y+1||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
  const initial=stats(kit),first=ability==='先攻'||kit.includes('basalt');
@@ -1319,7 +1330,11 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  const penetration=(m,f)=>Math.min(f,m.pierce+Math.floor(f*m.ratio/100));
  let threshold=def-penetration(initial,def)+1;
  let life=s.hp,foe=hp,phase=0,rage=0,turns=0,hits=0,counters=0,blocked=false;
- const pose=()=>stance(k,phase,rage,ward,entry);
+ const pose=()=>{
+  const p=stance(k,phase,field.hold?0:rage,ward,entry);
+  if(field.slow)p.combo=false;
+  return p
+ };
  const power=()=>kit.includes('scale')?stats(kit,Math.max(1,life)):initial;
  function record(event){
   const {a,f}=pose(),{atk:attack,def:guard}=power();
@@ -1375,7 +1390,7 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  if(heal){life+=heal;record({kind:'heal',damage:heal,title:drains.map(t=>t[0]).join('、')})}
  const strike=beats.find(t=>t.kind==='hero')?.damage??0;
  turns=Math.max(turns,beats.at(-1).round);
- return {k,x,y,r,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
+ return {k,x,y,r,field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
 }
 function showLoss(d,challenge=false){
  if(d.pass&&!challenge)return '可借道 · 不消耗生命';
@@ -1499,8 +1514,8 @@ for(let y of [57,60,61,62,63,64,65,67])rect(L,37,y,1,1,'#',0);
 guard(L,36,58,'nettle',132,23,13);guard(L,37,66,'4',116,27,17);
 rect(L,37,59,1,1,'.',0);barrier(L,'#',36,59,36,57);
 tale(L,40,59,'sign','藥師的木牌','瘴花的毒會越積越深。等東礦的快刀送到，再回來也不遲。南側林間還有一支白骨巡隊。');
-tale(L,78,58,'m','沾灰的包裹','焦鐵蟲每次都咬兩口。到北橋後面領副肩甲再過來吧，或者試試南邊那條舊礦軌。');
-tale(L,61,47,'sign','守橋人的筆記','骨甲把薄刃都崩出了缺口。我把東邊帶來的銼刀留在園子裡了。船上的潮針也能穿過骨縫。');
+tale(L,78,58,'m','沾灰的包裹','蟲顎上兩道斷口，一道新，一道舊。包布沾過水的地方，只咬破了一層。');
+tale(L,61,47,'sign','守橋人的筆記','橋上有雙白靴子。雨打爛了背後的皮帶，朝南那片甲卻還亮著。');
 fire(L,77,61,'梨園');fire(L,41,60,'林邊小徑');fire(L,59,48,'南岸哨火');
 rect(L,56,76,4,1,'-',6);fire(L,59,75,'候潮碼頭');
 tale(L,57,75,'sign','航路牌','棧橋西端的小渡船每天都往南走。島上的人習慣把鰩翅磨成薄片，專門拿來對付重甲。');
@@ -1652,6 +1667,118 @@ function crossingHint(k){
  return ({nettle:'毒傷逐輪上升，無視防禦。千葉衣可以解毒。',rime:'甲片極厚，試試南海的鹽晶。',scarab:'每次連咬兩下，北方的護甲能擋下兩次傷害。',skate:'牠會先攻。',4:'攻擊不足時，可先往東找武器，或向南尋找穿甲飾品。'})[k]
 }
 
+// The atlas remembers things the player learned, including after a rewind.
+// HP, spoils and physical changes belong to s instead. An interrupted trial
+// records nothing. Looking at a menu must never unlock an observation.
+const folio=tale(inn,9,10,'m','獵人的拓印冊','皮革上有一排剪下來的足印。把交過手的魔物印在旁邊，同族的傷勢就能逐一比對。');
+
+const traitText={'先攻':'比你先出手。','穿甲':'傷害越過防禦。','連擊':'每輪反擊兩次。','蝕毒':'毒傷會逐輪加深。','鐵壁':'厚甲擋下力道不足的攻擊。','古龍':'醒來後吐息變強。','逆時':'每次時針倒退，攻勢都會改變。'};
+const entryId=d=>idAt(d.r,d.x,d.y);
+const hereFoe=d=>d.r===s.room&&Math.abs(d.x-s.x)+Math.abs(d.y-s.y)===1&&!s.taken[entryId(d)];
+function insight(d){
+ const id=entryId(d),notes=atlas.field?.[d.k],note=studies[d.k];
+ if(notes?.[id]||s.taken[id]&&!s.trades[id]||note&&s.read[idAt(...note.slice(0,3))])return 2;
+ // Legacy victories also teach the species, even without a journal record.
+ const known=notes||Object.keys(s.taken).some(n=>s.taken[n]&&!s.trades[n]&&things.get(+n)?.k===d.k);
+ return known?(s.read[folio.id]?2:1):0
+}
+function recordStudy(d,trial=false){
+ const id=entryId(d);
+ if(things.get(id)?.k!==d.k||trial&&!hereFoe(d))return;
+ const byKind=(atlas.field??={})[d.k]??={};
+ const log=byKind[id]??={};
+ log[trial?'trial':'last']={loss:d.blocked?null:Math.min(d.start,d.cost),dead:d.lethal,heal:d.heal,phase:s.phase,
+  summary:combatFindings(d),effect:d.field.name,atk:d.initial.atk,def:d.initial.def};
+ if(trial)storeGame()
+}
+function combatFindings(d){
+ const foes=d.beats.filter(e=>e.kind==='foe'),hero=d.beats.filter(e=>e.kind==='hero');
+ let details=[];
+ const times=(n,label)=>{if(n)details.push(label+' ×'+n)};
+ if(d.field.name)details.push(d.field.name);
+ if(d.k==='winter'&&!d.ward)times(hero.filter(e=>e.phase===1).length,'冰甲護體');
+ times(foes.filter(e=>e.stopCombo).length,'截斷連擊');
+ times(foes.filter(e=>e.dodge).length,'閃避');
+ const guard=foes.reduce((n,e)=>n+(e.dodge?0:e.absorb+e.sewn+e.saved),0);
+ if(guard)details.push('減免 '+guard);
+ times(hero.filter(e=>e.extra).length,'追擊');
+ times(foes.filter(e=>e.second).length,'敵方追擊');
+ times(foes.filter(e=>e.venom&&!e.dodge).length,'染毒');
+ times(foes.filter(e=>!e.damage&&!e.dodge&&!e.raw).length,'格擋');
+ if(!details.length)details.push(d.turns+' 回合');
+ return details.slice(0,3).join(' · ')
+}
+function pastResult(d,full=false){
+ const logs=atlas.field?.[d.k]?.[entryId(d)];
+ if(!logs)return '';
+ return (full?['last','trial']:[logs.last?'last':'trial']).map(key=>{
+  const rec=logs[key];if(!rec)return '';
+  const label=(key==='last'?'上次交手':'上次試打')+(rec.phase?'〔昨日〕':'〔黃昏〕');
+  const result=rec.loss==null?'未破防':'−'+rec.loss+' HP'+(rec.dead?' 倒下':rec.heal?'　+'+rec.heal:'');
+  return '<div class="pastFight">'+label+' '+result+(full?'<br>攻 '+rec.atk+'　防 '+rec.def+'　'+rec.summary:'')+'</div>'
+ }).join('')
+}
+function dangerLabel(d){
+ return d.lethal?'致命':!d.cost?'無傷':d.cost>=d.start*.5?'重創':d.cost>=d.start*.25?'吃力':'輕傷'
+}
+function forecast(d){
+ return insight(d)===2?showLoss(d,true):dangerLabel(d)
+}
+function fieldCard(d,compact=false){
+ const level=insight(d);
+ const info=level?'血 '+d.hp+'　攻 '+d.atk+'　防 '+d.def:'';
+ const tag=d.field.name?'<span class="tactic">'+d.field.name+'</span>':'';
+ const price='<b class="'+(d.lethal?'loss':'safe')+'">'+forecast(d)+'</b>';
+ if(compact)return (info?info+'<br>':'')+price+(tag?' · '+tag:'')+(level===2&&getHaul().total[d.k]?'<br>'+drops[d.k]+' ×1':'');
+ return '<div class="encounterBand"><span>'+(info||'初見')+'</span>'+price+'</div>'+
+  (tag?'<div class="tactic">'+d.field.detail+'</div>':'')+
+  (level===2?matchTable(d)+bossNote(d)+(d.lethal?'':'<p class="safe">戰後 '+d.after+' HP</p>'):'')+pastResult(d)
+}
+// A single plan is shared by simulation, combat and every preview.
+// Direction-only actions require actual adjacency; travel time never
+// advances while someone browses equipment.
+function passReason(d){
+ if(d.k==='8')return '從南面靠近';
+ if(d.k==='5')return '昨日的軍禮';
+ if(d.k==='7'&&s.bag.includes('lantern'))return '引魂燈';
+ if(['4','7'].includes(d.k))return '亡者面具';
+ return '三印齊聚'
+}
+function battlefield(k,x,y,r,kit){
+ const result={name:'',detail:'',attack:0,armor:0,quiet:false,slow:false,hold:false};
+ if(!Number.isInteger(x)||!Number.isInteger(y))return result;
+ const at=(u,v)=>r===0&&x===u&&y===v;
+ const near=r===s.room&&Math.abs(s.x-x)+Math.abs(s.y-y)===1;
+ const apply=(name,detail,opts)=>Object.assign(result,{name,detail:name+'　'+detail},opts);
+ if(k==='2'&&r===0&&y>=50&&y<=57&&x>=56&&x<=61&&s.dark[idAt(0,61,57)])
+  apply('收翼','先攻消失',{quiet:true});
+ if(at(83,58)&&s.dark[idAt(0,81,57)])apply('淬冷','連擊中斷，防禦 −4',{slow:true,armor:4});
+ if(k==='nettle'&&s.phase)apply('含苞','蝕毒尚未甦醒',{quiet:true});
+ if(k==='4'&&near&&s.y<y)apply('背襲','防禦 −6',{armor:6});
+ if(k==='8'&&near&&s.x===x&&s.y>y)apply('盲側','第二顆頭沒看見你',{slow:true});
+ if(k==='6'&&kit.includes('hammer'))apply('碎岩','防禦 −8',{armor:8});
+ if(at(60,28)&&k==='9'&&royalLights()===0)apply('失去炬火','防禦 −10，先攻消失',{armor:10,quiet:true});
+ if(at(60,21)&&k==='Y'){
+  const dark=royalLights()===0,rear=near&&s.y===20,halt=salute();
+  if(dark||rear||halt){
+   const armor=(dark?8:0)+(rear?12:0);
+   apply([dark?'熄炬':null,rear?'繞背':null,halt?'行禮':null].filter(Boolean).join('・'),
+    [armor?'防禦 −'+armor:'',dark?'攻擊 −6':'',halt?'無法連擊':''].filter(Boolean).join('，'),
+    {armor,attack:dark?6:0,slow:halt})
+  }
+ }
+ if(r===ash.id&&k==='y'&&[15,19].every(px=>s.dark[idAt(ash.id,px,12)]))
+  apply('斷香','怒火不再累積，防禦 −6',{armor:6,hold:true});
+ return result
+}
+const royalLights=()=>[58,62].filter(x=>!s.dark[idAt(0,x,34)]).length;
+const salute=()=>s.phase===1&&s.steps%8<2;
+for(const [r,x,y] of [[L,61,57],[L,58,34],[L,62,34],[ash,15,12],[ash,19,12]]){
+ const o=things.get(idAt(r.id,x,y));if(o.k!=='!')throw Error('Missing brazier');o.k='lamp';o.brazier=true
+}
+put(L,81,57,'valve',{name:'銅製水閘'});
+
+
 // All world art is drawn at the game's native pixel resolution.
 const board=document.getElementById('board'),view=board.getContext('2d'),bg=document.createElement('canvas');
 bg.width=544;bg.height=352;
@@ -1766,6 +1893,7 @@ function drawObject(k,x,y,time){
   idleCreature(k,a,b,time,boss);
   ctx.globalAlpha=1;
   distantMark(things.get(pos),time,a,b);
+  traitBadge(things.get(pos),time,a,b);
   if(s.spared[pos])star(a+9,b-10,skyBlue,2);
   if(s.track===k){for(let j=-3;j<=3;j++)box(a+j,b-20+f-Math.abs(j),2,2,'#ff9ab5')}
  }else if(k==='a'||k==='d'){
@@ -1985,6 +2113,7 @@ function flame(x,y,t,c=gold){
 function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
+ if(k==='valve'){valveArt(o,a,b,t);return}
  if(k==='B'){greatBell(a,b,t);return}
  if(k==='portal'&&(o.to[0]===tower.id||o.r===tower.id)){threshold(o,a,b,t);return}
  if(borderArt(o,t,a,b)||smithArt(o,t,a,b))return;
@@ -2117,6 +2246,7 @@ function paintGame(now){
   }
   if(!shown)continue;
   traces(x,y,u,v,t,o,k);
+  fieldTraces(x,y,u,v,t,o,k);
   if(o)special(o,t);
   else if(stagAt(x,y)){
    glow(u+16,v+14,28,'#6eeaff',.6);sprite('deer',u+16,v+26+Math.round(Math.sin(t/420)));star(u+27,v+5,honey)
@@ -2453,12 +2583,13 @@ function focusInfo(x,y){
  if(k==='crack'||k==='seal')return [k==='crack'?'龜裂的石壁':'金色封印','走近調查，這裡似乎藏著一條路。'];
  if(enemies[k]){
   let d=duel(k,x,y);
-  return [d.name+(d.ability?' · '+d.ability:''),'血 '+d.hp+'　攻 '+d.atk+'　防 '+d.def+'<br><b class="'+(d.loss?'loss':'safe')+'">'+showLoss(d)+'</b>'+(getHaul().total[k]?'<br>'+drops[k]+' ×1':'')]
+  return [d.name+(d.ability?' · '+d.ability:''),s.spared[o.id]?'已借道':fieldCard(d,true)]
  }
  if(items[k])return items[k];
  if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
  if(o?.story)return [o.name,''];
  if(k==='portal')return o.style==='ivy'&&!s.taken['path'+o.id]?null:[({door:'半掩的門',mine:'黑黝黝的洞口',stairs:'石階',lift:'升降臺',out:'出口',ivy:'藤蔓後的小徑',arch:'浸水的拱門'})[o.style],'靠近就可以通過。'];
+ if(k==='valve')return [o.name,''];
  if(k==='lamp')return [s.dark[o.id]?'熄滅的燈':'銅製油燈',s.dark[o.id]?'燈芯還帶著熱氣。':'火光倒映在附近的玻璃上。'];
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
@@ -2520,22 +2651,23 @@ function fight(k,x,y,clicked,review=false){
   if(trade&&(!neutral||!(prior.free[1]>0))||pass&&!d.pass||!trade&&!pass&&d.lethal)return;
   committed=true;closeDialog();checkpoint();
   if(pass){
-   s.spared[id]=1;place(x,y);flash(x,y,'#87ecfc');fx('page');
+   (atlas.passages??={})[id]??={how:passReason(d)};s.spared[id]=1;place(x,y);flash(x,y,'#87ecfc');fx('page');
    storeGame();return
   }
   delete s.spared[id];collect(x,y);s.seen[id]=1;
-  if(trade)s.trades[id]=1;else{s.hp=d.after;s.kills++}
+  if(trade)s.trades[id]=1;else{recordStudy(d);s.hp=d.after;s.kills++}
   let seal=enemies[k][6];if(seal)s.marks.push(seal);
   place(x,y);flash(x,y,trade?'#ffd889':'#ff7764');if(trade)fx('loot');else if(playback===2)fx('hit');
   if(!trade&&playback===2&&d.cost)numberFX(x,y,d.cost);
   let learned=findChanges(old);
   if(!trade&&bosses[k])fx('rest');
   let reward=drops[k]+' ×1';
-  toast(reward+(d.heal&&!trade?'　+'+d.heal+' HP':''));
+  if(!trade&&!d.boss)toast(reward+'　'+(d.cost?'−'+d.cost:'無傷')+(d.heal?'　+'+d.heal:'')+'　'+combatFindings(d));
   storeGame();lockUntil=performance.now()+160;
   if(seal||trade||farDrops.has(k)||k==='Y'||['beast','wyrm','warden','mimic','gild','frost','moth'].includes(k)&&!prior.total[k]){
    let scene=({winter:'王的雙手終於鬆開。掌心的冰裡，封著一枚春天的花苞。',phoenix:'牠最後一次振翅。爐谷下起短短一陣金色的雨。',mother:'樹根收攏，露出了林地深處的一粒種子。',abyss:'潮聲退去。海面上的月亮，第一次圓了。',sleeper:'山脈長長地嘆了一口氣。石縫後透出一點日光。',hollow:'「已經早上了嗎？」他放下工具。樓梯盡頭，發條還在輕輕轉動。',b:'白鹿低下頭，鹿角化作一地粉白花瓣。',c:'最後一盞河燈緩緩駛向岸邊。',y:'大堂的燭火一盞接一盞熄滅。',mimic:'木箱吐出一把生鏽的鑰匙，悄悄合上了蓋子。',beast:'巨獸沉入月色，留下一片發亮的鱗。',wyrm:'餘燼落定，石堆裡卻還有一團跳動的火。',warden:'最後一面旗幟垂了下來。',keeper:trade?'牠抱著凝膠滾了兩圈，從尾巴裡摸出一塊炭交給你。':''})[k]||'';
    let text=(scene?'<p>'+scene+'</p>':'')+'<p class="end">'+(seal?seal+'　·　':'')+reward+'</p>';
+   if(!trade)text+='<p class="small">'+combatFindings(d)+'</p>';
    if(learned.length)text+='<p>學會鍛造　'+learned.join('、')+'</p>';
    if(seal&&s.marks.length===3)text+='<p>三印齊聚。王城衛士將為你讓路。</p>';
    const plan=knownPlans().find(p=>patterns[p].cost[k]&&recipeReady(p))||knownPlans().find(p=>patterns[p].cost[k]);
@@ -2543,9 +2675,9 @@ function fight(k,x,y,clicked,review=false){
   }
  };
  if(d.pass&&!clicked&&!review){settle('pass');return}
- if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&d.cost<s.hp*.25){engage();return}
- let specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。你還來得及縮回手。':d.pass?'牠願意讓路。想取素材時，隨時可以回來挑戰。':'';
- let msg='<p class="end">生命 '+d.hp+'　攻擊 '+d.atk+'　防禦 '+d.def+'</p>'+(specialText?paras(specialText):'') +matchTable(d)+bossNote(d)+'<p class="'+(d.lethal?'loss':'safe')+'">'+showLoss(d,true)+(d.lethal?'':'　·　戰後 '+d.after+' HP')+'</p>';
+ if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&(insight(d)===2||!d.cost)&&d.cost<s.hp*.25){engage();return}
+ const specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。':'';
+ let msg=(specialText?paras(specialText):'')+fieldCard(d);
  if(getHaul().total[k])msg+='<p class="small">戰利品　'+drops[k]+' ×1</p>';
  let opts=[];
  if(d.pass)opts.push(['和平借道',()=>settle('pass')]);
@@ -2642,8 +2774,8 @@ function interact(x,y,clicked=false){
   case 'cache':return takeCache(o);
   case 'camp':
    if(!s.lit[o.id]){s.lit[o.id]=1;storeGame()}return mapDialog();
-  case 'lamp':{
-   checkpoint();s.dark[o.id]=!s.dark[o.id];rev++;fx('click');flash(x,y,'#9cecff');update();storeGame();
+  case 'valve':case 'lamp':{
+   checkpoint();s.dark[o.id]=!s.dark[o.id];rev++;fx(k==='valve'?'tide':'click');flash(x,y,'#9cecff');update();storeGame();
    return
   }
   case 'mirror':return reflect(o);
@@ -2827,10 +2959,10 @@ function backToFire(camp){
 }
 function retryDialog(){
  const list=challenges();
- let html='<p class="small">下列損血依目前生命和裝備重算。可免費試打，或傳送到同一張地圖上距離敵人最近的已點亮營火。</p><div class="retryList">';
+ let html='<p class="small">遠處按正面估算。已洞察的敵人可隨時試打。</p><div class="retryList">';
  for(const {o,d} of list){
   let c=nearestCamp(o);
-  html+='<div class="retryItem">'+pix('enemy:'+o.k)+'<div><strong>'+d.name+'</strong><small>'+bearingLabel(o)+'　'+o.x+' · '+o.y+'</small><small class="'+(d.lethal?'loss':'safe')+'">'+showLoss(d,true)+'</small></div><div class="retryTools"><button data-sim="'+o.id+'">模擬戰鬥</button>'+(c?'<button data-go="'+c.id+'">'+icon('flame')+c.name+'</button>':'')+'</div></div>'
+  html+='<div class="retryItem">'+pix('enemy:'+o.k)+'<div><strong>'+d.name+'</strong><small>'+bearingLabel(o)+'　'+o.x+' · '+o.y+'</small><small class="'+(d.lethal?'loss':'safe')+'">'+forecast(d)+'</small></div><div class="retryTools">'+(insight(d)===2||hereFoe(d)?'<button data-sim="'+o.id+'">模擬戰鬥</button>':'')+(c?'<button data-go="'+c.id+'">'+icon('flame')+c.name+'</button>':'')+'</div></div>'
  }
  html+='</div>';
  openDialog('足跡地圖','再挑戰',html,[['回到地圖',mapDialog],['繼續探索',closeDialog]]);
@@ -2864,7 +2996,7 @@ function notesDialog(){
  openDialog('旅人手札','黃昏裡的筆記','<p>王城的鐘已經停了很久。村裡的人將每一次日落都當成同一個傍晚。</p><div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
 }
 function helpDialog(){
- openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>離村越遠，魔物通常越強。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。高代價的遭遇會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>靠近敵人或移入滑鼠可預覽損血。走向魔物自動交戰，點擊魔物或高損傷時會先詢問。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 挑一隻看過的魔物試打。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>能和平通行時，直接走過去即可。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
+ openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>離村越遠，魔物通常越強。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。高代價的遭遇會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見只能估計危險。親自交手或在近處完成試打，圖鑑便能精算該個體的損血。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
 }
 function askRestart(){
  openDialog('新的旅程','重新出發？','<p>新的旅程會覆蓋自動存檔。手動存檔與看過的結局將保留。</p>',[['取消',closeDialog],['從頭開始',()=>begin(true)]])
@@ -2887,7 +3019,7 @@ function settingsDialog(){
  if(playing)actions.push(['回到標題','home',home]);
  let info=canSave?'進度存在這個瀏覽器。':'無法寫入本機儲存空間，關閉前請先備份。';
  if(loaded)info+='「備份遊戲與進度」會下載一份包含目前進度的網頁。開啟後可離線接著玩，進度與原版分開儲存。';
- openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">目前'+(confirmAll?'每戰都會詢問':'低損傷時自動交戰')+'。'+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
+ openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">目前'+(confirmAll?'每戰都會詢問':'已洞察且低損傷、或無傷時自動交戰')+'。'+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
  document.querySelectorAll('.options button').forEach((b,i)=>b.onclick=actions[i][2])
 }
 
@@ -2959,7 +3091,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
  }
  function draw(scroll=0){
   const {free,total,victories}=getHaul(),plans=knownPlans();
-  const mobKeys=[...new Set(Object.keys(s.seen).map(n=>things.get(+n)?.k).filter(k=>enemies[k]))];
+  const mobKeys=[...new Set([...Object.keys(s.seen).map(n=>things.get(+n)?.k),...Object.keys(atlas.field||{})].filter(k=>enemies[k]))];
   let keys=section==='forge'?plans:section==='gear'?s.crafted:section==='book'?mobKeys:section==='parts'?Object.keys(total):s.bag;
   if(!keys.includes(sel))sel=section==='forge'?keys.find(recipeReady)||keys[0]:keys[0];
   const stationName=station!=null?smiths[station][0]+'　·　'+smiths[station][1]:'暮溪村　·　伊芙的爐印';
@@ -2972,7 +3104,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   if(section==='gear')info+='<div class="fullKit">'+slotRow(true)+'</div>';
   if(foe){
    const d=duel(foe.k,foe.x,foe.y);
-   info+='<div class="foeBar">'+pix('enemy:'+foe.k)+'<b>'+d.name+'</b>　<span class="'+(d.lethal?'loss':'safe')+'">'+showLoss(d,true)+'</span></div>'
+   info+='<div class="foeBar">'+pix('enemy:'+foe.k)+'<b>'+d.name+'</b>　<span class="'+(d.lethal?'loss':'safe')+'">'+forecast(d)+'</span></div>'
   }
   let list='',detail='';
   for(const key of keys){
@@ -3000,7 +3132,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    let html='<div class="preview">'+diff+'</div>';
    if(foe){
     const base=duel(foe.k,foe.x,foe.y),test=duel(foe.k,foe.x,foe.y,kit);
-    html+=matchTable(base,test)+'<div class="smithCommands">'+uiButton('test'+pos,'試裝模擬','primary')+'</div>'
+    html+=(insight(base)===2?matchTable(base,test):'')+'<div class="smithCommands">'+uiButton('test'+pos,'試裝模擬','primary')+'</div>'
    }
    return html
   }
@@ -3032,13 +3164,17 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   }else if(sel&&section==='book'){
    const roster=fieldGuide(sel).sort((a,b)=>Number(!!s.taken[a.id])-Number(!!s.taken[b.id])||a.radius-b.radius);
    const selected=roster.find(o=>o.id===instance)||roster[0];instance=selected.id;
-   const [name,hp,atk,def,ability]=selected.profile,study=studies[sel],note=study&&s.read[idAt(...study.slice(0,3))],rest=fieldGuide(sel).filter(o=>!s.taken[o.id]);
-   detail=hero('enemy:'+sel,name,ability||'近戰');
-   detail+='<div class="preview"><span>生命 '+hp+'</span><span>攻擊 '+atk+'</span><span>防禦 '+def+'</span></div>';
-   detail+='<div class="ledgerRule">目擊地點　·　'+showLoss(atFoe(selected),true)+'</div><div class="specimens">'+roster.map(o=>'<button data-instance="'+o.id+'" aria-pressed="'+(o===selected)+'">'+bearingLabel(o)+' '+o.x+' · '+o.y+(s.taken[o.id]?'　已清除':s.spared[o.id]?'　已借道':'')+'</button>').join('')+'</div>';
+   const plan=atFoe(selected),rank=insight(plan),{name,hp,atk,def,ability}=plan,study=studies[sel],note=study&&s.read[idAt(...study.slice(0,3))],rest=fieldGuide(sel).filter(o=>!s.taken[o.id]);
+   detail=hero('enemy:'+sel,name,(ability||'近戰')+'　·　'+['目擊','辨識','洞察'][rank]);
+   if(rank&&ability&&traitText[ability])detail+='<div class="traitRule">'+traitText[ability]+'</div>';
+   if(rank)detail+='<div class="preview"><span>生命 '+hp+'</span><span>攻擊 '+atk+'</span><span>防禦 '+def+'</span></div>';
+   detail+=pastResult(plan,true);
+   if(plan.boss&&rank===2)detail+=bossNote(plan);
+   if(atlas.passages?.[instance]||s.spared[instance])detail+='<div class="tactic">曾讓路　'+(atlas.passages?.[instance]?.how||'')+'</div>';
+   detail+='<div class="ledgerRule">'+(s.taken[selected.id]?'殘影':hereFoe(plan)?'當前':'正面推演')+'　·　'+forecast(plan)+'</div><div class="specimens">'+roster.map(o=>'<button data-instance="'+o.id+'" aria-pressed="'+(o===selected)+'">'+bearingLabel(o)+' '+o.x+' · '+o.y+(s.taken[o.id]?'　已清除':s.spared[o.id]?'　已借道':'')+'</button>').join('')+'</div>';
    detail+='<p><b>素材</b>　'+(total[sel]?drops[sel]+'　持有 '+free[sel]:'尚未取得')+'</p>';
    detail+=note?'<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+'<br>'+study[4]+'</p>':'<p class="hint">相關的文獻還沒收錄到手札。</p>';
-   detail+='<div class="smithCommands">'+(rest.length||s.track===sel?uiButton('track',s.track===sel?'取消追蹤':'追蹤已見個體','primary'):'')+uiButton('simulate','模擬戰鬥')+(total[sel]?uiButton('part','素材用途'):'')+'</div>'
+   detail+='<div class="smithCommands">'+(rest.length||s.track===sel?uiButton('track',s.track===sel?'取消追蹤':'追蹤已見個體','primary'):'')+((rank===2||hereFoe(plan))?uiButton('simulate','模擬戰鬥'):'')+(total[sel]?uiButton('part','素材用途'):'')+'</div>'
   }else if(sel&&section==='parts'){
    detail=hero('part:'+sel,drops[sel],'可用 '+free[sel]+'　·　累計取得 '+total[sel]);
    detail+='<p>來源　<button class="textLink" data-mob="'+sel+'">'+enemies[sel][0]+'</button></p><div class="ledgerRule">學會的配方</div>';
@@ -3072,7 +3208,11 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    }
    if(!cmd)return;
    let name=patterns[sel]?.name;
-   if(cmd==='simulate')return trialClash(atFoe(things.get(instance)),()=>draw(oldList.scrollTop));
+   if(cmd==='simulate'){
+    const study=atFoe(things.get(instance));
+    if(insight(study)===2||hereFoe(study))trialClash(study,()=>draw(oldList.scrollTop));
+    return
+   }
    if(cmd.startsWith('test')&&foe){
     const test=wornWith(sel,Number(cmd.at(-1)));
     return trialClash(duel(foe.k,foe.x,foe.y,test),()=>draw(oldList.scrollTop),duel(foe.k,foe.x,foe.y),patterns[sel].name)
@@ -4319,6 +4459,92 @@ function quietView(){
  el.getContext('2d').drawImage(vista(),0,0)
 }
 
+// Small silhouettes match the combat ledger. The surface carries the
+// clue; a bright response only appears when the condition has changed.
+const traitGlyphs={
+ '先攻':['#ffdc73','...xx../..xx.../.xx..../xxxxxx./..xxx../..xx.../.x.....'],
+ '連擊':['#ff9b7b','..xx..x/..xx..x/.xx..xx/.xx..xx/xx..xx./xx..xx./x...x..'],
+ '穿甲':['#e3b0ff','.....xx/...xxxx/....xxx/...x.x./.xx..../.xx..../x......'],
+ '鐵壁':['#a2deff','..xxx../xxxxxxx/xx...xx/xx...xx/.xx.xx./..xxx../...x...'],
+ '蝕毒':['#c2ec7b','...x.../..xxx../..xxx../.xxxxx./.x.xxx./.xxxxx./..xxx..'],
+ '逆時':['#ff9687','xxxxxxx/.x...x./..x.x../...x.../..xxx../.xxxxx./xxxxxxx'],
+ '古龍':['#ff9173','..x.x../x.x.x.x/xxxxxxx/.xxxxx./.x.x.x./..xxx../...x...'],
+ '順勢':['#94ffe0','......./......x/.....xx/x...xx./xx.xx../.xxx.../..x....']
+};
+function inkBadge(type,a,b){
+ const stamp=traitGlyphs[type];if(!stamp)return;
+ disk(a,b,7,7,ink);disk(a,b,6,6,stamp[0]);disk(a,b,5,5,'#192133');
+ stamp[1].split('/').forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='x')box(a-3+i,b-3+j,1,1,stamp[0])})
+}
+function traitBadge(o,t,a,b){
+ if(!o?.profile||s.spared[o.id])return;
+ const k=o.k,hot=Math.abs(o.x-s.x)+Math.abs(o.y-s.y)===1||target&&o.x===target[0]&&o.y===target[1];
+ const field=battlefield(k,o.x,o.y,o.r,s.gear),cued=field.name;
+ if(k==='Y'&&s.phase){
+  for(let i=0;i<8;i++)box(a-11+i*3,b+13,2,2,i===s.steps%8?honey:i<2?'#72f8eb':bronze)
+ }
+ if(cued){
+  glow(a,b,20,'#7cf8ec',.27);
+  for(const j of [-1,1])box(a+j*10-2,b+10+Math.sin(t/300),5,1,'#a4ffea')
+ }
+ if(!hot&&!cued&&!s.bag.includes('watch')&&Math.hypot(o.x-s.x,o.y-s.y)>4.5)return;
+ const type=cued?'順勢':o.profile[4]||(k==='4'||k==='6'?'鐵壁':'');
+ if(type)inkBadge(type,a+11,b-12);
+}
+function valveArt(o,a,b,t){
+ const opened=s.dark[o.id],col=opened?'#84f7eb':'#f5b564';
+ disk(a,b+9,13,4,ink);box(a-6,b,13,11,'#784941');box(a-4,b+1,2,10,bronze);
+ disk(a,b-2,12,12,ink);disk(a,b-2,10,10,col);disk(a,b-2,8,8,'#2b2541');
+ for(let i=0;i<6;i++){
+  let rad=i*Math.PI/3+(opened?.7:0);
+  beam(a,b-2,a+10*Math.cos(rad),b-2+10*Math.sin(rad),col,2)
+ }
+ disk(a,b-2,4,4,bronze);disk(a,b-3,2,2,honey);
+ box(a-3,b-(opened?12:16),7,4,col);glow(a,b,25,opened?'#75eefe':'#ee9753',.2)
+}
+function fieldTraces(x,y,u,v,t,o,k){
+ const a=u+16,b=v+16;
+ if(s.room===0&&x>=81&&x<=83&&y===57){
+  const wet=s.dark[idAt(0,81,57)];
+  box(u,v+13,32,7,'#301e2c');box(u,v+13,32,2,'#be754a');box(u,v+18,32,2,bronze);
+  if(x===83){box(u+12,v+14,8,18,ink);box(u+13,v+14,6,18,wet?skyBlue:bronze)}
+  if(wet){box(u,v+15,x===83?17:32,3,'#4daebf');box(u+t/48%13,b,4,1,ice)}
+ }
+ if(s.room===0&&x===83&&y===58&&s.dark[idAt(0,81,57)]){
+  disk(a,b+7,14,6,'#52b9d890');
+  for(let i=0;i<4;i++)box(a-8+i*5,b-11-(t/102+i*5)%13,2,4,'#cef5ffb0')
+ }
+ if(o?.brazier&&!s.dark[o.id]){
+  const col=o.r===ash.id?'#eb5a67':'#ffae42';glow(a,b-12,32,col,.38);
+  for(let i=0;i<3;i++)box(a+Math.sin(i*4+t/350)*7,b-17-(t/75+i*6)%20,1,2,honey);
+ }
+ if(s.room===0&&x===60&&y<=33&&y>=21){
+  for(let j of [-1,1]){
+   const lit=!s.dark[idAt(0,60+2*j,34)],col=lit?'#fec26e':'#689cbc';
+   box(a+j*14,v,1,32,lit?'#bc7c47':'#406081');
+   if(y%2===0)disk(a+j*14,b,2,2,col);
+   if(lit)box(a+j*14,v+30-(t/49)%30,1,2,honey)
+  }
+ }
+ if(o?.k==='8'){
+  for(const j of [-1,1])for(let i=0;i<3;i++)box(a+j*(10+i*2),b-4+i,1,2,'#efb97d')
+ }
+ if(o?.k==='4'){box(a-3,b+11,7,1,bronze);box(a-2,b+12,5,1,gold);box(a-1,b+13,3,1,bronze)}
+ if(o?.k==='2'&&battlefield(o.k,x,y,o.r,s.gear).quiet){
+  for(let i=0;i<3;i++)box(a+3+i*3,b-12-i*3+Math.sin(t/350),2,1,ice)
+ }
+ if(o?.id===folio.id){glow(a,b,24,'#76e7e8',.48);star(a-8,b-14,honey)}
+ if(!s.bag.includes('watch')||!walkable(k)||o)return;
+ // The delayed reflection picks out a blind spot, but never labels a solution.
+ const below=objectAt(x,y+1),above=objectAt(x,y-1);
+ if(below?.k==='4'||below?.k==='Y'||above?.k==='8'){
+  const c='#9ff3e0';
+  disk(a,b,9,3,'#61f5f026');box(a-4,b-3,3,4,c);box(a+2,b,3,4,c);
+  star(a+7,b-4+Math.sin(t/340),ice,1)
+ }
+}
+
+
 // Battle playback. A rehearsal never receives the encounter's settle closure.
 let film=null,mapCut=null;
 function playClash(d,done){
@@ -4412,7 +4638,7 @@ function startFilm(d,options){
  $('playerMax').textContent=' / '+d.maximum;$('foeMax').textContent=' / '+d.hp;
  $('armName').textContent=patterns[d.kit[0]]?.name||'旅人之劍';
  $('pHit').hidden=$('mHit').hidden=$('phaseTitle').hidden=true;
- $('impactNote').textContent=d.ward?d.boss.gift:trial?'模擬戰鬥　·　'+showLoss(d,true):d.first?'敵方搶先出手':'旅人先手';
+ $('impactNote').textContent=d.field.detail||(d.ward?d.boss.gift:trial?'模擬戰鬥':d.first?'敵方搶先出手':'旅人先手');
  $('compareClash').hidden=!trial||!options.choices[1];
  if(trial)$('compareClash').textContent=labels[1-index].replace('試裝 · ','試裝 ');
  $('backClash').hidden=!trial;
@@ -4503,13 +4729,14 @@ function stopFilm(finish){
 function endTrial(b){
  b.finished=true;b.paused=true;
  const d=b.d,other=b.choices[1-b.index];
+ if(b.choices[0]===d&&d.kit.every((id,i)=>id===s.gear[i]))recordStudy(d,true);
  let bonus='';
  if(other&&!d.lethal&&!other.lethal){
   const delta=other.cost-d.cost;
   const label=b.labels[1-b.index].replace('卸裝對照','卸裝').replace('試裝 · ','');
   bonus='　·　'+(delta===0?'損血相同':'比'+label+(delta>0?'少損 ':'多損 ')+Math.abs(delta)+' HP')
  }
- $('impactNote').innerHTML='<strong>'+showLoss(d,true)+'</strong><span>'+d.turns+' 回合　受擊 '+d.counters+' 次'+bonus+'</span>';
+ $('impactNote').innerHTML='<strong>'+showLoss(d,true)+'</strong><span>'+combatFindings(d)+bonus+'</span>';
  $('stepClash').hidden=$('skipClash').hidden=$('holdClash').hidden=$('speedClash').hidden=true;
  $('againClash').hidden=$('traceClash').hidden=false;$('backClash').focus({preventScroll:true});
 }
@@ -4715,7 +4942,7 @@ function drawExchange(b){
  }
  if(t>=b.end&&!b.trial&&dead&&!b.reward){
   b.reward=true;
-  $('impactNote').innerHTML='<strong>'+drops[k]+' ×1</strong><span>'+showLoss(d,true)+'</span>'
+  $('impactNote').innerHTML='<strong>'+drops[k]+' ×1</strong><span>'+showLoss(d,true)+' · '+combatFindings(d)+'</span>'
  }
  ctx.restore()
 }
@@ -5103,7 +5330,7 @@ const score=(()=>{
 })();
 
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 暮鐘迴廊</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 獵人手記</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -5111,7 +5338,7 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V7'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V8'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){

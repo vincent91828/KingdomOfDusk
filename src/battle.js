@@ -91,7 +91,7 @@ function startFilm(d,options){
  $('playerMax').textContent=' / '+d.maximum;$('foeMax').textContent=' / '+d.hp;
  $('armName').textContent=patterns[d.kit[0]]?.name||'旅人之劍';
  $('pHit').hidden=$('mHit').hidden=$('phaseTitle').hidden=true;
- $('impactNote').textContent=d.ward?d.boss.gift:trial?'模擬戰鬥　·　'+showLoss(d,true):d.first?'敵方搶先出手':'旅人先手';
+ $('impactNote').textContent=d.field.detail||(d.ward?d.boss.gift:trial?'模擬戰鬥':d.first?'敵方搶先出手':'旅人先手');
  $('compareClash').hidden=!trial||!options.choices[1];
  if(trial)$('compareClash').textContent=labels[1-index].replace('試裝 · ','試裝 ');
  $('backClash').hidden=!trial;
@@ -182,13 +182,14 @@ function stopFilm(finish){
 function endTrial(b){
  b.finished=true;b.paused=true;
  const d=b.d,other=b.choices[1-b.index];
+ if(b.choices[0]===d&&d.kit.every((id,i)=>id===s.gear[i]))recordStudy(d,true);
  let bonus='';
  if(other&&!d.lethal&&!other.lethal){
   const delta=other.cost-d.cost;
   const label=b.labels[1-b.index].replace('卸裝對照','卸裝').replace('試裝 · ','');
   bonus='　·　'+(delta===0?'損血相同':'比'+label+(delta>0?'少損 ':'多損 ')+Math.abs(delta)+' HP')
  }
- $('impactNote').innerHTML='<strong>'+showLoss(d,true)+'</strong><span>'+d.turns+' 回合　受擊 '+d.counters+' 次'+bonus+'</span>';
+ $('impactNote').innerHTML='<strong>'+showLoss(d,true)+'</strong><span>'+combatFindings(d)+bonus+'</span>';
  $('stepClash').hidden=$('skipClash').hidden=$('holdClash').hidden=$('speedClash').hidden=true;
  $('againClash').hidden=$('traceClash').hidden=false;$('backClash').focus({preventScroll:true});
 }
@@ -394,7 +395,7 @@ function drawExchange(b){
  }
  if(t>=b.end&&!b.trial&&dead&&!b.reward){
   b.reward=true;
-  $('impactNote').innerHTML='<strong>'+drops[k]+' ×1</strong><span>'+showLoss(d,true)+'</span>'
+  $('impactNote').innerHTML='<strong>'+drops[k]+' ×1</strong><span>'+showLoss(d,true)+' · '+combatFindings(d)+'</span>'
  }
  ctx.restore()
 }
