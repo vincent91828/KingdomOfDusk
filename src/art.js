@@ -109,7 +109,8 @@ function drawObject(k,x,y,time){
   if(boss){glow(a,b,30,'#ff7540',.55);star(a-13,b-12+f,gold);star(a+13,b-14-f,honey,1)}
   if(k==='gild'||k==='frost'||k==='moth')glow(a,b,24,k==='gild'?gold:skyBlue,.55);
   if(s.spared[pos])ctx.globalAlpha=.5;
-  if(k==='8')houndArt(things.get(pos),a,b,time);else idleCreature(k,a,b,time,boss);
+  if(k==='8')houndArt(things.get(pos),a,b,time);
+  else if(!sleepingCreature(k,a,b,time,things.get(pos)))idleCreature(k,a,b,time,boss);
   ctx.globalAlpha=1;
   distantMark(things.get(pos),time,a,b);
   traitBadge(things.get(pos),time,a,b);
@@ -384,7 +385,7 @@ function special(o,t){
   case '!':case 'lamp':case 'beacon':
    box(a-5,b+7,11,5,ink);box(a-3,b-7,7,17,bronze);box(a-5,b-5,11,4,ink);box(a-5,b-6,11,2,gold);box(a-1,b-1,2,8,gold);
    if(k==='lamp'){box(a-8,b-23,17,18,ink);box(a-6,b-21,13,12,s.dark[o.id]?'#364459':'#ad5432');box(a-9,b-23,19,3,bronze);box(a-2,b-27,5,4,gold)}
-   if(!s.dark[o.id]&&(k!=='beacon'||s.beacon))flame(a,b-(k==='lamp'?14:10),t,k==='lamp'?gold:themes[rooms[s.room].style[y*rooms[s.room].w+x]][12]);
+   if(!s.dark[o.id]&&(k!=='beacon'||beaconLit()))flame(a,b-(k==='lamp'?14:10),t,k==='lamp'?gold:themes[rooms[s.room].style[y*rooms[s.room].w+x]][12]);
    else box(a,b-9,2,2,'#fa6b38');break;
   case 'mirror':{
    let shiny=s.phase||s.dark[o.lamp];
@@ -485,6 +486,7 @@ function paintGame(now){
   fieldTraces(x,y,u,v,t,o,k);
   changedLandscape(x,y,u,v,t);
   memoryFloor(x,y,u,v,t,o);
+  if(waterArt(x,y,u,v,t,o,k))continue;
   if(hushArt(x,y,u,v,t,o,k))continue;
   if(postIsleArt(x,y,u,v,t,o))continue;
   if(o)special(o,t);
@@ -492,7 +494,7 @@ function paintGame(now){
    glow(u+16,v+14,28,'#6eeaff',.6);sprite('deer',u+16,v+26+Math.round(Math.sin(t/420)));star(u+27,v+5,honey)
   }
  }
- memoryScene(t);
+ memoryScene(t);drawWake(t);
  if(target&&!modal&&nowVisible(...target)){
   const k=tile(...target);
   if(!['#','H','i','w'].includes(k)&&objectAt(...target)?.style!=='ivy')corners(...target,'#ffde9f')

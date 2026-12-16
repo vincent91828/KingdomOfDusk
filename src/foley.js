@@ -22,7 +22,7 @@ function nearbySounds(){
   if(watery(k))hear(s.room===10?'lava':'water',dx,dy,7);
   if((k==='v'||k==='i')&&!s.taken['path'+keyAt(u,v)])hear('secret',dx,dy,4.6,k==='v'?'石板下的水聲':'葉隙裡的風聲');
   if(!o)continue;
-  if(o.k==='camp'||o.k==='hearth'||o.k==='kiln'||o.k==='beacon'&&s.beacon)hear('fire',dx,dy,5.5);
+  if(o.k==='camp'||o.k==='hearth'||o.k==='kiln'||o.k==='beacon'&&beaconLit())hear('fire',dx,dy,5.5);
   if(bosses[o.k]&&!s.spared[o.id])hear('danger',dx,dy,8);
   if(o.k==='crack'||o.k==='seal')hear('secret',dx,dy,5.6,'牆後的金屬碰撞聲');
   if(o.k==='portal'&&o.style==='ivy'&&!s.taken['path'+o.id])hear('secret',dx,dy,5,'藤蔓後的滴水聲');

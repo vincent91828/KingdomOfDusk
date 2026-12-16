@@ -80,6 +80,43 @@ const test=()=>{
  for(let i=0;i<4;i++)trip(70,51,71,51);
  assert.ok(!hound().pass);assert.equal(s.hp,160);
  console.log('Ore car, two quiet approaches, expiration, no preview leak and rewind passed');
+ start();trip(61,57,58,56);assert.equal(s.kills,0);assert.ok(atlas.ways.wings);
+ go(57,54);assert.equal(s.room,1);assert.ok(s.shaft);interact(54,41);
+ assert.equal(s.room,0);assert.equal(s.hp,160);undo();assert.equal(s.room,1);
+ undo();assert.ok(!s.shaft);assert.equal(s.room,0);assert.equal(s.x,57);
+ start();s.x=81;s.y=58;reveal();trip(81,57,83,58);assert.ok(atlas.ways.drain);assert.equal(s.kills,0);
+ go(84,58);assert.equal(s.hp,160);assert.equal(s.x,84);
+ start();s.x=37;s.y=58;s.phase=1;reveal();go(36,58);assert.ok(atlas.ways.bud);assert.equal(s.hp,160);
+ assert.equal(s.kills,0);assert.ok(!getHaul().total.nettle);
+ console.log('Dark shaft, sleeping bats, water gate and yesterday buds passed');
+ // Step into a dark reflection from a new game; traverse both sides
+ // without handing out any equipment, map flags or monster drops.
+ for(const phase of [0,1]){
+  start();s.phase=phase;reveal();assert.equal(tile(66,62),'~');
+  trip(66,58,66,61);assert.equal(tile(66,62),'silver');interact(66,62,true);
+  assert.deepEqual([s.x,s.y,s.phase],[25,83,phase]);assert.equal(tile(19,83),'~');
+  assert.equal(route(18,83),null);go(21,83);
+  storeGame();s.wake=[];loadStore();assert.equal(s.wake.length,4);
+  interact(20,83);assert.ok(s.channels.east);undo();assert.ok(!s.channels.east);
+  go(20,83);trip(16,83,16,84,16,82);assert.ok(!s.channels.north);
+  interact(16,81);interact(16,80);assert.equal(s.y,81);
+  trip(16,84,15,84,15,82,16,82);assert.ok(s.channels.north);
+  assert.equal(tile(14,79),'~');trip(16,78,16,77);assert.ok(s.underbell);
+  undo();assert.ok(!s.underbell);interact(16,77,true);
+  trip(14,79);assert.deepEqual([s.x,s.y,s.phase],[62,20,phase]);
+  interact(62,21);assert.equal(s.x,15);assert.equal(s.y,79);
+  trip(16,83,13,83);assert.deepEqual([s.x,s.y],[30,81]);interact(29,81);
+  go(26,83);assert.deepEqual([s.x,s.y],[66,61]);assert.equal(s.kills,0);
+  assert.equal(s.hp,160);assert.equal(s.bag.length,0);assert.ok(!s.wake);
+  interact(66,62);trip(16,83,14,79,60,16,12,6);
+  choose('把鐘繩垂進水裡');assert.equal(d.title,'岸上的人');assert.ok(endings.includes(5));
+  closeDialog();assert.equal(s.kills,0)
+ }
+ endings=[];storeOptions();
+ start();s.room=loft.id;s.x=10;s.y=7;reveal();interact(10,6);closeDialog();
+ assert.ok(beaconLit());interact(10,6);assert.ok(!beaconLit()&&activeFerry());
+ undo();assert.ok(beaconLit());interact(10,6);interact(10,6);assert.ok(beaconLit());
+ console.log('Both water layers, step echo, failed attempt, undo, exits, lighthouse and sixth ending passed');
  // Field observations belong to this journey, not the rewound inventory.
  start();s.x=55;s.y=60;reveal();
  const slime=()=>duel('1',55,61);

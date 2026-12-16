@@ -1769,9 +1769,9 @@ function battlefield(k,x,y,r,kit){
  const at=(u,v)=>r===0&&x===u&&y===v;
  const near=r===s.room&&Math.abs(s.x-x)+Math.abs(s.y-y)===1;
  const apply=(name,detail,opts)=>Object.assign(result,{name,detail:name+'　'+detail},opts);
- if(k==='2'&&r===0&&y>=50&&y<=57&&x>=56&&x<=61&&s.dark[idAt(0,61,57)])
+ if(k==='2'&&shadeAt(r,x,y))
   apply('收翼','先攻消失',{quiet:true});
- if(at(83,58)&&s.dark[idAt(0,81,57)])apply('淬冷','連擊中斷，防禦 −4',{slow:true,armor:4});
+ if(k==='scarab'&&wetAt(r,x,y))apply('淬冷','連擊中斷，防禦 −4',{slow:true,armor:4});
  if(k==='nettle'&&s.phase)apply('含苞','蝕毒尚未甦醒',{quiet:true});
  if(k==='4'&&near&&s.y<y)apply('背襲','防禦 −6',{armor:6});
  if(slipping(k,x,y,r)==='tail')apply('盲側','兩顆頭都沒有轉過來',{slow:true});
@@ -1902,6 +1902,7 @@ function childPresent(o){
 }
 function witnessLine(o){
  const yesterday=s.phase&&o.pastStory,home=o.visit===0;
+ if(home&&s.underbell)return s.phase?'「你走得太快了。等等我嘛。」':'「我數到四，你真的就回頭了。」';
  if(home&&s.discoveries.orchard)return '「樹真的照我畫的那樣子長了！我在最中間留了一顆，給你。」';
  if(o.visit===3&&s.beacon)return '「你看，海上也有人眨眼！我就知道那邊還有人。」';
  if(o.visit===4&&s.taken[mailSlot.id])return '「我把你畫得高了一點點，這樣才看得到海。」';
@@ -2068,10 +2069,37 @@ function slipping(k,x,y,r){
  if(e)return (s.x-x)*(e.x-x)+(s.y-y)*(e.y-y)<=0?'echo':'';
  return s.x===x&&s.y>y?'tail':''
 }
+// Local stimulus, independent of any flag in the journal.
+const roosts=[[0,61,57],[0,31,64],[1,56,39],[0,91,55]];
+for(const [r,x,y] of roosts.slice(1))put(rooms[r],x,y,'lamp');
+put(forgeLand,15,17,'valve',{name:'生鏽的水閘'});
+const wetCells=[[0,83,58,81,57],[forgeLand.id,19,18,15,17]];
+const airshafts=[
+ put(L,57,54,'draft',{name:'從石縫吹來的風',land:[57,55],source:idAt(0,61,57)}),
+ put(D,54,41,'draft',{name:'生滿青苔的磚梯',land:[54,40],source:idAt(1,56,39)})
+];
+function enterDraft(o){
+ checkpoint();s.shaft=true;
+ const q=airshafts.find(z=>z!==o);
+ remember('shaft','屋簷下的風','井裡那股麵包的香味，原來是從這裡來的。');
+ moveWorld(q.r,...q.land,s.phase);fx('ivy')
+}
+function shadeAt(r,x,y){
+ return roosts.some(([z,u,v])=>z===r&&Math.hypot(x-u,y-v)<=7.5&&s.dark[idAt(z,u,v)])
+}
+function wetAt(r,x,y){
+ return wetCells.some(([z,u,v,a,b])=>z===r&&x===u&&y===v&&s.dark[idAt(z,a,b)])
+}
 function hiddenWay(k,x,y,r){
+ if(k==='2'&&shadeAt(r,x,y))return 'wings';
+ if(k==='scarab'&&wetAt(r,x,y))return 'drain';
+ if(k==='nettle'&&s.phase)return 'bud';
  return slipping(k,x,y,r)
 }
 const passageLines={
+ wings:['翅膀在頭頂合攏了。','熄燈後，從倒掛的蝙蝠下走過'],
+ drain:['一串小小的爪印，往水聲去了。','水閘一開，甲蟲就離開了橋心'],
+ bud:['腳邊的花還在夢裡。','昨日的刺藤還沒開花'],
  tail:['兩顆頭都沒有轉過來。','沿著尾巴，從南面經過'],
  echo:['兩對耳朵，朝著同一個地方。','趁兩顆頭都朝著鈴聲時從別處經過']
 };
@@ -2098,8 +2126,83 @@ function seenAdvice(k,study){
  return '<br>'+study[4]
 }
 function wayBook(k){
- if(k!=='8')return '';
- return ['tail','echo'].filter(w=>atlas.ways?.[w]).map(w=>'<div class="tactic">'+passageLines[w][1]+'</div>').join('')
+ const ways=({'8':['tail','echo'],'2':['wings'],nettle:['bud'],scarab:['drain']})[k]||[];
+ return ways.filter(w=>atlas.ways?.[w]).map(w=>'<div class="tactic">'+passageLines[w][1]+'</div>').join('')
+}
+
+// The court occupies uncharted sea in the original overworld. All three
+// entrances have safe dry land on the far bank, including on an old save.
+named(L,19,81,8,6,'沉鐘庭','從這裡抬頭，能看見村裡的屋頂。');
+named(L,72,51,4,3,'風索隘口','雲縫裡的鐵索一路爬上雪山。');
+const waterDoors=new Map();
+function silverDoor(id,outside,bank,inside,landing,name){
+ for(const [from,to,below] of [[outside,landing,false],[inside,bank,true]]){
+  const [x,y]=from;
+  if(L.grid[y][x]!=='~'||things.has(idAt(0,x,y)))throw Error('Mirror not over water '+id);
+  const o=put(L,x,y,'silver',{link:id,below,to,name});
+  waterDoors.set(o.id,o)
+ }
+}
+silverDoor('pond',[66,62],[66,61],[26,83],[25,83],'倒映的屋簷');
+silverDoor('cape',[29,81],[30,81],[13,83],[14,83],'倒映的燈塔');
+silverDoor('keep',[62,21],[62,20],[14,79],[15,79],'倒映的王城');
+const drownedBell=put(L,16,77,'underbell',{name:'水底的鐘'});
+const waterPaths=new Set();
+function glassRect(x,y,w,h){
+ for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++){
+  if(L.grid[j][i]!=='~'||things.has(idAt(0,i,j)))throw Error('Occupied court '+[i,j]);
+  waterPaths.add(idAt(0,i,j))
+ }
+}
+glassRect(20,83,6,1);glassRect(14,81,5,5);glassRect(15,79,3,1);glassRect(16,78,1,1);
+const twins=[{key:'east',points:[[24,83],[20,83]],gap:[19,83]},{key:'north',points:[[16,84],[16,82]],gap:[16,80]}];
+const gates=new Map(twins.map(t=>[idAt(0,...t.gap),t]));
+const plates=new Map(twins.flatMap(t=>t.points.map(p=>[idAt(0,...p),t])));
+const atCourt=(x=s.x,y=s.y)=>!s.room&&x>=13&&x<=26&&y>=77&&y<=85;
+const beaconLit=()=>s.beacon&&!s.shuttered;
+function silverOpen(o){
+ if(o.link==='keep')return !!s.underbell;
+ if(o.below||s.channels?.[o.link])return true;
+ return o.link==='cape'?!beaconLit():!!s.dark[idAt(0,66,58)]
+}
+function onGlass(id){
+ return waterPaths.has(id)||!!s.channels?.[gates.get(id)?.key]
+}
+function throughWater(o){
+ checkpoint();
+ const channels=s.channels??={};channels[o.link]=true;
+ s.discoveries.mirrorSea=1;
+ if(o.below)remember('seaReturn','沒有濕的鞋','我站在屋頂底下，看見自己從水面探出頭。');
+ moveWorld(0,...o.to,s.phase);sceneryEvent('tide',s.x,s.y);fx('tide');flash(s.x,s.y,'#96ffed')
+}
+function turnBeacon(x,y){
+ checkpoint();s.shuttered=!s.shuttered;
+ fx(s.shuttered?'ivy':'click');flash(x,y,s.shuttered?'#88e6ff':'#ffcf76');
+ reveal();update();storeGame()
+}
+// The oldest entry is the traveller's position four *moves* ago. Walking
+// back over one's tracks counts. Hover, collision, saving and time do not.
+function traceGlass(x,y){
+ if(!atCourt(x,y)){delete s.wake;return}
+ const trail=(s.wake||[]).slice(-3);
+ trail.push([s.x,s.y]);const plate=plates.get(keyAt(x,y));
+ const echo=trail.length===4?trail[0]:null;
+ if(plate&&!s.channels?.[plate.key]){
+  const [a,b]=plate.points,other=x===a[0]&&y===a[1]?b:a;
+  if(echo&&echo[0]===other[0]&&echo[1]===other[1]){
+   checkpoint();(s.channels??={})[plate.key]=true;
+   flash(...plate.gap,'#b6ffed');sceneryEvent('tide',...plate.gap);fx('wall')
+  }else fx('click')
+ }
+ s.wake=trail
+}
+function answerBelow(){
+ if(!s.underbell){
+  checkpoint();s.underbell=true;s.discoveries.below=1;
+  remember('underbell','水底的鐘','我停下腳步。水下的孩子又走了四步，把手放在我的手裡。');
+  toast('「這次，換你跟著我。」')
+ }
+ sceneryEvent('tide',16,77);flash(16,77,'#b2fff5');fx('copper');reveal();update();storeGame()
 }
 
 // All world art is drawn at the game's native pixel resolution.
@@ -2213,7 +2316,8 @@ function drawObject(k,x,y,time){
   if(boss){glow(a,b,30,'#ff7540',.55);star(a-13,b-12+f,gold);star(a+13,b-14-f,honey,1)}
   if(k==='gild'||k==='frost'||k==='moth')glow(a,b,24,k==='gild'?gold:skyBlue,.55);
   if(s.spared[pos])ctx.globalAlpha=.5;
-  if(k==='8')houndArt(things.get(pos),a,b,time);else idleCreature(k,a,b,time,boss);
+  if(k==='8')houndArt(things.get(pos),a,b,time);
+  else if(!sleepingCreature(k,a,b,time,things.get(pos)))idleCreature(k,a,b,time,boss);
   ctx.globalAlpha=1;
   distantMark(things.get(pos),time,a,b);
   traitBadge(things.get(pos),time,a,b);
@@ -2488,7 +2592,7 @@ function special(o,t){
   case '!':case 'lamp':case 'beacon':
    box(a-5,b+7,11,5,ink);box(a-3,b-7,7,17,bronze);box(a-5,b-5,11,4,ink);box(a-5,b-6,11,2,gold);box(a-1,b-1,2,8,gold);
    if(k==='lamp'){box(a-8,b-23,17,18,ink);box(a-6,b-21,13,12,s.dark[o.id]?'#364459':'#ad5432');box(a-9,b-23,19,3,bronze);box(a-2,b-27,5,4,gold)}
-   if(!s.dark[o.id]&&(k!=='beacon'||s.beacon))flame(a,b-(k==='lamp'?14:10),t,k==='lamp'?gold:themes[rooms[s.room].style[y*rooms[s.room].w+x]][12]);
+   if(!s.dark[o.id]&&(k!=='beacon'||beaconLit()))flame(a,b-(k==='lamp'?14:10),t,k==='lamp'?gold:themes[rooms[s.room].style[y*rooms[s.room].w+x]][12]);
    else box(a,b-9,2,2,'#fa6b38');break;
   case 'mirror':{
    let shiny=s.phase||s.dark[o.lamp];
@@ -2589,6 +2693,7 @@ function paintGame(now){
   fieldTraces(x,y,u,v,t,o,k);
   changedLandscape(x,y,u,v,t);
   memoryFloor(x,y,u,v,t,o);
+  if(waterArt(x,y,u,v,t,o,k))continue;
   if(hushArt(x,y,u,v,t,o,k))continue;
   if(postIsleArt(x,y,u,v,t,o))continue;
   if(o)special(o,t);
@@ -2596,7 +2701,7 @@ function paintGame(now){
    glow(u+16,v+14,28,'#6eeaff',.6);sprite('deer',u+16,v+26+Math.round(Math.sin(t/420)));star(u+27,v+5,honey)
   }
  }
- memoryScene(t);
+ memoryScene(t);drawWake(t);
  if(target&&!modal&&nowVisible(...target)){
   const k=tile(...target);
   if(!['#','H','i','w'].includes(k)&&objectAt(...target)?.style!=='ivy')corners(...target,'#ffde9f')
@@ -2851,6 +2956,8 @@ function ground(x,y){
 function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=things.get(key);
+ if(o?.k==='silver'&&!silverOpen(o))return null;
+ if(o?.k==='draft'&&!s.dark[o.source]&&!s.shaft)return null;
  if(o?.k==='boat'&&(!activeFerry()||o.port===outpost&&!s.discoveries.post))return null;
  if(o?.k==='girl'&&!childPresent(o))return null;
  if(o===pearBank&&rootAwake())return null;
@@ -2861,9 +2968,12 @@ function objectAt(x,y){
 function stagAt(x,y){
  return s.room===0&&!s.phase&&stagTrail[s.stag]?.[0]===x&&stagTrail[s.stag]?.[1]===y
 }
-function tile(x,y){return objectAt(x,y)?.k??(stagAt(x,y)?'stag':ground(x,y))}
+function tile(x,y){
+ if(atCourt(x,y)&&onGlass(keyAt(x,y)))return 'glass';
+ return objectAt(x,y)?.k??(stagAt(x,y)?'stag':ground(x,y))
+}
 function collect(x,y){s.taken[keyAt(x,y)]=1}
-const basic=new Set(['.','+','-','bloom','mist']);
+const basic=new Set(['.','+','-','bloom','mist','glass']);
 function walkable(k){return basic.has(k)||(k==='='&&s.bag.includes('boots'))}
 function neighbors(x,y){return Object.values(dirs).map(([dx,dy])=>[x+dx,y+dy]).filter(p=>inside(...p))}
 const opaque=new Set(['#','H','w','i','g','shelf','hearth','portal','crack','seal','kiln']);
@@ -2941,20 +3051,20 @@ function focusInfo(x,y){
  if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
  if(o?.story)return [o.role==='hunter'&&!s.phase?'空靴子':o.name,''];
  if(k==='portal')return o.style==='ivy'&&!s.taken['path'+o.id]?null:[({door:'半掩的門',mine:'黑黝黝的洞口',stairs:'石階',lift:'升降臺',out:'出口',ivy:'藤蔓後的小徑',arch:'浸水的拱門'})[o.style],'靠近就可以通過。'];
- if(k==='clapper'||k==='car'||k==='boat'||k==='valve'||k==='furrow')return [o.name,''];
+ if(k==='silver'||k==='underbell'||k==='draft'||k==='clapper'||k==='car'||k==='boat'||k==='valve'||k==='furrow')return [o.name,''];
  if(k==='lamp')return [s.dark[o.id]?'熄滅的燈':'銅製油燈',s.dark[o.id]?'燈芯還帶著熱氣。':'火光倒映在附近的玻璃上。'];
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
- return ({r:['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'],'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',s.beacon?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
+ return ({r:['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'],'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',beaconLit()?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
 }
 function moveWorld(room,x,y,phase,msg){
  stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
- delete s.echo;delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
+ delete s.wake;delete s.echo;delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
  lockUntil=performance.now()+195;reveal();fx('page');update();storeGame()
 }
 function place(x,y){
  if(x!==s.x||y!==s.y){
-  crossPlate(x,y);
+  traceGlass(x,y);crossPlate(x,y);
   stepAnim={dx:x-s.x,dy:y-s.y,time:performance.now()};s.x=x;s.y=y;s.steps++;fx('walk')
  }
  if(s.room===0&&!s.phase){
@@ -3114,6 +3224,9 @@ function interact(x,y,clicked=false){
  if(enemies[k]){fight(k,x,y,clicked);return}
  if(items[k]||k==='r'){pickup(k,x,y);return}
  if(['witness','girl','host','priest'].includes(k)){visitPerson(o);return}
+ if(k==='silver')return throughWater(o);
+ if(k==='underbell')return answerBelow();
+ if(k==='draft')return enterDraft(o);
  if(k==='clapper')return resonate(o);
  if(k==='car')return cableRide(o);
  if(k==='boat')return takeFerry(o);
@@ -3134,13 +3247,13 @@ function interact(x,y,clicked=false){
    if(!s.lit[o.id]){s.lit[o.id]=1;storeGame()}return mapDialog();
   case 'furrow':return sow();
   case 'valve':case 'lamp':{
-   checkpoint();s.dark[o.id]=!s.dark[o.id];rev++;fx(k==='valve'?'tide':'click');flash(x,y,'#9cecff');update();storeGame();
+   checkpoint();s.dark[o.id]=!s.dark[o.id];reveal();fx(k==='valve'?'tide':'click');flash(x,y,'#9cecff');update();storeGame();
    return
   }
   case 'mirror':return reflect(o);
   case 'well':return well();
   case 'beacon':
-   if(s.beacon){toast('光束緩緩掃過海面。');return}
+   if(s.beacon)return turnBeacon(x,y);
    checkpoint();s.beacon=true;remember('light','一盞留給孩子的燈','光束掃過海面時，遠處閃了兩次。有人正從村口向我招手。');
    flash(x,y);storeGame();return openDialog('岬角孤燈','回信',paras(s.read.light[2]),[['守望片刻',closeDialog]]);
   case 'g':
@@ -3250,12 +3363,13 @@ const endStory=[
 ,
  ['潮聲來信','你把懷錶帶回村子，牽著莉亞的手，沿開滿白花的小路往海裡走去。\n\n她屏住呼吸，等浪花沒過鞋尖。這回，秒針越過了它曾經退回的那一格。\n\n許多年後，岬角的守燈人收到一張明信片。背面只寫了一行字。「爸爸，海真的很大。」']
 ,['王國之外','莉亞把發條裝進父親的懷錶，等它走完一圈。窗外，早班的渡船第一次準時離開了碼頭。\n\n她攤開那張寫滿註記的地圖，越過王城，又往紙外比了比。「這次，換我帶你走吧。」']
+,['岸上的人','你把鐘繩往水裡放。四步之外，小小的手把它接住。\n\n村人醒來時，池塘邊多了兩排濕漉漉的腳印。一排大，一排小。\n\n多年以後，每次回鄉，你都會在橋頭慢下來。這一次，莉亞也慢了下來。']
 ];
 function atBell(){
  const all=s.marks.length===3;
  const tide=s.bag.includes('watch')&&s.beacon;
  openDialog('暮鐘塔　·　最後的選擇','終焉之鐘','<div class="bellMarks">'+[0,1,2].map(i=>i<s.marks.length?'◆':'◇').join('　')+'</div>',[
-  ...(s.bag.includes('tomorrow')?[['把發條還給莉亞',()=>finish(4)]]:[]),...(tide?[['帶莉亞去海邊',()=>finish(3)]]:[]),['敲響暮鐘',()=>finish(0)],['留下守夜',()=>finish(1)],...(all?[['把鐘繩交給莉亞',()=>finish(2)]]:[]),['先離開',closeDialog]
+  ...(s.underbell?[['把鐘繩垂進水裡',()=>finish(5)]]:[]),...(s.bag.includes('tomorrow')?[['把發條還給莉亞',()=>finish(4)]]:[]),...(tide?[['帶莉亞去海邊',()=>finish(3)]]:[]),['敲響暮鐘',()=>finish(0)],['留下守夜',()=>finish(1)],...(all?[['把鐘繩交給莉亞',()=>finish(2)]]:[]),['先離開',closeDialog]
  ])
 }
 function finish(i){
@@ -3279,6 +3393,7 @@ function drawAtlas(canvas,mini=false){
  for(let [x,y] of points){
   let k=ground(x,y),id=keyAt(x,y);
   let fill=({'#':'#213c41',H:'#85736a',w:'#4e6071',f:'#435255','+':'#c9a672','-':'#ac8054','=':'#4695a8'})[k]||(watery(k)?'#214f71':s.phase?'#846887':'#50817b');
+  if(atCourt(x,y)&&onGlass(id)&&known(x,y))fill='#529ca5';
   if(k==='i')fill='#213c41';
   if(s.taken['path'+id])fill='#94bfc0';
   if(k==='#'&&r.id!==0)fill='#253448';
@@ -5051,8 +5166,171 @@ function hushArt(x,y,u,v,t,o,k){
  if(!s.room&&x===75&&y<51&&y>=48){
   beam(u+16,v+30,u+16,v-3,ink,2);beam(u+20,v+30,u+20,v-3,'#978278')
  }
+ if(k==='draft'){
+  disk(u+16,v+18,14,13,ink);box(u+4,v+14,25,16,ink);
+  for(let i=0;i<4;i++)box(u+5+i*2,v+27-i*4,22-i*4,3,['#86a7a8','#5b898f','#42677a','#30435f'][i]);
+  for(let j=0;j<3;j++)star(u+10+j*6,v+17-(t/85+j*7)%17,ice,1);
+  glow(u+16,v+15,25,'#43e5e7',.3);return true
+ }
+ if(s.room===0&&x===57&&y===54&&k==='#'){
+  for(let j=0;j<3;j++)box(u+8+j*7,v+25+Math.sin(t/390+j)*2,4,1,'#99ba95')
+ }
+ if((!s.room&&x>=81&&x<=83&&y===58)||(s.room===forgeLand.id&&x>=15&&x<=19&&y===18)){
+  const source=s.room?15:81,on=s.dark[idAt(s.room,source,s.room?17:57)];
+  box(u,v+25,32,4,'#332e37');box(u,v+25,32,2,on?'#54bbdb':'#a77153');
+  if(on)for(let j=0;j<3;j++)box(u+(t/36+j*10)%30,v+25,3,1,'#d1ffff')
+ }
  if(k==='car'){carArt(u+16,v+16,t);return true}
  if(k==='clapper'){chimeArt(o,u+16,v+16,t);return true}
+}
+function sleepingCreature(k,a,b,t,o){
+ if(!o||!['2','nettle','scarab'].includes(k))return false;
+ const way=hiddenWay(k,o.x,o.y,o.r);
+ if(!way)return false;
+ if(way==='wings'){
+  beam(a-11,b-14,a+11,b-14,ink,2);box(a-3,b-14,6,4,'#ae877a');
+  disk(a,b-7,6,8,ink);disk(a,b-6,4,6,'#493762');
+  box(a-3,b-9,2,6,'#9c7fbc');box(a-5,b-1,3,5,ink);box(a+2,b-1,3,5,ink);
+  box(a-3,b-3,2,1,'#ffbd84');box(a+1,b-3,2,1,'#ffbd84');
+  disk(a,b+9,8,2,'#0916287b')
+ }else if(way==='bud'){
+  for(let j of [-1,1]){
+   let u=a+j*10,v=b+5+Math.sin(t/520+j);
+   disk(u,v+4,6,3,'#2f5949');box(u,v,4,4,'#9ad27c');disk(u,v-3,4,5,'#a44a72');
+   box(u-2,v-6,3,5,'#efa59d');box(u,v-7,1,3,honey)
+  }
+ }else{
+  const x=a+8,y=b+7+Math.round(Math.sin(t/220));
+  for(let j of [-1,1])for(let n=-1;n<=1;n++)beam(x+j*4,y+n*3,x+j*7,y+n*3+1,ink,2);
+  disk(x,y,6,6,ink);disk(x,y,5,4,'#218caa');box(x-3,y-2,2,4,'#90e9ef');box(x-3,y+4,5,2,gold);
+  for(let j=0;j<3;j++)box(a-7+j*4,b+1+j*2,2,1,'#adf9ff')
+ }
+ return true
+}
+
+// All surfaces are painted in world pixels. The crescent changes shape,
+// not just colour, when the surface is still enough to step through.
+function waterLens(o,a,b,t){
+ const open=silverOpen(o),w=Math.round(Math.sin(t/370+o.x)*1.5);
+ if(!open&&!o.below){
+  if(o.link==='keep')return;
+  glow(a,b,22,'#ffbd51',.36);
+  for(let i=0;i<8;i++){
+   const d=Math.round(Math.sin(t/400+i*1.7)*3),h=6-i*.6;
+   box(a+d-h,b-11+i*3,2*Math.ceil(h),i%2?1:2,i%2?'#ffe3a4':'#e28b50')
+  }
+  box(a+4+w,b+3,6,1,'#9edddd');return
+ }
+ const light=open?'#abfff5':'#6885a6';
+ glow(a,b,34,open?'#56e5ff':'#517abd',open?.48:.23);
+ disk(a,b,15,13,'#0a1835');disk(a,b,13,11,'#255685');disk(a,b,11,10,'#0b223f');
+ for(let i=0;i<10;i++){
+  let edge=Math.round(Math.sqrt(100-i*i));
+  box(a-edge,b+i,2,1,light);box(a+edge,b+i,2,1,light)
+ }
+ // Each exit contains the upside-down silhouette of its destination.
+ const shape=o.link;
+ if(shape==='pond'){
+  box(a-5,b-6,11,7,light);box(a-2,b-6,4,6,'#38578c');
+  for(let j=0;j<6;j++)box(a-6+j,b+j,13-2*j,1,light)
+ }else if(shape==='cape'){
+  box(a-3,b-6,7,6,light);box(a-2,b,5,4,light);box(a-4,b+3,9,1,light);box(a-1,b+5,3,2,honey)
+ }else{
+  for(let j=-1;j<=1;j++){const i=j*5;box(a+i-1,b-5,3,j?7:11,light);box(a+i,b+(j?2:6),1,2,light)}
+  box(a-6,b-5,13,3,light)
+ }
+ box(a-10+w,b+1,16,1,'#4e87a8');box(a-4-w,b+5,14,1,'#4e87a8');
+ if(open){star(a+10,b-7+w,ice,2);star(a-11,b+8-w,'#70fbff',1);box(a-6-w,b+12,13,1,ice)}
+}
+function drownedSky(x,y,u,v,t){
+ box(u,v,32,32,'#03132dbe');
+ const seed=salt(x,y);
+ for(let i=0;i<3;i++){
+  const q=seed/17+i*24,p=u+(seed+i*17)%29,r=v+(Math.floor(q)%27);
+  box(p,r,1,1,'#8dc9e8');if(Math.sin(q+t/600)>.88)star(p,r,'#a9d7df',1)
+ }
+ // Reflected spires hang down under a strip of lit windows.
+ if(y===81||y===86||y===79&&x>=18){
+  for(let j=0;j<2;j++){
+   const l=u+16*j,h=5+(salt(x+j,y+2)%18);
+   box(l,v,16,h,'#0a1e3c');box(l+2,v,12,h,'#16335a');box(l+3,v,2,h,'#245081');
+   for(let i=0;i<7;i++)box(l+1+i,v+h+i,14-i*2,1,'#244872');
+   box(l+8,v+h+5,1,4,'#63a6c7');
+   for(let i=3;i<h;i+=5)box(l+6,v+i,3,2,i===3?'#eab881':'#42769d')
+  }
+ }
+ if((seed&1)===0)box(u+4+Math.sin(t/733+x)*3,v+24,17,1,'#4d84b784')
+}
+function glassFloor(x,y,u,v,t,id){
+ box(u,v,32,32,'#0c294b');box(u+1,v+1,30,30,'#346181');box(u+2,v+2,28,26,'#214763');
+ for(let i=0;i<3;i++)box(u+4+(i*6+salt(x,y))%13,v+4+7*i,9,1,'#507490');
+ for(const d of [-1,1]){
+  if(!onGlass(keyAt(x+d,y)))box(d<0?u:u+30,v,2,32,'#87dddc');
+  if(!onGlass(keyAt(x,y+d)))box(u,d<0?v:v+30,32,2,'#87dddc')
+ }
+ const a=u+16,b=v+16,plate=plates.get(id),echo=s.wake?.length===4?s.wake[0]:null;
+ if(plate){
+  const on=s.x===x&&s.y===y||echo&&echo[0]===x&&echo[1]===y;
+  const done=s.channels?.[plate.key],h=done?'#a6fff6':on?honey:'#ecae65';
+  if(on||done)glow(a,b,31,done?'#36ffd7':'#ffbf62',.46);
+  disk(a,b,13,12,ink);disk(a,b,12,11,h);disk(a,b,10,9,done?'#196979':'#462840');
+  for(const j of [-1,1]){
+   beam(a,b-7,a+j*6,b,h,2);beam(a+j*6,b,a,b+6,h,2)
+  }
+  if(on||done)star(a,b,ice,3);
+  for(let i=0;i<4;i++)box(a-11+i*6,b+12,4,2,h)
+ }else if(gates.has(id)){
+  for(const j of [-1,1])star(a+8*j,b,'#a3ffe4',2)
+ }else if(y===83&&x>20&&x<24)box(u,v+16,32,1,'#9c906d')
+}
+function waterArt(x,y,u,v,t,o,k){
+ if(s.room)return;
+ const id=keyAt(x,y),lens=waterDoors.get(id),a=u+16,b=v+16;
+ if(atCourt()&&k==='~')drownedSky(x,y,u,v,t);
+ if(lens){waterLens(lens,a,b,t);return true}
+ if(!atCourt(x,y))return;
+ if(o===drownedBell){
+  glow(a,b,58,s.underbell?'#f8bc48':'#75ddff',.57);
+  for(let i=-1;i<=1;i++)beam(a+i*11,b-30,a+i*8,b-4,'#ad8e66');
+  ctx.save();ctx.translate(a,b);ctx.scale(1,-1);
+  sprite('bell',0,13,s.underbell?{}:{g:'#59cdd8',y:'#bcfeff',o:'#466fa4'});ctx.restore();
+  star(a+11,b-10+Math.sin(t/480)*2,honey,2);return true
+ }
+ if(onGlass(id)){glassFloor(x,y,u,v,t,id);return true}
+ const gate=gates.get(id);
+ if(gate){
+  for(const j of [-1,1]){
+   const yy=gate.key==='east';const l=a+(yy?0:j*13),m=b+(yy?j*13:0);
+   disk(l,m,5,4,ink);disk(l,m,4,3,'#90634e');box(l-2,m-2,4,2,gold)
+  }
+  for(let i=-9;i<=9;i+=6){
+   const l=a+(gate.key==='east'?0:i),m=b+(gate.key==='east'?i:0);
+   box(l-2,m-2,5,5,ink);box(l-1,m-1,3,3,'#d4925a')
+  }
+  return true
+ }
+}
+function drawWake(t){
+ if(!atCourt())return;
+ const trail=s.wake||[];
+ for(let i=0;i<trail.length;i++){
+  const [x,y]=trail[i],a=x*32+16,b=y*32+16;if(!nowVisible(x,y))continue;
+  const old=i===0&&trail.length===4;
+  if(old){
+   glow(a,b,26,'#6afff0',.42);
+   ctx.save();ctx.globalAlpha=.79;
+   sprite('npc',a,b+11+Math.sin(t/440),{x:'#10485c',l:'#e4ffff',g:'#9bfff5',k:'#55c5cf',p:'#b8ffff',w:ice,r:'#bbfdfb',b:'#5499c3'});
+   ctx.restore();box(a-11,b+12,22,1,'#90f3eb')
+  }else{
+   for(let j of [-1,1]){
+    box(a+j*3-1,b+j*3-2,3,4,'#9ef4ea');box(a+j*3-1,b+j*3+3,3,1,'#77c5df')
+   }
+  }
+ }
+ if(s.underbell&&nowVisible(16,77))for(let j=0;j<8;j++){
+  const off=(t/72+j*11)%37;
+  star(16*32+15+Math.sin(j*7.2+t/800)*17,77*32+18-off,'#ffedac',1)
+ }
 }
 
 // Small, location-specific portraits drawn in the same pixel grid as the traveller.
@@ -5250,9 +5528,9 @@ function viewDistance(now,force=false){
   disk(200-d,69,7,7,wall);disk(200-d,69,4,4,lit);box(197-d,89,7,19,wall)
  }else{
   polygon(tree,76,113,127-d,89,177,111);
-  box(119-d,52,12,45,'#a7c0c6');box(116-d,50,18,13,wall);box(118-d,52,14,6,s.beacon?lit:near);
+  box(119-d,52,12,45,'#a7c0c6');box(116-d,50,18,13,wall);box(118-d,52,14,6,beaconLit()?lit:near);
   polygon(wall,113-d,50,125-d,40,137-d,50);
-  if(s.beacon){
+  if(beaconLit()){
    const h=54+Math.sin(t/1300)*21;
    polygon(lit+'50',126-d,54,400,h-17,400,h+16);glow(126-d,55,33,lit,.69)
   }
@@ -5797,7 +6075,7 @@ function nearbySounds(){
   if(watery(k))hear(s.room===10?'lava':'water',dx,dy,7);
   if((k==='v'||k==='i')&&!s.taken['path'+keyAt(u,v)])hear('secret',dx,dy,4.6,k==='v'?'石板下的水聲':'葉隙裡的風聲');
   if(!o)continue;
-  if(o.k==='camp'||o.k==='hearth'||o.k==='kiln'||o.k==='beacon'&&s.beacon)hear('fire',dx,dy,5.5);
+  if(o.k==='camp'||o.k==='hearth'||o.k==='kiln'||o.k==='beacon'&&beaconLit())hear('fire',dx,dy,5.5);
   if(bosses[o.k]&&!s.spared[o.id])hear('danger',dx,dy,8);
   if(o.k==='crack'||o.k==='seal')hear('secret',dx,dy,5.6,'牆後的金屬碰撞聲');
   if(o.k==='portal'&&o.style==='ivy'&&!s.taken['path'+o.id])hear('secret',dx,dy,5,'藤蔓後的滴水聲');

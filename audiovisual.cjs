@@ -84,10 +84,10 @@ const test=()=>{
   for(const dir in dirs){s.face=dir;paintGame(advance(110));assert.equal(drawDepth(),0)}
  }
  for(const k in enemies)idleCreature(k,15,15,advance(1),!!bosses[k]);
- for(const [room,x,y] of [...witnesses,...girlSpots.map(([r,x,y])=>[r.id,x,y]),[0,71,51],[9,7,17],[0,57,33],[0,67,60],[0,82,58],[0,50,82],[0,58,76],[0,60,22],[4,11,7],[2,10,9]]){
+ for(const [room,x,y] of [...witnesses,...girlSpots.map(([r,x,y])=>[r.id,x,y]),[0,66,61],[0,21,83],[0,16,81],[0,30,81],[0,57,55],[1,54,40],[0,36,58],[10,17,18],[0,71,51],[9,7,17],[0,57,33],[0,67,60],[0,82,58],[0,50,82],[0,58,76],[0,60,22],[4,11,7],[2,10,9]]){
   for(const phase of [0,1])for(const alternate of [0,1]){
    s=newState();Object.assign(s,{room,x,y,phase});s.bag=['letter','watch'];
-   if(alternate){s.echo={x:72,y:49,r:0,phase,until:10};s.meet={0:1};s.discoveries={orchard:1,causeway:1};s.dark[idAt(0,81,57)]=1}
+   if(alternate){s.wake=[[16,84],[15,84],[15,83],[15,82]];s.underbell=true;s.shaft=true;s.channels={north:true,east:true};for(const [rr,u,v] of [[0,66,58],[0,61,57],[10,15,17]])s.dark[idAt(rr,u,v)]=true;s.echo={x:72,y:49,r:0,phase,until:10};s.meet={0:1};s.discoveries={orchard:1,causeway:1};s.dark[idAt(0,81,57)]=1}
    reveal();paintGame(advance(210));assert.equal(drawDepth(),0)
   }
  }

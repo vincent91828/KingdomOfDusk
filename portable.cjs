@@ -17,9 +17,9 @@ function harness(text){
    'loadStore();return {read:()=>copy({slot,s,undoStack,atlas,pins,selectedSave,endings,playback,sound,loaded,subtitles,mix}),'+
    'prime(){loaded=true;s.hp=132;s.steps=79;s.gear[0]="sprout";s.crafted=["sprout"];s.taken[idAt(0,55,61)]=1;'+
    's.bag=["buckler"];s.def+=2;undoStack=[newState()];pins={"0":[[54,60]]};atlas={"0":{"7":1}};'+
-   's.meet={0:1,2:1};s.discoveries={orchard:1,post:1,causeway:1};s.towerWays={0:0,1:1};s.chime=2;'+
+   's.meet={0:1,2:1};s.discoveries={orchard:1,post:1,causeway:1};s.towerWays={0:0,1:1};s.chime=2;s.wake=[[24,83],[23,83],[22,83],[21,83]];s.channels={east:true};s.underbell=true;s.shuttered=true;s.shaft=true;atlas.ways={echo:true};'+
    'recordStudy(duel("1",55,61));atlas.passages={42:{how:"引魂燈"}};'+
-   'selectedSave=copy({...s,steps:65,chart:atlas,labels:pins});endings=[0,2];playback=1;sound=false;mix.combat=24;mix.ui=0;subtitles=true},'+
+   'selectedSave=copy({...s,steps:65,chart:atlas,labels:pins});endings=[0,2,5];playback=1;sound=false;mix.combat=24;mix.ui=0;subtitles=true},'+
    'next(){s.steps++;storeGame()},offline,loadStore}');
   const game=run(desk,{createObjectURL:b=>{blob=b;return "blob:mock"}},
     {getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)},()=>{});

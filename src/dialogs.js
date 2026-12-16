@@ -68,12 +68,13 @@ const endStory=[
 ,
  ['潮聲來信','你把懷錶帶回村子，牽著莉亞的手，沿開滿白花的小路往海裡走去。\n\n她屏住呼吸，等浪花沒過鞋尖。這回，秒針越過了它曾經退回的那一格。\n\n許多年後，岬角的守燈人收到一張明信片。背面只寫了一行字。「爸爸，海真的很大。」']
 ,['王國之外','莉亞把發條裝進父親的懷錶，等它走完一圈。窗外，早班的渡船第一次準時離開了碼頭。\n\n她攤開那張寫滿註記的地圖，越過王城，又往紙外比了比。「這次，換我帶你走吧。」']
+,['岸上的人','你把鐘繩往水裡放。四步之外，小小的手把它接住。\n\n村人醒來時，池塘邊多了兩排濕漉漉的腳印。一排大，一排小。\n\n多年以後，每次回鄉，你都會在橋頭慢下來。這一次，莉亞也慢了下來。']
 ];
 function atBell(){
  const all=s.marks.length===3;
  const tide=s.bag.includes('watch')&&s.beacon;
  openDialog('暮鐘塔　·　最後的選擇','終焉之鐘','<div class="bellMarks">'+[0,1,2].map(i=>i<s.marks.length?'◆':'◇').join('　')+'</div>',[
-  ...(s.bag.includes('tomorrow')?[['把發條還給莉亞',()=>finish(4)]]:[]),...(tide?[['帶莉亞去海邊',()=>finish(3)]]:[]),['敲響暮鐘',()=>finish(0)],['留下守夜',()=>finish(1)],...(all?[['把鐘繩交給莉亞',()=>finish(2)]]:[]),['先離開',closeDialog]
+  ...(s.underbell?[['把鐘繩垂進水裡',()=>finish(5)]]:[]),...(s.bag.includes('tomorrow')?[['把發條還給莉亞',()=>finish(4)]]:[]),...(tide?[['帶莉亞去海邊',()=>finish(3)]]:[]),['敲響暮鐘',()=>finish(0)],['留下守夜',()=>finish(1)],...(all?[['把鐘繩交給莉亞',()=>finish(2)]]:[]),['先離開',closeDialog]
  ])
 }
 function finish(i){
@@ -97,6 +98,7 @@ function drawAtlas(canvas,mini=false){
  for(let [x,y] of points){
   let k=ground(x,y),id=keyAt(x,y);
   let fill=({'#':'#213c41',H:'#85736a',w:'#4e6071',f:'#435255','+':'#c9a672','-':'#ac8054','=':'#4695a8'})[k]||(watery(k)?'#214f71':s.phase?'#846887':'#50817b');
+  if(atCourt(x,y)&&onGlass(id)&&known(x,y))fill='#529ca5';
   if(k==='i')fill='#213c41';
   if(s.taken['path'+id])fill='#94bfc0';
   if(k==='#'&&r.id!==0)fill='#253448';

@@ -68,6 +68,8 @@ function ground(x,y){
 function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=things.get(key);
+ if(o?.k==='silver'&&!silverOpen(o))return null;
+ if(o?.k==='draft'&&!s.dark[o.source]&&!s.shaft)return null;
  if(o?.k==='boat'&&(!activeFerry()||o.port===outpost&&!s.discoveries.post))return null;
  if(o?.k==='girl'&&!childPresent(o))return null;
  if(o===pearBank&&rootAwake())return null;
@@ -78,9 +80,12 @@ function objectAt(x,y){
 function stagAt(x,y){
  return s.room===0&&!s.phase&&stagTrail[s.stag]?.[0]===x&&stagTrail[s.stag]?.[1]===y
 }
-function tile(x,y){return objectAt(x,y)?.k??(stagAt(x,y)?'stag':ground(x,y))}
+function tile(x,y){
+ if(atCourt(x,y)&&onGlass(keyAt(x,y)))return 'glass';
+ return objectAt(x,y)?.k??(stagAt(x,y)?'stag':ground(x,y))
+}
 function collect(x,y){s.taken[keyAt(x,y)]=1}
-const basic=new Set(['.','+','-','bloom','mist']);
+const basic=new Set(['.','+','-','bloom','mist','glass']);
 function walkable(k){return basic.has(k)||(k==='='&&s.bag.includes('boots'))}
 function neighbors(x,y){return Object.values(dirs).map(([dx,dy])=>[x+dx,y+dy]).filter(p=>inside(...p))}
 const opaque=new Set(['#','H','w','i','g','shelf','hearth','portal','crack','seal','kiln']);
@@ -158,20 +163,20 @@ function focusInfo(x,y){
  if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
  if(o?.story)return [o.role==='hunter'&&!s.phase?'空靴子':o.name,''];
  if(k==='portal')return o.style==='ivy'&&!s.taken['path'+o.id]?null:[({door:'半掩的門',mine:'黑黝黝的洞口',stairs:'石階',lift:'升降臺',out:'出口',ivy:'藤蔓後的小徑',arch:'浸水的拱門'})[o.style],'靠近就可以通過。'];
- if(k==='clapper'||k==='car'||k==='boat'||k==='valve'||k==='furrow')return [o.name,''];
+ if(k==='silver'||k==='underbell'||k==='draft'||k==='clapper'||k==='car'||k==='boat'||k==='valve'||k==='furrow')return [o.name,''];
  if(k==='lamp')return [s.dark[o.id]?'熄滅的燈':'銅製油燈',s.dark[o.id]?'燈芯還帶著熱氣。':'火光倒映在附近的玻璃上。'];
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
- return ({r:['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'],'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',s.beacon?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
+ return ({r:['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'],'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',beaconLit()?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
 }
 function moveWorld(room,x,y,phase,msg){
  stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
- delete s.echo;delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
+ delete s.wake;delete s.echo;delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
  lockUntil=performance.now()+195;reveal();fx('page');update();storeGame()
 }
 function place(x,y){
  if(x!==s.x||y!==s.y){
-  crossPlate(x,y);
+  traceGlass(x,y);crossPlate(x,y);
   stepAnim={dx:x-s.x,dy:y-s.y,time:performance.now()};s.x=x;s.y=y;s.steps++;fx('walk')
  }
  if(s.room===0&&!s.phase){
@@ -331,6 +336,9 @@ function interact(x,y,clicked=false){
  if(enemies[k]){fight(k,x,y,clicked);return}
  if(items[k]||k==='r'){pickup(k,x,y);return}
  if(['witness','girl','host','priest'].includes(k)){visitPerson(o);return}
+ if(k==='silver')return throughWater(o);
+ if(k==='underbell')return answerBelow();
+ if(k==='draft')return enterDraft(o);
  if(k==='clapper')return resonate(o);
  if(k==='car')return cableRide(o);
  if(k==='boat')return takeFerry(o);
@@ -351,13 +359,13 @@ function interact(x,y,clicked=false){
    if(!s.lit[o.id]){s.lit[o.id]=1;storeGame()}return mapDialog();
   case 'furrow':return sow();
   case 'valve':case 'lamp':{
-   checkpoint();s.dark[o.id]=!s.dark[o.id];rev++;fx(k==='valve'?'tide':'click');flash(x,y,'#9cecff');update();storeGame();
+   checkpoint();s.dark[o.id]=!s.dark[o.id];reveal();fx(k==='valve'?'tide':'click');flash(x,y,'#9cecff');update();storeGame();
    return
   }
   case 'mirror':return reflect(o);
   case 'well':return well();
   case 'beacon':
-   if(s.beacon){toast('光束緩緩掃過海面。');return}
+   if(s.beacon)return turnBeacon(x,y);
    checkpoint();s.beacon=true;remember('light','一盞留給孩子的燈','光束掃過海面時，遠處閃了兩次。有人正從村口向我招手。');
    flash(x,y);storeGame();return openDialog('岬角孤燈','回信',paras(s.read.light[2]),[['守望片刻',closeDialog]]);
   case 'g':

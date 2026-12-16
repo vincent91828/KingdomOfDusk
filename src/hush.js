@@ -39,10 +39,37 @@ function slipping(k,x,y,r){
  if(e)return (s.x-x)*(e.x-x)+(s.y-y)*(e.y-y)<=0?'echo':'';
  return s.x===x&&s.y>y?'tail':''
 }
+// Local stimulus, independent of any flag in the journal.
+const roosts=[[0,61,57],[0,31,64],[1,56,39],[0,91,55]];
+for(const [r,x,y] of roosts.slice(1))put(rooms[r],x,y,'lamp');
+put(forgeLand,15,17,'valve',{name:'生鏽的水閘'});
+const wetCells=[[0,83,58,81,57],[forgeLand.id,19,18,15,17]];
+const airshafts=[
+ put(L,57,54,'draft',{name:'從石縫吹來的風',land:[57,55],source:idAt(0,61,57)}),
+ put(D,54,41,'draft',{name:'生滿青苔的磚梯',land:[54,40],source:idAt(1,56,39)})
+];
+function enterDraft(o){
+ checkpoint();s.shaft=true;
+ const q=airshafts.find(z=>z!==o);
+ remember('shaft','屋簷下的風','井裡那股麵包的香味，原來是從這裡來的。');
+ moveWorld(q.r,...q.land,s.phase);fx('ivy')
+}
+function shadeAt(r,x,y){
+ return roosts.some(([z,u,v])=>z===r&&Math.hypot(x-u,y-v)<=7.5&&s.dark[idAt(z,u,v)])
+}
+function wetAt(r,x,y){
+ return wetCells.some(([z,u,v,a,b])=>z===r&&x===u&&y===v&&s.dark[idAt(z,a,b)])
+}
 function hiddenWay(k,x,y,r){
+ if(k==='2'&&shadeAt(r,x,y))return 'wings';
+ if(k==='scarab'&&wetAt(r,x,y))return 'drain';
+ if(k==='nettle'&&s.phase)return 'bud';
  return slipping(k,x,y,r)
 }
 const passageLines={
+ wings:['翅膀在頭頂合攏了。','熄燈後，從倒掛的蝙蝠下走過'],
+ drain:['一串小小的爪印，往水聲去了。','水閘一開，甲蟲就離開了橋心'],
+ bud:['腳邊的花還在夢裡。','昨日的刺藤還沒開花'],
  tail:['兩顆頭都沒有轉過來。','沿著尾巴，從南面經過'],
  echo:['兩對耳朵，朝著同一個地方。','趁兩顆頭都朝著鈴聲時從別處經過']
 };
@@ -69,6 +96,6 @@ function seenAdvice(k,study){
  return '<br>'+study[4]
 }
 function wayBook(k){
- if(k!=='8')return '';
- return ['tail','echo'].filter(w=>atlas.ways?.[w]).map(w=>'<div class="tactic">'+passageLines[w][1]+'</div>').join('')
+ const ways=({'8':['tail','echo'],'2':['wings'],nettle:['bud'],scarab:['drain']})[k]||[];
+ return ways.filter(w=>atlas.ways?.[w]).map(w=>'<div class="tactic">'+passageLines[w][1]+'</div>').join('')
 }

@@ -92,9 +92,9 @@ function viewDistance(now,force=false){
   disk(200-d,69,7,7,wall);disk(200-d,69,4,4,lit);box(197-d,89,7,19,wall)
  }else{
   polygon(tree,76,113,127-d,89,177,111);
-  box(119-d,52,12,45,'#a7c0c6');box(116-d,50,18,13,wall);box(118-d,52,14,6,s.beacon?lit:near);
+  box(119-d,52,12,45,'#a7c0c6');box(116-d,50,18,13,wall);box(118-d,52,14,6,beaconLit()?lit:near);
   polygon(wall,113-d,50,125-d,40,137-d,50);
-  if(s.beacon){
+  if(beaconLit()){
    const h=54+Math.sin(t/1300)*21;
    polygon(lit+'50',126-d,54,400,h-17,400,h+16);glow(126-d,55,33,lit,.69)
   }

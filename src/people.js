@@ -31,6 +31,7 @@ function childPresent(o){
 }
 function witnessLine(o){
  const yesterday=s.phase&&o.pastStory,home=o.visit===0;
+ if(home&&s.underbell)return s.phase?'「你走得太快了。等等我嘛。」':'「我數到四，你真的就回頭了。」';
  if(home&&s.discoveries.orchard)return '「樹真的照我畫的那樣子長了！我在最中間留了一顆，給你。」';
  if(o.visit===3&&s.beacon)return '「你看，海上也有人眨眼！我就知道那邊還有人。」';
  if(o.visit===4&&s.taken[mailSlot.id])return '「我把你畫得高了一點點，這樣才看得到海。」';

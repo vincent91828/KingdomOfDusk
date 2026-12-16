@@ -86,9 +86,9 @@ function battlefield(k,x,y,r,kit){
  const at=(u,v)=>r===0&&x===u&&y===v;
  const near=r===s.room&&Math.abs(s.x-x)+Math.abs(s.y-y)===1;
  const apply=(name,detail,opts)=>Object.assign(result,{name,detail:name+'　'+detail},opts);
- if(k==='2'&&r===0&&y>=50&&y<=57&&x>=56&&x<=61&&s.dark[idAt(0,61,57)])
+ if(k==='2'&&shadeAt(r,x,y))
   apply('收翼','先攻消失',{quiet:true});
- if(at(83,58)&&s.dark[idAt(0,81,57)])apply('淬冷','連擊中斷，防禦 −4',{slow:true,armor:4});
+ if(k==='scarab'&&wetAt(r,x,y))apply('淬冷','連擊中斷，防禦 −4',{slow:true,armor:4});
  if(k==='nettle'&&s.phase)apply('含苞','蝕毒尚未甦醒',{quiet:true});
  if(k==='4'&&near&&s.y<y)apply('背襲','防禦 −6',{armor:6});
  if(slipping(k,x,y,r)==='tail')apply('盲側','兩顆頭都沒有轉過來',{slow:true});
