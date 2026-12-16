@@ -9,6 +9,7 @@ const test=()=>{
  const localStorage={setItem:(k,v)=>backing[k]=v,getItem:k=>backing[k]??null};
  var document={getElementById:()=>({classList:{add(){}},querySelectorAll:()=>[]}),querySelectorAll:()=>[]};
  function icon(){return ''} function pix(){return ''} function paintIcons(){}
+ function attachView(kind){d.view=kind}
  function drawAtlas(){return {left:0,top:0,scale:1}}
  function openDialog(tag,title,body,options){d={tag,title,body,options};modal=true;stopWalk()}
  function closeDialog(){modal=false;d=null}
@@ -73,6 +74,9 @@ const test=()=>{
  assert.equal(s.kills,0);assert.ok(!getHaul().total[8]);
  go(75,51);assert.equal(s.room,ridge.id);interact(7,16,true);assert.equal(s.room,0);
  assert.equal(s.x,74);go(70,51);assert.equal(s.hp,160);
+ start();s.phase=1;reveal();trip(72,52,72,51,75,51);assert.equal(s.room,ridge.id);
+ trip(7,25,7,26,8,25,8,26);assert.ok(atlas.ways.echo);assert.equal(s.kills,0);
+ trip(7,16,72,52,71,54);assert.equal(s.phase,1);assert.equal(s.room,0);
  start();trip(71,49,72,49);assert.ok(s.echo);go(71,51);
  assert.ok(hound().pass);storeGame();delete s.echo;loadStore();assert.ok(hound().pass);
  interact(72,51);assert.ok(atlas.ways.echo&&!atlas.ways.tail);undo();
@@ -109,7 +113,7 @@ const test=()=>{
   go(26,83);assert.deepEqual([s.x,s.y],[66,61]);assert.equal(s.kills,0);
   assert.equal(s.hp,160);assert.equal(s.bag.length,0);assert.ok(!s.wake);
   interact(66,62);trip(16,83,14,79,60,16,12,6);
-  choose('把鐘繩垂進水裡');assert.equal(d.title,'岸上的人');assert.ok(endings.includes(5));
+  choose('把鐘繩垂進水裡');assert.equal(d.title,'岸上的人');assert.equal(d.view,'footprints');assert.ok(endings.includes(5));
   closeDialog();assert.equal(s.kills,0)
  }
  endings=[];storeOptions();

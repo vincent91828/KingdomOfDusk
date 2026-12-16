@@ -312,6 +312,7 @@ function well(){
 }
 function interact(x,y,clicked=false){
  if(modal||!playing||!inside(x,y))return;
+ if(typeof dismissRide==='function'&&dismissRide())return;
  let dx=x-s.x,dy=y-s.y;
  if(Math.abs(dx)+Math.abs(dy)>1){stopWalk();return}
  let dir=Object.keys(dirs).find(k=>dirs[k][0]===dx&&dirs[k][1]===dy);

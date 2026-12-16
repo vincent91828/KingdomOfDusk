@@ -83,6 +83,7 @@ const test=()=>{
   s=newState();s.room=o.r;s.x=o.x;s.y=o.y;s.hp=9;reveal();acoustic.world(advance(9000));
   for(const dir in dirs){s.face=dir;paintGame(advance(110));assert.equal(drawDepth(),0)}
  }
+ for(const u of [0,.1,.4,.7,.95,1]){cableView(advance(90),u);assert.equal(drawDepth(),0)}
  for(const k in enemies)idleCreature(k,15,15,advance(1),!!bosses[k]);
  for(const [room,x,y] of [...witnesses,...girlSpots.map(([r,x,y])=>[r.id,x,y]),[0,66,61],[0,21,83],[0,16,81],[0,30,81],[0,57,55],[1,54,40],[0,36,58],[10,17,18],[0,71,51],[9,7,17],[0,57,33],[0,67,60],[0,82,58],[0,50,82],[0,58,76],[0,60,22],[4,11,7],[2,10,9]]){
   for(const phase of [0,1])for(const alternate of [0,1]){
@@ -91,8 +92,8 @@ const test=()=>{
    reveal();paintGame(advance(210));assert.equal(drawDepth(),0)
   }
  }
- for(const kind of ['river','cape','grove','west','summit','ferry'])for(const phase of [0,1]){
-  s.phase=phase;panorama={el:document.createElement('canvas'),kind,drift:0,want:.32,last:0};
+ for(const kind of ['river','cape','grove','west','summit','ferry','footprints'])for(const phase of [0,1]){
+  s.phase=phase;panorama={el:document.createElement('canvas'),kind,drift:0,want:.32,last:0,start:0};
   viewDistance(advance(140),true);assert.equal(drawDepth(),0);panorama=null
  }
  s=newState();s.x=45;s.y=63;

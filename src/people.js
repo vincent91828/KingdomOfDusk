@@ -33,6 +33,7 @@ function witnessLine(o){
  const yesterday=s.phase&&o.pastStory,home=o.visit===0;
  if(home&&s.underbell)return s.phase?'「你走得太快了。等等我嘛。」':'「我數到四，你真的就回頭了。」';
  if(home&&s.discoveries.orchard)return '「樹真的照我畫的那樣子長了！我在最中間留了一顆，給你。」';
+ if(o.visit===3&&s.shuttered)return '「剛剛海上的光一熄，水裡那盞就亮了。」';
  if(o.visit===3&&s.beacon)return '「你看，海上也有人眨眼！我就知道那邊還有人。」';
  if(o.visit===4&&s.taken[mailSlot.id])return '「我把你畫得高了一點點，這樣才看得到海。」';
  if(o.visit===4&&s.discoveries.post)return '「信上有媽媽畫的船。這次我想自己拉繩子。」';
@@ -63,6 +64,7 @@ function witnessLine(o){
    break;
   case 'watchman':
    if(s.discoveries.post)return '「碼頭那隻小艇修好了。紅繩還照我教她的樣子打著結。」';
+   if(s.shuttered)return '「我在海上守了三十年。今天才知道，塔底下也有一片天。」';
    if(s.beacon)return '「那不是星。是我把燈打向了王城，讓那個孩子看得見。」';
    break
  }

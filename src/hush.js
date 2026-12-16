@@ -5,6 +5,10 @@ rect(L,70,49,1,5,'.',2);
 rect(L,70,51,6,1,'-',2);
 rect(L,74,50,2,3,'.',2);
 rect(L,71,53,2,1,'+',2);
+// The old abbey still occupies the west end of the bridge yesterday.
+future(L,71,54,'.');
+rect(ridge,7,25,1,1,'-',9);
+rect(ridge,7,26,1,1,'-',9);
 rect(L,72,52,1,1,'i',2);
 rect(L,71,49,2,1,'.',2);
 const keeperDog=guard(L,72,51,'8');
@@ -14,13 +18,14 @@ const cableEnds=[
  put(L,75,51,'car',{name:'懸在霧裡的車廂',land:[74,51]}),
  put(ridge,7,16,'car',{name:'結霜的車廂',land:[7,17]})
 ];
-for(const [r,x,y] of [[L,72,49],[ridge,6,20],[D,52,27],[ash,14,18],[L,98,25]])
+for(const [r,x,y] of [[L,72,49],[ridge,7,26],[D,56,26],[ash,14,18],[L,98,25]])
  put(r,x,y,'clapper',{name:'銅鈴'});
 function cableRide(o){
- const other=cableEnds.find(q=>q!==o);
+ const other=cableEnds.find(q=>q!==o),first=!s.read.skycar;
  checkpoint();
  if(!s.read.skycar)remember('skycar','山的另一面','車廂裡很冷。玻璃上有個孩子用手指畫的小太陽，和山腳下的那一個一模一樣。');
- fx('wall');moveWorld(other.r,...other.land,s.phase);sceneryEvent('gate',s.x,s.y)
+ fx('wall');moveWorld(other.r,...other.land,s.phase);
+ sceneryEvent(first?'cable':'gate',s.x,s.y)
 }
 // Sound ages by footsteps. A forked hound directs both muzzles at the
 // sound, leaving an approach across or behind its gaze.

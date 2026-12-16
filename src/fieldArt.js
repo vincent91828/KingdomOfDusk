@@ -17,6 +17,7 @@ function inkBadge(type,a,b){
 }
 function traitBadge(o,t,a,b){
  if(!o?.profile||s.spared[o.id])return;
+ if(['2','nettle','scarab'].includes(o.k)&&hiddenWay(o.k,o.x,o.y,o.r))return;
  const k=o.k,hot=Math.abs(o.x-s.x)+Math.abs(o.y-s.y)===1||target&&o.x===target[0]&&o.y===target[1];
  const field=battlefield(k,o.x,o.y,o.r,s.gear),cued=foundField(k,field);
  if(k==='Y'&&s.phase){
@@ -28,7 +29,7 @@ function traitBadge(o,t,a,b){
  }
  if(!hot&&!cued&&!s.bag.includes('watch')&&Math.hypot(o.x-s.x,o.y-s.y)>4.5)return;
  const type=cued?'順勢':o.profile[4]||(k==='4'||k==='6'?'鐵壁':'');
- if(type)inkBadge(type,a+11,b-12);
+ if(type)inkBadge(type,a+11,k==='8'?b-21:b-12);
 }
 function valveArt(o,a,b,t){
  const opened=s.dark[o.id],col=opened?'#84f7eb':'#f5b564';

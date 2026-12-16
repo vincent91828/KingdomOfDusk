@@ -35,7 +35,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
  }
  function draw(scroll=0){
   const {free,total,victories}=getHaul(),plans=knownPlans();
-  const mobKeys=[...new Set([...Object.keys(s.seen).map(n=>things.get(+n)?.k),...Object.keys(atlas.field||{})].filter(k=>enemies[k]))];
+  const mobKeys=[...new Set([...[...Object.keys(s.seen),...Object.keys(atlas.passages||{})].map(n=>things.get(+n)?.k),...Object.keys(atlas.field||{})].filter(k=>enemies[k]))];
   let keys=section==='forge'?plans:section==='gear'?s.crafted:section==='book'?mobKeys:section==='parts'?Object.keys(total):s.bag;
   if(!keys.includes(sel))sel=section==='forge'?keys.find(recipeReady)||keys[0]:keys[0];
   const stationName=station!=null?smiths[station][0]+'　·　'+smiths[station][1]:'暮溪村　·　伊芙的爐印';

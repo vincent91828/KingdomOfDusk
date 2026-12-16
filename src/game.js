@@ -66,7 +66,12 @@ function nav(action){
  stopWalk();
  ({map:mapDialog,notes:notesDialog,bag:bagDialog,forge:()=>forgeUI(),gear:()=>forgeUI('gear'),book:()=>forgeUI('book'),undo,settings:settingsDialog,help:helpDialog,sound:soundToggle,full:()=>{try{(document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen())?.catch(()=>{if(playing)toast('這個視窗無法切換全螢幕')})}catch{}}})[action]?.()
 }
+function dismissRide(){
+ if(passage?.kind!=='cable')return false;
+ passage=null;stopWalk();return true
+}
 function walkDir(key){
+ if(dismissRide())return;
  if(performance.now()<lockUntil)return;
  const [dx,dy]=dirs[key];
  const auto=held,previousCut=mapCut;
@@ -83,7 +88,7 @@ board.addEventListener('pointermove',ev=>{
 });
 board.onpointerleave=()=>{target=null;updateLook()};
 board.onpointerdown=ev=>{
- if(modal||ev.button!==0||!playing||performance.now()<lockUntil)return;
+ if(modal||ev.button!==0||!playing||performance.now()<lockUntil||dismissRide())return;
  ev.preventDefault();board.focus();stopWalk();
  let [x,y]=pointing(ev);if(!inside(x,y))return;
  if(x===12&&y===5&&besideBell())y=6;
@@ -109,6 +114,7 @@ document.addEventListener('keydown',ev=>{
  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
  const k=ev.key.toLowerCase();initFX();
  if(k==='tab')return;
+ if(playing&&!modal&&passage?.kind==='cable'){if(!ev.repeat)dismissRide();ev.preventDefault();return}
  if(film){battleKeys(ev,k);return}
  if(modal){
   if(ev.target.type==='range'&&k!=='escape')return;

@@ -454,15 +454,16 @@ function paintGame(now){
  }
  if(s.phase)box(camX,camY,544,352,'#b44d6738');
  if(r===tower)nave(t);
+ const drowned=atCourt();if(drowned)courtSky(t);
  for(let y=s.y-9;y<=s.y+9;y++)for(let x=s.x-12;x<=s.x+12;x++){
-  if(!inside(x,y))continue;
+  if(!inside(x,y)||drowned&&!atCourt(x,y))continue;
   let k=ground(x,y),u=x*32,v=y*32,n=salt(x,y);
   let shown=nowVisible(x,y);
   if(k==='mist'&&shown){
    disk(u+16,v+17,13,9,'#638fa7');disk(u+16,v+15,13,8,'#96bace');box(u+10,v+10,11,1,ice);
    star(u+16,v+15,ice,2);glow(u+16,v+14,20,'#73dffc',.27);
   }
-  if(watery(k)){
+  if(!drowned&&watery(k)){
    if(shown)ripples(k,u,v,n,t);
    let d=(n%24+t/81)%24,z=Math.round(2*Math.sin(t/490+x+y));
    box(u+d,v+16+z,6,1,'#9ccde06e');box(u+13,v+8-z,3,1,'#87badd86');
@@ -528,7 +529,7 @@ function paintGame(now){
  }
  ctx.restore();
  borderWeather(s.room,t);
- if(s.room!==tower.id&&distanceToBell()>6)airMotion(t,soundRegion());drawPassage(now);
+ if(!atCourt()&&s.room!==tower.id&&distanceToBell()>6)airMotion(t,soundRegion());drawPassage(now);
  const hue=r.style[s.y*r.w+s.x],petal=s.phase||hue===3;
  for(let i=0;i<(petal?48:25);i++){
   let x=(i*179+Math.sin(t/1800+i)*10+11+(petal?t/85:0))%544,y=(i*109+Math.sin(t/2300+i)*15+16+(petal?t/41:0))%352;

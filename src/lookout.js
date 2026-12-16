@@ -12,7 +12,7 @@ function glimpse(o){
 function attachView(kind){
  $('dialog').classList.add('panorama');
  const el=$('distance');
- panorama={el,kind,drift:0,want:0,last:0};
+ panorama={el,kind,drift:0,want:0,last:0,start:performance.now()};
  el.onpointermove=e=>{
   const rect=el.getBoundingClientRect();if(rect.width&&panorama?.el===el)panorama.want=(e.clientX-rect.left)/rect.width-.5
  };
@@ -99,6 +99,7 @@ function viewDistance(now,force=false){
    polygon(lit+'50',126-d,54,400,h-17,400,h+16);glow(126-d,55,33,lit,.69)
   }
  }
+ if(kind==='footprints')twinSteps(d,t,p.start,lit);
  if(!grove&&!snow)waterline(p.el,110,70,t,lit);
  if(kind==='west'||kind==='cape'){
   for(let j=0;j<41;j++){let z=j/41;box(128+(1-z)*(92+Math.sin(z*6)*53)+Math.sin(j+t/840)*5,113+(1-z)*56,2+j%4,2,ice)}
@@ -123,6 +124,7 @@ function viewDistance(now,force=false){
    disk(x,y,13,9,tree);disk(x-1,y+4,8,5,mid)
   }
  }
+ if(kind==='footprints')paperBird(201+Math.sin(t/1780)*6,131+Math.sin(t/700)*2,ice,1);
  for(let n=0;n<25;n++){
   const x=(n*107+t/71)%410-5,y=(n*83+t/97)%185;
   box(x,y,2,1,snow?ice:lit);if(n%5===0)star(x,y,lit,1)
@@ -173,4 +175,25 @@ function roadHome(x,y,t){
  if(!s.room&&((x===58&&y===77)||(x===36&&y===84))&&!activeFerry()){
   box(x*32+13,y*32+6,6,13,bronze);box(x*32+11,y*32+7,10,3,red);box(x*32+10,y*32+10,3,7,red)
  }
+}
+
+// The child closes the same four-footfall gap that held the water gates.
+function twinSteps(d,t,start,lit){
+ const elapsed=still?4800:Math.max(0,t-start);
+ const span=Math.min(1,elapsed/3300),walk=Math.min(1,elapsed/2300);
+ const xx=213-d*.67-24+26*ramp(walk),yy=xx-49+28*ramp((span-.36)/.64);
+ box(84,105,232,5,'#31243a');box(84,105,232,1,lit);
+ for(let i=0;i<9;i++){
+  box(90+i*27,97,3,13,'#46273a');box(90+i*27,97,3,1,lit)
+ }
+ for(let i=0;i<8;i++){
+  box(xx-17-i*10,106+i%2,4,1,'#b99c9a');
+  box(yy-12-i*8,108-i%2,3,1,'#8ccaaa')
+ }
+ const step=walk===1?0:Math.round(Math.sin(elapsed/96));
+ sprite('hero',xx,108+step);
+ ctx.save();ctx.translate(yy,107+Math.round(step*.7));ctx.scale(.78,.78);
+ personArt({k:'girl',x:0},0,-12,t);ctx.restore();
+ if(span>.96){beam(yy+6,99,xx-8,98,'#ffdcac',2);star(yy+10,97,lit,1)}
+ glow(xx-10,99,26,lit,.22)
 }

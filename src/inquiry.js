@@ -63,7 +63,7 @@ function fieldCard(d,compact=false){
  const tag=foundField(d.k,d.field)?'<span class="tactic">'+d.field.name+'</span>':'';
  const danger=d.lethal?'loss':d.cost>=d.start*.25?'costly':'safe';
  const price='<b class="'+danger+'">'+forecast(d)+'</b>';
- if(compact)return (info?info+'<br>':'')+price+(tag?' · '+tag:'')+(level===2&&getHaul().total[d.k]?'<br>'+drops[d.k]+' ×1':'');
+ if(compact)return (info?info+'<br>':'')+'交戰　'+price+(tag?' · '+tag:'')+(level===2&&getHaul().total[d.k]?'<br>'+drops[d.k]+' ×1':'');
  const result=level===2&&!d.lethal?'<small>'+d.turns+' 回合　戰後 '+d.after+' HP</small>':'';
  return '<div class="encounterBand">'+pix('enemy:'+d.k)+'<div><span>'+(info||'初見')+'</span>'+result+'</div>'+price+'</div>'+
   (tag?'<div class="tactic">'+d.field.detail+'</div>':'')+
@@ -91,7 +91,6 @@ function battlefield(k,x,y,r,kit){
  if(k==='scarab'&&wetAt(r,x,y))apply('淬冷','連擊中斷，防禦 −4',{slow:true,armor:4});
  if(k==='nettle'&&s.phase)apply('含苞','蝕毒尚未甦醒',{quiet:true});
  if(k==='4'&&near&&s.y<y)apply('背襲','防禦 −6',{armor:6});
- if(slipping(k,x,y,r)==='tail')apply('盲側','兩顆頭都沒有轉過來',{slow:true});
  if(atInspection(k,x,y,r)&&s.dark[idAt(0,53,84)])apply('燈下無影','失去穿甲，防禦 −7',{quiet:true,armor:7});
  if(k==='6'&&kit.includes('hammer'))apply('碎岩','防禦 −8',{armor:8});
  if(at(60,28)&&k==='9'&&royalLights()===0)apply('失去炬火','防禦 −10，先攻消失',{armor:10,quiet:true});

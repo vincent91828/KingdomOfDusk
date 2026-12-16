@@ -195,7 +195,7 @@ const acoustic=(()=>{
   if(!sound||!channels)return;
   switch(type){
    case 'rest':score.victory();restUntil=ac.currentTime+4.25;break;
-   case 'walk':play(surfaceSound(),.31,s.steps%2?.07:-.07,s.steps%2?.94:1.03,'walk');break;
+   case 'walk':if(atCourt()){play('drop',.22,0,.81,'walk');break}play(surfaceSound(),.31,s.steps%2?.07:-.07,s.steps%2?.94:1.03,'walk');break;
    case 'loot':play('loot',.49,0,.92,'loot');break;
    case 'bell':play('bell',.85,0,.85,'loot');break;
    case 'hit':play('thump',.38);break;
@@ -233,7 +233,7 @@ const acoustic=(()=>{
   if(channels)score.step(channels.music,threat);
   const idle=!playing||film||modal||document.hidden;
   caption(idle?null:secret);
-  if(idle||!sound||!channels||ac.state!=='running'||s.room===tower.id||ac.currentTime<restUntil)return;
+  if(atCourt()||idle||!sound||!channels||ac.state!=='running'||s.room===tower.id||ac.currentTime<restUntil)return;
   // No looping noise. A single breath of air or surf, followed by real silence.
   const dist=distanceToBell();
   if(dist>14)heardBell=false;

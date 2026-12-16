@@ -103,7 +103,7 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  return {k,x,y,r,field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
 }
 function showLoss(d,challenge=false){
- if(d.pass&&!challenge)return '可借道 · 不消耗生命';
+ if(d.pass&&!challenge&&(s.spared[entryId(d)]||atlas.passages?.[entryId(d)]))return '可借道 · 不消耗生命';
  if(d.blocked)return (d.turns>1?'轉階後無法破防':'無法破防')+' · 攻擊需達 '+d.threshold;
  if(d.lethal)return '無法承受 · 第 '+d.beats.at(-1).round+' 回合倒下';
  return (d.cost?'損失 '+d.cost+' HP':d.hits===1?'一擊擊敗':'無傷擊敗')+(d.heal?'，回復 '+d.heal:'')

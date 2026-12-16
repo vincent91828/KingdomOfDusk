@@ -80,7 +80,9 @@ function atBell(){
 function finish(i){
  if(!endings.includes(i))endings.push(i);
  storeGame();storeOptions();fx('page');
- openDialog('暮鐘之國　·　終章',endStory[i][0],'<div class="viewpoint finale"></div>'+paras(endStory[i][1])+(s.discoveries.post&&[2,3,4].includes(i)?'<p>父親摺下第一個角，莉亞接過來，摺完剩下的。小船的船底有一枚郵戳，日期是今天。</p>':'')+'<div class="entry end">足跡 '+s.steps+' 步　｜　遺物 '+s.bag.length+' 件　｜　交戰 '+s.kills+' 次</div>',[['繼續探索',closeDialog],['回到標題',home]])
+ const picture=i===5?'<canvas id="distance" width="400" height="180" role="img" aria-label="一大一小兩排腳印，在橋上並在一起"></canvas>':'<div class="viewpoint finale"></div>';
+ openDialog('暮鐘之國　·　終章',endStory[i][0],picture+paras(endStory[i][1])+(s.discoveries.post&&[2,3,4].includes(i)?'<p>父親摺下第一個角，莉亞接過來，摺完剩下的。小船的船底有一枚郵戳，日期是今天。</p>':'')+'<div class="entry end">足跡 '+s.steps+' 步　｜　遺物 '+s.bag.length+' 件　｜　交戰 '+s.kills+' 次</div>',[['繼續探索',closeDialog],['回到標題',home]])
+ if(i===5)attachView('footprints')
 }
 // Only the area seen with the player's own eyes is charted. The map grows
 // around these observations and never discloses the remaining world bounds.
@@ -116,6 +118,8 @@ function drawAtlas(canvas,mini=false){
  for(let [x,y] of points){
   let o=objectAt(x,y);
   if(o?.k==='portal'&&(o.style!=='ivy'||s.taken['path'+o.id]))badge(x,y,'#fff2c1',mini?2:5,'square');
+  if(o?.k==='silver'&&s.channels?.[o.link])badge(x,y,'#93fcf3',mini?3:6,'diamond');
+  if(o?.k==='car'&&s.read.skycar||o?.k==='draft'&&s.shaft)badge(x,y,'#ffe3a1',mini?2:5,'square');
   if(o?.k==='boat')badge(x,y,'#e66155',mini?2:5,'square');
   if(o?.k==='g')badge(x,y,'#ffce59',mini?2:5,'square');
   if(o?.k==='camp'&&s.lit[o.id])badge(x,y,'#ffb044',mini?3:7,'diamond');

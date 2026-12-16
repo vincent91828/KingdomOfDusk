@@ -200,7 +200,7 @@ function markEncounter(o){
  if(!s.seen[o.id]){s.seen[o.id]=1;dirty=true}
 }
 function fieldGuide(k){
- return [...new Set([...Object.keys(s.seen),...Object.keys(atlas.field?.[k]||{})])].map(id=>things.get(+id)).filter(o=>o?.k===k)
+ return [...new Set([...Object.keys(s.seen),...Object.keys(atlas.passages||{}),...Object.keys(atlas.field?.[k]||{})])].map(id=>things.get(+id)).filter(o=>o?.k===k)
 }
 function smithWelcome(o){
  let plans=knownPlans();if(!s.smiths[o.station]){

@@ -197,8 +197,9 @@ function sceneryEvent(kind,x,y){
 }
 function drawPassage(t){
  if(!passage||still)return;
- const {kind,x,y,page}=passage,u=within01((t-passage.t)/568);
+ const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='cable'?2350:568));
  if(page!==sheetId()||u===1){passage=null;return}
+ if(kind==='cable')return cableView(t,u);
  const a=x*32+16-camX,b=y*32+16-camY;
  ctx.save();ctx.globalAlpha=1-u*u;
  if(kind==='ivy'||kind==='door'){
