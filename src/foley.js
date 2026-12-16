@@ -202,6 +202,8 @@ const acoustic=(()=>{
    case 'forge':play('forge',.6,0,.93,'ui');break;
    case 'wall':play('stone',.52,0,.82,'world');play('granite',.46,0,.83,'world',.08);break;
    case 'ivy':play('rustle',.5,0,1.36,'world');break;
+   case 'copper':play('metal',.32,0,1.2,'clue');play('bell',.21,0,1.32,'clue',.022);break;
+   case 'warning':play('granite',.38,0,.62,'clue');play('rustle',.25,0,.73,'clue',.08);break;
    case 'tide':case 'mirror':play('splash',.31,-.26,.8,'world');play('drain',.38,.22,.8,'world');break;
    case 'equip':play('metal',.22,0,1.34,'ui');break;
    case 'gear':play('break',.39,0,.95,'ui');break;

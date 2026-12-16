@@ -59,6 +59,27 @@ const test=()=>{
  function trip(...route){for(let i=0;i<route.length;i+=2)go(route[i],route[i+1])}
  function status(n){console.log(n,JSON.stringify({room:s.room,phase:s.phase,hp:s.hp,max:s.max,atk:s.atk,def:s.def,relics:s.bag.length,marks:s.marks.length,kills:s.kills,steps:s.steps}))}
  function start(){s=newState();modal=false;d=null;playing=true;loaded=true;undoStack=[];atlas={};pins={};reveal()}
+ // V13. No free hints on mouseover or trial. The dog still guards either
+ // side on a new run, even when its diary entry survived a rewind.
+ start();go(70,51);assert.ok(nowVisible(75,51));
+ interact(71,51);interact(72,51);
+ assert.ok(d&&!d.body.includes('盲側')&&!d.options.some(a=>a[0]==='迎戰'));
+ closeDialog();assert.equal(s.hp,160);assert.equal(s.x,71);
+ trip(70,53,72,53,72,52);
+ const hound=()=>atFoe(keeperDog);
+ assert.ok(hound().pass&&!fieldCard(hound(),true).includes('盲側'));
+ recordStudy(hound(),true);assert.equal(foundField('8',hound().field),false);
+ interact(72,51,true);assert.ok(!modal&&atlas.ways.tail);assert.equal(s.x,72);assert.equal(s.y,51);
+ assert.equal(s.kills,0);assert.ok(!getHaul().total[8]);
+ go(75,51);assert.equal(s.room,ridge.id);interact(7,16,true);assert.equal(s.room,0);
+ assert.equal(s.x,74);go(70,51);assert.equal(s.hp,160);
+ start();trip(71,49,72,49);assert.ok(s.echo);go(71,51);
+ assert.ok(hound().pass);storeGame();delete s.echo;loadStore();assert.ok(hound().pass);
+ interact(72,51);assert.ok(atlas.ways.echo&&!atlas.ways.tail);undo();
+ assert.ok(!s.spared[keeperDog.id]&&atlas.ways.echo);
+ for(let i=0;i<4;i++)trip(70,51,71,51);
+ assert.ok(!hound().pass);assert.equal(s.hp,160);
+ console.log('Ore car, two quiet approaches, expiration, no preview leak and rewind passed');
  // Field observations belong to this journey, not the rewound inventory.
  start();s.x=55;s.y=60;reveal();
  const slime=()=>duel('1',55,61);

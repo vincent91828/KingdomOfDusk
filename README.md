@@ -1,6 +1,6 @@
 # 暮鐘之國 · Kingdom of Dusk
 
-V12　第八封信
+V13　水底的鐘
 
 [開發進度與接手位置](PROGRESS.md) · [音樂與音效出處](SOUND.md)
 

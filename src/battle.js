@@ -91,7 +91,7 @@ function startFilm(d,options){
  $('playerMax').textContent=' / '+d.maximum;$('foeMax').textContent=' / '+d.hp;
  $('armName').textContent=patterns[d.kit[0]]?.name||'旅人之劍';
  $('pHit').hidden=$('mHit').hidden=$('phaseTitle').hidden=true;
- $('impactNote').textContent=d.field.detail||(d.ward?d.boss.gift:trial?'模擬戰鬥':d.first?'敵方搶先出手':'旅人先手');
+ $('impactNote').textContent=foundField(d.k,d.field)?d.field.detail:(d.ward?d.boss.gift:trial?'模擬戰鬥':d.first?'敵方搶先出手':'旅人先手');
  $('compareClash').hidden=!trial||!options.choices[1];
  if(trial)$('compareClash').textContent=labels[1-index].replace('試裝 · ','試裝 ');
  $('backClash').hidden=!trial;

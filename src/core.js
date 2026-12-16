@@ -158,7 +158,7 @@ function focusInfo(x,y){
  if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
  if(o?.story)return [o.role==='hunter'&&!s.phase?'空靴子':o.name,''];
  if(k==='portal')return o.style==='ivy'&&!s.taken['path'+o.id]?null:[({door:'半掩的門',mine:'黑黝黝的洞口',stairs:'石階',lift:'升降臺',out:'出口',ivy:'藤蔓後的小徑',arch:'浸水的拱門'})[o.style],'靠近就可以通過。'];
- if(k==='boat'||k==='valve'||k==='furrow')return [o.name,''];
+ if(k==='clapper'||k==='car'||k==='boat'||k==='valve'||k==='furrow')return [o.name,''];
  if(k==='lamp')return [s.dark[o.id]?'熄滅的燈':'銅製油燈',s.dark[o.id]?'燈芯還帶著熱氣。':'火光倒映在附近的玻璃上。'];
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
@@ -166,7 +166,7 @@ function focusInfo(x,y){
 }
 function moveWorld(room,x,y,phase,msg){
  stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
- delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
+ delete s.echo;delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
  lockUntil=performance.now()+195;reveal();fx('page');update();storeGame()
 }
 function place(x,y){
@@ -212,6 +212,7 @@ function fight(k,x,y,clicked,review=false){
  const mimic=k==='mimic'&&!s.seen[id];
  if(mimic){s.seen[id]=1;fx('deny');storeGame()}
  const d=duel(k,x,y),neutral=k==='keeper';
+ if(k==='8'&&!review&&!d.pass){fx('warning');flash(x,y,'#fb8866')}
  let committed=false;
  const engage=()=>playClash(d,()=>settle('fight'));
  const settle=action=>{
@@ -221,7 +222,7 @@ function fight(k,x,y,clicked,review=false){
   if(trade&&(!neutral||!(prior.free[1]>0))||pass&&!d.pass||!trade&&!pass&&d.lethal)return;
   committed=true;closeDialog();checkpoint();
   if(pass){
-   (atlas.passages??={})[id]??={how:passReason(d)};s.spared[id]=1;place(x,y);flash(x,y,'#87ecfc');fx('page');
+   logPassage(d);s.spared[id]=1;place(x,y);flash(x,y,'#87ecfc');fx('page');
    storeGame();return
   }
   delete s.spared[id];collect(x,y);s.seen[id]=1;
@@ -244,7 +245,7 @@ function fight(k,x,y,clicked,review=false){
    openDialog(here(),trade?'狸的回禮':seal||'取得素材',text,[['繼續探索',closeDialog],['查看鍛造',()=>forgeUI('forge',plan)]])
   }
  };
- if(d.pass&&!clicked&&!review){settle('pass');return}
+ if(d.pass&&!review&&(!clicked||!s.spared[id])){settle('pass');return}
  if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&(insight(d)===2||!d.cost)&&d.cost<s.hp*.25){engage();return}
  const specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。':'';
  let msg=(specialText?paras(specialText):'')+fieldCard(d);
@@ -330,6 +331,8 @@ function interact(x,y,clicked=false){
  if(enemies[k]){fight(k,x,y,clicked);return}
  if(items[k]||k==='r'){pickup(k,x,y);return}
  if(['witness','girl','host','priest'].includes(k)){visitPerson(o);return}
+ if(k==='clapper')return resonate(o);
+ if(k==='car')return cableRide(o);
  if(k==='boat')return takeFerry(o);
  if(k==='pool'||k==='picture')return glimpse(o);
  if(o?.story){speak(o);return}

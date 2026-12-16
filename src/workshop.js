@@ -112,12 +112,12 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    detail=hero('enemy:'+sel,name,(ability||'近戰')+'　·　'+['目擊','辨識','洞察'][rank]);
    if(rank&&ability&&traitText[ability])detail+='<div class="traitRule">'+traitText[ability]+'</div>';
    if(rank)detail+='<div class="preview"><span>生命 '+hp+'</span><span>攻擊 '+atk+'</span><span>防禦 '+def+'</span></div>';
-   detail+=pastResult(plan,true);
+   detail+=pastResult(plan,true)+wayBook(sel);
    if(plan.boss&&rank===2)detail+=bossNote(plan);
-   if(atlas.passages?.[instance]||s.spared[instance])detail+='<div class="tactic">曾讓路　'+(atlas.passages?.[instance]?.how||'')+'</div>';
+   if(!wayBook(sel)&&(atlas.passages?.[instance]||s.spared[instance]))detail+='<div class="tactic">曾讓路　'+(atlas.passages?.[instance]?.how||'')+'</div>';
    detail+='<div class="ledgerRule">'+(s.taken[selected.id]?'殘影':hereFoe(plan)?'當前':'正面推演')+'　·　'+forecast(plan)+'</div><div class="specimens">'+roster.map(o=>'<button data-instance="'+o.id+'" aria-pressed="'+(o===selected)+'">'+bearingLabel(o)+' '+o.x+' · '+o.y+(s.taken[o.id]?'　已清除':s.spared[o.id]?'　已借道':'')+'</button>').join('')+'</div>';
    detail+='<p><b>素材</b>　'+(total[sel]?drops[sel]+'　持有 '+free[sel]:'尚未取得')+'</p>';
-   detail+=note?'<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+'<br>'+study[4]+'</p>':'<p class="hint">相關的文獻還沒收錄到手札。</p>';
+   detail+=note?'<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+seenAdvice(sel,study)+'</p>':'<p class="hint">相關的文獻還沒收錄到手札。</p>';
    detail+='<div class="smithCommands">'+(rest.length||s.track===sel?uiButton('track',s.track===sel?'取消追蹤':'追蹤已見個體','primary'):'')+((rank===2||hereFoe(plan))?uiButton('simulate','模擬戰鬥'):'')+(total[sel]?uiButton('part','素材用途'):'')+'</div>'
   }else if(sel&&section==='parts'){
    detail=hero('part:'+sel,drops[sel],'可用 '+free[sel]+'　·　累計取得 '+total[sel]);

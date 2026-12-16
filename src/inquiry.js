@@ -16,17 +16,18 @@ function insight(d){
 function recordStudy(d,trial=false){
  const id=entryId(d);
  if(things.get(id)?.k!==d.k||trial&&!hereFoe(d))return;
+ if(!trial)learnField(d);
  const byKind=(atlas.field??={})[d.k]??={};
  const log=byKind[id]??={};
  log[trial?'trial':'last']={loss:d.blocked?null:Math.min(d.start,d.cost),dead:d.lethal,heal:d.heal,phase:s.phase,
-  summary:combatFindings(d),effect:d.field.name,atk:d.initial.atk,def:d.initial.def};
+  summary:combatFindings(d),effect:foundField(d.k,d.field)?d.field.name:'',atk:d.initial.atk,def:d.initial.def};
  if(trial)storeGame()
 }
 function combatFindings(d){
  const foes=d.beats.filter(e=>e.kind==='foe'),hero=d.beats.filter(e=>e.kind==='hero');
  let details=[];
  const times=(n,label)=>{if(n)details.push(label+' ×'+n)};
- if(d.field.name)details.push(d.field.name);
+ if(foundField(d.k,d.field))details.push(d.field.name);
  if(d.k==='winter'&&!d.ward)times(hero.filter(e=>e.phase===1).length,'冰甲護體');
  times(foes.filter(e=>e.stopCombo).length,'截斷連擊');
  times(foes.filter(e=>e.dodge).length,'閃避');
@@ -59,7 +60,7 @@ function forecast(d){
 function fieldCard(d,compact=false){
  const level=insight(d);
  const info=level?'血 '+d.hp+'　攻 '+d.atk+'　防 '+d.def:'';
- const tag=d.field.name?'<span class="tactic">'+d.field.name+'</span>':'';
+ const tag=foundField(d.k,d.field)?'<span class="tactic">'+d.field.name+'</span>':'';
  const danger=d.lethal?'loss':d.cost>=d.start*.25?'costly':'safe';
  const price='<b class="'+danger+'">'+forecast(d)+'</b>';
  if(compact)return (info?info+'<br>':'')+price+(tag?' · '+tag:'')+(level===2&&getHaul().total[d.k]?'<br>'+drops[d.k]+' ×1':'');
@@ -90,7 +91,7 @@ function battlefield(k,x,y,r,kit){
  if(at(83,58)&&s.dark[idAt(0,81,57)])apply('淬冷','連擊中斷，防禦 −4',{slow:true,armor:4});
  if(k==='nettle'&&s.phase)apply('含苞','蝕毒尚未甦醒',{quiet:true});
  if(k==='4'&&near&&s.y<y)apply('背襲','防禦 −6',{armor:6});
- if(k==='8'&&near&&s.x===x&&s.y>y)apply('盲側','第二顆頭沒看見你',{slow:true});
+ if(slipping(k,x,y,r)==='tail')apply('盲側','兩顆頭都沒有轉過來',{slow:true});
  if(atInspection(k,x,y,r)&&s.dark[idAt(0,53,84)])apply('燈下無影','失去穿甲，防禦 −7',{quiet:true,armor:7});
  if(k==='6'&&kit.includes('hammer'))apply('碎岩','防禦 −8',{armor:8});
  if(at(60,28)&&k==='9'&&royalLights()===0)apply('失去炬火','防禦 −10，先攻消失',{armor:10,quiet:true});

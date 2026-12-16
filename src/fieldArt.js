@@ -18,7 +18,7 @@ function inkBadge(type,a,b){
 function traitBadge(o,t,a,b){
  if(!o?.profile||s.spared[o.id])return;
  const k=o.k,hot=Math.abs(o.x-s.x)+Math.abs(o.y-s.y)===1||target&&o.x===target[0]&&o.y===target[1];
- const field=battlefield(k,o.x,o.y,o.r,s.gear),cued=field.name;
+ const field=battlefield(k,o.x,o.y,o.r,s.gear),cued=foundField(k,field);
  if(k==='Y'&&s.phase){
   for(let i=0;i<8;i++)box(a-11+i*3,b+13,2,2,i===s.steps%8?honey:i<2?'#72f8eb':bronze)
  }
@@ -65,9 +65,7 @@ function fieldTraces(x,y,u,v,t,o,k){
    if(lit)box(a+j*14,v+30-(t/49)%30,1,2,honey)
   }
  }
- if(o?.k==='8'){
-  for(const j of [-1,1])for(let i=0;i<3;i++)box(a+j*(10+i*2),b-4+i,1,2,'#efb97d')
- }
+
  if(o?.k==='4'){box(a-3,b+11,7,1,bronze);box(a-2,b+12,5,1,gold);box(a-1,b+13,3,1,bronze)}
  if(o?.k==='2'&&battlefield(o.k,x,y,o.r,s.gear).quiet){
   for(let i=0;i<3;i++)box(a+3+i*3,b-12-i*3+Math.sin(t/350),2,1,ice)
@@ -76,7 +74,7 @@ function fieldTraces(x,y,u,v,t,o,k){
  if(!s.bag.includes('watch')||!walkable(k)||o)return;
  // The delayed reflection picks out a blind spot, but never labels a solution.
  const below=objectAt(x,y+1),above=objectAt(x,y-1);
- if(below?.k==='4'||below?.k==='Y'||above?.k==='8'){
+ if(below?.k==='4'&&atlas.tactics?.['4/背襲']||below?.k==='Y'&&Object.keys(atlas.tactics||{}).some(n=>n.includes('繞背'))||above?.k==='8'&&atlas.ways?.tail){
   const c='#9ff3e0';
   disk(a,b,9,3,'#61f5f026');box(a-4,b-3,3,4,c);box(a+2,b,3,4,c);
   star(a+7,b-4+Math.sin(t/340),ice,1)

@@ -109,7 +109,7 @@ function drawObject(k,x,y,time){
   if(boss){glow(a,b,30,'#ff7540',.55);star(a-13,b-12+f,gold);star(a+13,b-14-f,honey,1)}
   if(k==='gild'||k==='frost'||k==='moth')glow(a,b,24,k==='gild'?gold:skyBlue,.55);
   if(s.spared[pos])ctx.globalAlpha=.5;
-  idleCreature(k,a,b,time,boss);
+  if(k==='8')houndArt(things.get(pos),a,b,time);else idleCreature(k,a,b,time,boss);
   ctx.globalAlpha=1;
   distantMark(things.get(pos),time,a,b);
   traitBadge(things.get(pos),time,a,b);
@@ -485,6 +485,7 @@ function paintGame(now){
   fieldTraces(x,y,u,v,t,o,k);
   changedLandscape(x,y,u,v,t);
   memoryFloor(x,y,u,v,t,o);
+  if(hushArt(x,y,u,v,t,o,k))continue;
   if(postIsleArt(x,y,u,v,t,o))continue;
   if(o)special(o,t);
   else if(stagAt(x,y)){
