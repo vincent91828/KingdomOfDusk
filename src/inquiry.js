@@ -18,6 +18,7 @@ function insight(d){
 function recordStudy(d,trial=false){
  const id=entryId(d);
  if(things.get(id)?.k!==d.k||trial&&!hereFoe(d))return;
+ atlas.lastEncounter=id;
  if(!trial)learnField(d);
  const byKind=(atlas.field??={})[d.k]??={};
  const log=byKind[id]??={};
@@ -54,13 +55,16 @@ function pastResult(d){
  }).join('')
 }
 // The field never asks the simulator how expensive this encounter is.
+function baseNumbers(o){
+ const [,hp,atk,def]=o.profile;return '血 '+hp+'　攻 '+atk+'　防 '+def
+}
 function observation(o){
- const [name,hp,atk,def,trait]=o.profile;
- return [name+(trait?' · '+trait:''),s.spared[o.id]?'已借道':insight(o)?'血 '+hp+'　攻 '+atk+'　防 '+def:'']
+ const [name,,,,trait]=o.profile;
+ return [name+(trait?' · '+trait:''),s.spared[o.id]?'已借道':insight(o)?baseNumbers(o):'']
 }
 function fieldCard(d){
  const level=insight(d),o=things.get(entryId(d));
- const stats=level&&o?observation(o)[1]:'初見';
+ const stats=level&&o?baseNumbers(o):'初見';
  const tactic=foundField(d.k,d.field)?'<div class="tactic">'+d.field.detail+'</div>':'';
  const note=bestiary[d.species]?.note;
  return '<div class="encounterBand">'+pix('enemy:'+d.species)+'<div><span>'+stats+'</span>'+

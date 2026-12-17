@@ -1683,6 +1683,7 @@ function insight(d){
 function recordStudy(d,trial=false){
  const id=entryId(d);
  if(things.get(id)?.k!==d.k||trial&&!hereFoe(d))return;
+ atlas.lastEncounter=id;
  if(!trial)learnField(d);
  const byKind=(atlas.field??={})[d.k]??={};
  const log=byKind[id]??={};
@@ -1719,13 +1720,16 @@ function pastResult(d){
  }).join('')
 }
 // The field never asks the simulator how expensive this encounter is.
+function baseNumbers(o){
+ const [,hp,atk,def]=o.profile;return '血 '+hp+'　攻 '+atk+'　防 '+def
+}
 function observation(o){
- const [name,hp,atk,def,trait]=o.profile;
- return [name+(trait?' · '+trait:''),s.spared[o.id]?'已借道':insight(o)?'血 '+hp+'　攻 '+atk+'　防 '+def:'']
+ const [name,,,,trait]=o.profile;
+ return [name+(trait?' · '+trait:''),s.spared[o.id]?'已借道':insight(o)?baseNumbers(o):'']
 }
 function fieldCard(d){
  const level=insight(d),o=things.get(entryId(d));
- const stats=level&&o?observation(o)[1]:'初見';
+ const stats=level&&o?baseNumbers(o):'初見';
  const tactic=foundField(d.k,d.field)?'<div class="tactic">'+d.field.detail+'</div>':'';
  const note=bestiary[d.species]?.note;
  return '<div class="encounterBand">'+pix('enemy:'+d.species)+'<div><span>'+stats+'</span>'+
@@ -2088,6 +2092,7 @@ const passageLines={
 };
 function logPassage(d){
  const id=entryId(d),way=hiddenWay(d.k,d.x,d.y,d.r),line=passageLines[way];
+ atlas.lastEncounter=id;
  const first=line&&!(atlas.ways||{})[way];
  if(line)(atlas.ways??={})[way]=true;
  (atlas.passages??={})[id]??={how:line?line[1]:passReason(d)};
@@ -2207,7 +2212,7 @@ function habitat(room,id,...places){
   const x=places[i],y=places[i+1],key=idAt(room.id,x,y);
   let o=things.get(key);
   if(!o){
-   if(room.grid[y][x]!=='.'||room.past.has(key))throw Error('Not a clearing '+[room.id,x,y,id]);
+   if(room.grid[y][x]!=='.'||room.past.has(key)||room===L&&stagTrail.some(([u,v])=>x===u&&y===v))throw Error('Not a clearing '+[room.id,x,y,id]);
    o=guard(room,x,y,type.family);o.newWild=true
   }
   if(o.k!==type.family||o.species)throw Error('Occupied habitat '+[room.id,x,y,id,o.k]);
@@ -2319,7 +2324,7 @@ habitat(L,'choir',98,24);
 habitat(L,'deepghost',13,12);
 habitat(L,'chain',95,26);
 habitat(L,'4',96,31);
-habitat(L,'3',21,58,39,62);
+habitat(L,'3',21,58,42,62);
 habitat(L,'5',19,25);
 habitat(L,'2',32,32,92,62);
 
@@ -2381,6 +2386,21 @@ habitat(sea,'1',21,23,16,27,19,46);
 habitat(sea,'moth',29,18,29,35);
 habitat(sea,'2',14,34);
 bindFauna();
+
+// Each predator owns a quiet patch of habitat. Recheck the occupants
+// at draw time so retreat, victory and rewind require no terrain writes.
+const rookeries=new Map();
+for(const o of [...things.values()].filter(o=>o.profile&&(bosses[o.k]||['beast','wyrm'].includes(o.k)))){
+ for(let dx=-5;dx<=5;dx++)for(let dy=-5;dy<=5;dy++){
+  if(dx*dx+dy*dy>25||!within(rooms[o.r],o.x+dx,o.y+dy))continue;
+  const key=idAt(o.r,o.x+dx,o.y+dy);
+  if(!rookeries.has(key))rookeries.set(key,[]);
+  rookeries.get(key).push(o.id)
+ }
+}
+function quietGrove(id){
+ return rookeries.get(id)?.some(n=>!s.taken[n]&&!s.spared[n])||false
+}
 
 // All world art is drawn at the game's native pixel resolution.
 const board=document.getElementById('board'),view=board.getContext('2d'),bg=document.createElement('canvas');
@@ -2869,6 +2889,7 @@ function paintGame(now){
   horizonSigns(x,y,t,k);
   roadHome(x,y,t);
   fieldTraces(x,y,u,v,t,o,k);
+  if(!drowned&&!o&&k==='.')meadowWings(x,y,u,v,t,n);
   changedLandscape(x,y,u,v,t);
   memoryFloor(x,y,u,v,t,o);
   if(waterArt(x,y,u,v,t,o,k))continue;
@@ -3042,12 +3063,11 @@ function borderArt(o,t,a,b){
 }
 function distantMark(o,t,x,y){
  if(!o?.profile||o.k==='mimic'&&!s.seen[o.id]||s.spared[o.id])return;
- const high=farDrops.has(o.k);
- if(high){
-  const c=high?'#ff8471':'#ffe2a4';
+ if(farDrops.has(o.k)){
+  const c='#ff8471';
   for(let sign of [-1,1]){
    box(x+sign*14,y+9,2,4,c);box(x+sign*12,y+13,3,1,c);
-   if(high)star(x+sign*18,y-9+Math.sin(t/220)*4,gold,2);
+   star(x+sign*18,y-9+Math.sin(t/220)*4,gold,2);
   }
  }
 }
@@ -3095,8 +3115,8 @@ const details={
  needles:[[-4,-3,'x/xPx/.xWx/.xPPx/.xQPQx',1],[0,-4,'..x/.xWx/.xPx/xPPPx/xQQQx']],
  veil:[[-6,3,'.xP/.xW/xPW/x.P/xWP/xPP/.xW/.xP/xWP/xP/xW/.x',1],[0,4,'WWP..PWW/.PPWWPP/..xPPx']],
  log:[[0,-3,'...xxxxxxx/..xWWPPPPPx/.xPQQPWWPQQx/xQPWWPQQPPQQx/xQPWPPQPWPQQx/xQQPPWWPPQQQx/xxxxxxxxxxxxx'],[-5,6,'WPx/WQx/PQx/.PQ/.xQ/..x',1]],
- lance:[[-7,-5,'..x/.xWx/.xWx/xWWPx/xPPPx/.xQx/.xAx/..Q/..Q/..Q/..Q/..Q/..Q/.xPx/.xQx/..Q/..Q/..x']],
- scimitars:[[-8,2,'x/xW/xWP/xWP/.xWP/.xWP/..xWP/..xWP/.xxPPx/..xAx/...xQ',1]],
+ lance:[[-7,-5,'..x/.xWx/.xWx/xWWPx/xPPPx/.xQx/.xAx/..Q/..Q/..Q/..Q/..Q/..Q/.xPPQ/.xQQP/..Q/..Q/..x']],
+ scimitars:[[-7,2,'x/xW/xWP/xWP/.xWP/.xWP/..xWP/..xWP/.xxPPxx/..xAAQQQ/...xQQ',1]],
  coffin:[[4,-3,'..xxxxx/.xWWPPPx/xWQQQQQQx/xPQAAQQQx/xPQQAQQQx/xPQQAQQQx/xPQQQQQQx/xPQQQQQQx/xPQQQQQQx/xPQQQQQQx/xPPPPPPPx/.xxxxxxx',0,1]],
  antlers:[[-6,-6,'.x...x/xPx.xPx/xPx.xP/.xPPP/.xQPxxP/..xQPPx/...xQQP/....xQx',1]],
  pavise:[[-5,5,'..xxxxx/xxWWPPPxx/xWPPQPPPx/xWPQAQPPx/xWQAAAQPx/xWPQAQPPx/xWPPQPPPx/.xPPQPPx/.xQQQQQx/..xPAQx/...xQx/....x']],
@@ -3110,7 +3130,7 @@ const details={
  hood:[[0,-3,'....xxx/...xPQPx/..xPPQPPx/.xPPQQQPPx/xPPQQQQQPPx/xPQxxxxxQPx/xQx.....xQx/Qx.......xQ'],[-5,5,'xQx/xQx/xPx/xQx/xPQ/.xP/..Q',1]],
  halo:[[0,-4,'..PPWWWWPP/.WP......PW/.PP......PP/..QQPPPPQQ'],[-5,5,'xA/AQ/..A/AQ/.A',1]],
  anchor:[[0,7,'...xPx/..xWPQx/...xPx/xx.xPx.xx/xPxxPxxPx/xWPQPQPPx/.xWPPPPx/..xxQxx/....x']],
- mane:[[-6,4,'W/PWP/PQWP/WQPPW/.WPQP/.WQWP/..WPQ/...WP',1]],
+ mane:[[-7,4,'W/PWP/PQWP/WQPPW/.WPQP/.WQWP/..WPQ/...WP',1,1]],
  chain:[[0,5,'PP.........PP/QAx.......xAQ/.xPPx...xPPx/...xPQxQPx/.....xPx/....xAAAx/....xAQAx/.....xxx']],
  wings:[[-7,-4,'W/WP/.WP/WPPQ/WPPPQ/.WPPPQ/..WPPQ/...WPPQ/....WQx',1,1]],
  rampart:[[0,-2,'xxx..xxx..xxx/xWx..xWx..xWx/xWxxxxWxxxxWx/xPPPPPPPPPPPx/xQPPQQAQQPPQx/.xxxxxxxxxxx'],[-6,5,'xxxxx/xWPQx/xWPQx/xWPQx/xWPQx/xQPQx/.xxx',1]],
@@ -3151,7 +3171,7 @@ function makeWildSprites(){
 makeWildSprites();
 
 // Read behaviour directly from the monster, never from a damage forecast.
-// Snails of the glass family compress, guards raise their shields, and
+// Slimes compress, guards raise their shields, and
 // opening attackers tuck in before the pounce. Nothing advances the turn.
 function alertCreature(o,a,b,t,boss){
  const [,,,,ability,skin]=o.profile;
@@ -3162,9 +3182,8 @@ function alertCreature(o,a,b,t,boss){
  const braced=near&&['4','5','9','rime','Y','warden'].includes(o.k);
  const breath=still?0:Math.sin(t/170),idle=still?0:Math.sin(t/470+o.id);
  const recoil=near&&slime&&!windup&&o.species!=='regent';
- const small=slime&&o.species!=='regent';
  const tall=sprites[skin].length>18;
- const size=o.species==='regent'?1.2:tall?.86:1;
+ const size=o.species==='regent'?1.1:tall?.86:1;
  const crouch=recoil?.65:windup?.8+.045*breath:braced?.92:1;
  ctx.save();
  ctx.translate(a+look*(windup?3:recoil?-3:braced?1:0),b+12);
@@ -3187,7 +3206,23 @@ function alertCreature(o,a,b,t,boss){
  }else if(o.species==='prism'||o.species==='quicksilver'){
   star(a-6,b-7+Math.round(idle),ice,still||idle>.5?2:1)
  }
- if(!near&&!boss&&small&&o.species==='1'&&idle>.65)box(a+6,b+2,2,2,ice)
+ if(!near&&!boss&&o.species==='1'&&idle>.65)box(a+6,b+2,2,2,ice)
+}
+
+function meadowWings(x,y,u,v,t,n){
+ if(s.room!==0&&s.room!==forest.id)return;
+ const biome=rooms[s.room].style[y*rooms[s.room].w+x];
+ if(![0,1,3,11].includes(biome))return;
+ const id=keyAt(x,y);
+ if(n%(rookeries.has(id)?5:28)||quietGrove(id))return;
+ const j=t/840+n%407,flap=still?2:Math.round(1+Math.sin(t/98+n));
+ const a=u+16+Math.sin(j)*7,b=v+11+Math.sin(2*j)*4;
+ const c=s.phase?'#ffb79e':'#aee4ce';
+ box(a,b,1,3,'#333359');
+ for(const d of [-1,1]){
+  box(a+d*(flap+1),b-1,flap?2:1,2,c);
+  box(a+d,b+1,1,1,honey)
+ }
 }
 
 // Every room has a present and a remembered layer. Knowledge lives with the
@@ -3260,6 +3295,9 @@ function ground(x,y){
 function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=things.get(key);
+ // A V13 journey can resume on a clearing that now hosts a creature.
+ // Leave the player's tile free until they step away.
+ if(o?.newWild&&s.x===x&&s.y===y&&!s.spared[o.id])return null;
  if(o?.k==='silver'&&!silverOpen(o))return null;
  if(o?.k==='draft'&&!s.dark[o.source]&&!s.shaft)return null;
  if(o?.k==='boat'&&(!activeFerry()||o.port===outpost&&!s.discoveries.post))return null;
@@ -3465,6 +3503,7 @@ function fight(k,x,y,clicked,review=false){
  }
  opts.push(['迎戰',engage]);
  opts.push(['模擬戰鬥',()=>trialClash(d,()=>fight(k,x,y,true,true))]);
+ opts.push(['圖鑑',()=>forgeUI('book',o.species,'',null,{k,x,y})]);
  opts.push(['調整裝備',()=>forgeUI(s.crafted.length?'gear':'forge',null,'',null,{k,x,y})]);
  opts.push(['先離開',()=>{mark();closeDialog();storeGame()}]);
  openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(o.profile[4]||'近戰'),d.name,msg,opts);paintIcons($('copy'))
@@ -3787,7 +3826,7 @@ function notesDialog(){
  openDialog('旅人手札','黃昏裡的筆記',openNotebook()+'<div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
 }
 function helpDialog(){
- openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>離村越遠，魔物通常越強。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。交戰失利或選擇先離開，足跡會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見留意外形和動作。交手或近處試打後，同種魔物的攻防會留在圖鑑，按 B 選「推演損血」可細算。迎戰失敗會退回原地，保留生命。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
+ openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>同一種魔物的體質相同，險地也有熟面孔。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。交戰失利或選擇先離開，足跡會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見留意外形和動作。交手或近處試打後，同種魔物的攻防會留在圖鑑，按 B 選「推演損血」可細算。迎戰失敗會退回原地，保留生命。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
 }
 function askRestart(){
  openDialog('新的旅程','重新出發？','<p>新的旅程會覆蓋自動存檔。手動存檔與看過的結局將保留。</p>',[['取消',closeDialog],['從頭開始',()=>begin(true)]])
@@ -3810,7 +3849,7 @@ function settingsDialog(){
  if(playing)actions.push(['回到標題','home',home]);
  let info=canSave?'進度存在這個瀏覽器。':'無法寫入本機儲存空間，關閉前請先備份。';
  if(loaded)info+='「備份遊戲與進度」會下載一份包含目前進度的網頁。開啟後可離線接著玩，進度與原版分開儲存。';
- openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">目前'+(confirmAll?'每戰都會詢問':'已洞察且低損傷、或無傷時自動交戰')+'。'+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
+ openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">目前'+(confirmAll?'每戰都會詢問':'走向交手過的普通魔物時，能先手一擊打倒才會自動交戰')+'。'+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
  document.querySelectorAll('.options button').forEach((b,i)=>b.onclick=actions[i][2])
 }
 
@@ -3872,12 +3911,22 @@ function monsterRoute(k){
  let names=[...new Set(arr.map(o=>label(rooms[o.r],o.x,o.y)))];
  return names.length?names.join('、'):'已知足跡中沒有尚可挑戰的個體。'
 }
+function focusSpecies(){
+ const [dx,dy]=dirs[s.face];
+ const pointed=target&&nowVisible(...target)?objectAt(...target):null;
+ const facing=objectAt(s.x+dx,s.y+dy);
+ const last=things.get(atlas.lastEncounter);
+ return [pointed,facing,last,...neighbors(s.x,s.y).map(pt=>objectAt(...pt))].find(o=>o?.species&&fieldGuide(o.species).includes(o))
+}
 function forgeUI(start='forge',item=null,news='',at=null,foe=null){
- let instance=null,estimate=null;
+ const focus=foe?things.get(keyAt(foe.x,foe.y)):focusSpecies();
+ let instance=focus?.id??null,estimate=null;
+ if(start==='book'&&!item)item=focus?.species||trackedSpecies();
  let section=start,sel=item,notice=news,station=at,confirmBreak=false,wantSlot=null;
  let container=$('dialog'),panel=$('copy');
  function move(v,index=null,msg=''){
   const top=section===v?panel.querySelector('.ledgerList')?.scrollTop||0:0;
+  if(v==='book'&&!index){index=focus?.species||trackedSpecies();instance=focus?.id??null}
   estimate=null;section=v;sel=index;notice=msg;confirmBreak=false;draw(top)
  }
  function draw(scroll=0){
@@ -3898,7 +3947,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   let intro=section==='forge'?(station!=null?smiths[station][2]:'可隨時委託鍛造，拆解會退回全部素材。收集材料、尋找圖紙或拜訪鐵匠都能學到新配方。'):'';
   let info=notice?'<div class="smithMsg" role="status">'+notice+'</div>':intro?'<div class="smithQuote">'+intro+'</div>':'';
   if(section==='gear')info+='<div class="fullKit">'+slotRow(true)+'</div>';
-  if(foe){
+  if(foe&&section!=='book'){
    const o=things.get(keyAt(foe.x,foe.y));
    info+='<div class="foeBar">'+pix('enemy:'+o.species)+'<b>'+o.profile[0]+'</b></div>'
   }
@@ -3909,7 +3958,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
     const {row,family}=bestiary[key],all=fieldGuide(key),slain=all.filter(o=>s.taken[o.id]&&!s.trades[o.id]).length;
     graphic='enemy:'+key;name=row[0];
     sub=slain?drops[family]:row[4]||'近戰';
-    badge=slain?'已清除 '+slain:all.some(o=>s.trades[o.id])?'已交換':all.some(o=>insight(o))?'辨識':'目擊'
+    badge=slain?'已清除 '+slain:all.some(o=>s.trades[o.id])?'已交換':all.some(o=>insight(o))?'已記錄':'目擊'
    }
    else if(section==='parts'){graphic='part:'+key;name=drops[key];sub=sourceNames(key);badge='× '+(free[key]||0)}
    else if(section==='relics'){graphic='pixel:gem';name=relics[key][0];sub='永久生效'}
@@ -3981,7 +4030,8 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    if(note)detail+='<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+seenAdvice(family,study)+'</p>';
    if(estimate===instance&&rank){
     const plan=atFoe(selected);
-    detail+='<div class="ledgerRule">'+(s.taken[instance]?'殘影':hereFoe(selected)?'目前站位':'正面交戰')+' · '+(s.phase?'昨日':'黃昏')+'</div>'+matchTable(plan)+'<div class="trialDiff">'+showLoss(plan,true)+'</div>'
+    const outcome=plan.lethal?showLoss(plan,true):'戰後 '+plan.after+' HP'+(plan.heal?'　含回復 '+plan.heal:'');
+    detail+='<div class="ledgerRule" data-estimate>'+(s.taken[instance]?'殘影':hereFoe(selected)?'目前站位':'正面交戰')+' · '+(s.phase?'昨日':'黃昏')+'</div>'+matchTable(plan)+'<div class="trialDiff">'+outcome+'</div>'
    }
    detail+='<div class="smithCommands">'+(rank?uiButton('estimate',estimate===instance?'收起推演':'推演損血'):'')+
     (rest.length||tracked?uiButton('track',tracked?'取消追蹤':'追蹤已見個體','primary'):'')+
@@ -4045,7 +4095,8 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    if(cmd.startsWith('wear')&&commitGear('equip',sel,+cmd.at(-1)))return move(section,sel,'已裝備 '+name+'。');
    if(cmd.startsWith('off')&&commitGear('remove',sel,+cmd.at(-1)))return move(section,sel,'已卸下 '+name+'。')
   }
-  let focus=active||panel.querySelector('[data-page][aria-pressed=true]');focus?.focus({preventScroll:true})
+  if(estimate!==null)panel.querySelector('[data-estimate]')?.scrollIntoView({block:'nearest'});
+  let focusButton=estimate!==null?panel.querySelector('[data-do=estimate]'):active||panel.querySelector('[data-page][aria-pressed=true]');focusButton?.focus({preventScroll:true})
  }
  draw()
 }
@@ -5307,8 +5358,11 @@ function traitBadge(o,t,a,b){
   for(const j of [-1,1])box(a+j*10-2,b+10+Math.sin(t/300),5,1,'#a4ffea')
  }
  if(!hot&&!cued&&!s.bag.includes('watch')&&Math.hypot(o.x-s.x,o.y-s.y)>4.5)return;
- const type=cued?'順勢':o.profile[4]||(k==='4'||k==='6'?'鐵壁':'');
- if(type)inkBadge(type,a+12,b-(k==='8'?21:Math.max(12,sprites[o.profile[5]].length*2-11)));
+ const type=cued?'順勢':o.profile[4];
+ if(type){
+  const above=s.x===o.x&&s.y===o.y-1;
+  inkBadge(type,a+(s.x===o.x+1&&s.y===o.y?-13:13),above?b+9:b-(k==='8'?21:Math.min(21,Math.max(12,sprites[o.profile[5]].length*2-11))))
+ }
 }
 function valveArt(o,a,b,t){
  const opened=s.dark[o.id],col=opened?'#84f7eb':'#f5b564';
@@ -6755,7 +6809,7 @@ const acoustic=(()=>{
   }
   const region=soundRegion();
   if(!nextSpot){nextSpot=now+random(5500,9600);nextFire=now+random(1600,5100)}
-  if(now>=nextSpot){
+  if(now>=nextSpot&&!danger&&!quietGrove(keyAt(s.x,s.y))){
    const [one,two]=regions[region];
    const close=water&&water.gain>.35&&!['snow','coast'].includes(region);
    play(close?'splash':Math.random()<.7?one:two,close ? .32 : .43,close?water.pan:random(-.68,.68),random(.78,1.07),'world');
@@ -6980,6 +7034,10 @@ document.addEventListener('keydown',ev=>{
  if(playing&&!modal&&passage?.kind==='cable'){if(!ev.repeat)dismissRide();ev.preventDefault();return}
  if(film){battleKeys(ev,k);return}
  if(modal){
+  if(k==='b'&&!ev.repeat){
+   const openBook=[...$('choices').children].find(btn=>btn.textContent==='圖鑑');
+   if(openBook){ev.preventDefault();openBook.click();return}
+  }
   if(ev.target.type==='range'&&k!=='escape')return;
   if(ev.repeat&&(k==='enter'||k===' ')){ev.preventDefault();return}
   if(k==='escape'){ev.preventDefault();closeDialog();return}

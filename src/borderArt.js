@@ -45,12 +45,11 @@ function borderArt(o,t,a,b){
 }
 function distantMark(o,t,x,y){
  if(!o?.profile||o.k==='mimic'&&!s.seen[o.id]||s.spared[o.id])return;
- const high=farDrops.has(o.k);
- if(high){
-  const c=high?'#ff8471':'#ffe2a4';
+ if(farDrops.has(o.k)){
+  const c='#ff8471';
   for(let sign of [-1,1]){
    box(x+sign*14,y+9,2,4,c);box(x+sign*12,y+13,3,1,c);
-   if(high)star(x+sign*18,y-9+Math.sin(t/220)*4,gold,2);
+   star(x+sign*18,y-9+Math.sin(t/220)*4,gold,2);
   }
  }
 }

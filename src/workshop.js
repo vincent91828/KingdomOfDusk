@@ -25,12 +25,22 @@ function monsterRoute(k){
  let names=[...new Set(arr.map(o=>label(rooms[o.r],o.x,o.y)))];
  return names.length?names.join('、'):'已知足跡中沒有尚可挑戰的個體。'
 }
+function focusSpecies(){
+ const [dx,dy]=dirs[s.face];
+ const pointed=target&&nowVisible(...target)?objectAt(...target):null;
+ const facing=objectAt(s.x+dx,s.y+dy);
+ const last=things.get(atlas.lastEncounter);
+ return [pointed,facing,last,...neighbors(s.x,s.y).map(pt=>objectAt(...pt))].find(o=>o?.species&&fieldGuide(o.species).includes(o))
+}
 function forgeUI(start='forge',item=null,news='',at=null,foe=null){
- let instance=null,estimate=null;
+ const focus=foe?things.get(keyAt(foe.x,foe.y)):focusSpecies();
+ let instance=focus?.id??null,estimate=null;
+ if(start==='book'&&!item)item=focus?.species||trackedSpecies();
  let section=start,sel=item,notice=news,station=at,confirmBreak=false,wantSlot=null;
  let container=$('dialog'),panel=$('copy');
  function move(v,index=null,msg=''){
   const top=section===v?panel.querySelector('.ledgerList')?.scrollTop||0:0;
+  if(v==='book'&&!index){index=focus?.species||trackedSpecies();instance=focus?.id??null}
   estimate=null;section=v;sel=index;notice=msg;confirmBreak=false;draw(top)
  }
  function draw(scroll=0){
@@ -51,7 +61,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   let intro=section==='forge'?(station!=null?smiths[station][2]:'可隨時委託鍛造，拆解會退回全部素材。收集材料、尋找圖紙或拜訪鐵匠都能學到新配方。'):'';
   let info=notice?'<div class="smithMsg" role="status">'+notice+'</div>':intro?'<div class="smithQuote">'+intro+'</div>':'';
   if(section==='gear')info+='<div class="fullKit">'+slotRow(true)+'</div>';
-  if(foe){
+  if(foe&&section!=='book'){
    const o=things.get(keyAt(foe.x,foe.y));
    info+='<div class="foeBar">'+pix('enemy:'+o.species)+'<b>'+o.profile[0]+'</b></div>'
   }
@@ -62,7 +72,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
     const {row,family}=bestiary[key],all=fieldGuide(key),slain=all.filter(o=>s.taken[o.id]&&!s.trades[o.id]).length;
     graphic='enemy:'+key;name=row[0];
     sub=slain?drops[family]:row[4]||'近戰';
-    badge=slain?'已清除 '+slain:all.some(o=>s.trades[o.id])?'已交換':all.some(o=>insight(o))?'辨識':'目擊'
+    badge=slain?'已清除 '+slain:all.some(o=>s.trades[o.id])?'已交換':all.some(o=>insight(o))?'已記錄':'目擊'
    }
    else if(section==='parts'){graphic='part:'+key;name=drops[key];sub=sourceNames(key);badge='× '+(free[key]||0)}
    else if(section==='relics'){graphic='pixel:gem';name=relics[key][0];sub='永久生效'}
@@ -134,7 +144,8 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    if(note)detail+='<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+seenAdvice(family,study)+'</p>';
    if(estimate===instance&&rank){
     const plan=atFoe(selected);
-    detail+='<div class="ledgerRule">'+(s.taken[instance]?'殘影':hereFoe(selected)?'目前站位':'正面交戰')+' · '+(s.phase?'昨日':'黃昏')+'</div>'+matchTable(plan)+'<div class="trialDiff">'+showLoss(plan,true)+'</div>'
+    const outcome=plan.lethal?showLoss(plan,true):'戰後 '+plan.after+' HP'+(plan.heal?'　含回復 '+plan.heal:'');
+    detail+='<div class="ledgerRule" data-estimate>'+(s.taken[instance]?'殘影':hereFoe(selected)?'目前站位':'正面交戰')+' · '+(s.phase?'昨日':'黃昏')+'</div>'+matchTable(plan)+'<div class="trialDiff">'+outcome+'</div>'
    }
    detail+='<div class="smithCommands">'+(rank?uiButton('estimate',estimate===instance?'收起推演':'推演損血'):'')+
     (rest.length||tracked?uiButton('track',tracked?'取消追蹤':'追蹤已見個體','primary'):'')+
@@ -198,7 +209,8 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    if(cmd.startsWith('wear')&&commitGear('equip',sel,+cmd.at(-1)))return move(section,sel,'已裝備 '+name+'。');
    if(cmd.startsWith('off')&&commitGear('remove',sel,+cmd.at(-1)))return move(section,sel,'已卸下 '+name+'。')
   }
-  let focus=active||panel.querySelector('[data-page][aria-pressed=true]');focus?.focus({preventScroll:true})
+  if(estimate!==null)panel.querySelector('[data-estimate]')?.scrollIntoView({block:'nearest'});
+  let focusButton=estimate!==null?panel.querySelector('[data-do=estimate]'):active||panel.querySelector('[data-page][aria-pressed=true]');focusButton?.focus({preventScroll:true})
  }
  draw()
 }

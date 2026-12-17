@@ -246,7 +246,7 @@ const acoustic=(()=>{
   }
   const region=soundRegion();
   if(!nextSpot){nextSpot=now+random(5500,9600);nextFire=now+random(1600,5100)}
-  if(now>=nextSpot){
+  if(now>=nextSpot&&!danger&&!quietGrove(keyAt(s.x,s.y))){
    const [one,two]=regions[region];
    const close=water&&water.gain>.35&&!['snow','coast'].includes(region);
    play(close?'splash':Math.random()<.7?one:two,close ? .32 : .43,close?water.pan:random(-.68,.68),random(.78,1.07),'world');

@@ -180,7 +180,7 @@ function notesDialog(){
  openDialog('旅人手札','黃昏裡的筆記',openNotebook()+'<div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
 }
 function helpDialog(){
- openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>離村越遠，魔物通常越強。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。交戰失利或選擇先離開，足跡會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見留意外形和動作。交手或近處試打後，同種魔物的攻防會留在圖鑑，按 B 選「推演損血」可細算。迎戰失敗會退回原地，保留生命。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
+ openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>同一種魔物的體質相同，險地也有熟面孔。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。交戰失利或選擇先離開，足跡會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見留意外形和動作。交手或近處試打後，同種魔物的攻防會留在圖鑑，按 B 選「推演損血」可細算。迎戰失敗會退回原地，保留生命。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
 }
 function askRestart(){
  openDialog('新的旅程','重新出發？','<p>新的旅程會覆蓋自動存檔。手動存檔與看過的結局將保留。</p>',[['取消',closeDialog],['從頭開始',()=>begin(true)]])
@@ -203,7 +203,7 @@ function settingsDialog(){
  if(playing)actions.push(['回到標題','home',home]);
  let info=canSave?'進度存在這個瀏覽器。':'無法寫入本機儲存空間，關閉前請先備份。';
  if(loaded)info+='「備份遊戲與進度」會下載一份包含目前進度的網頁。開啟後可離線接著玩，進度與原版分開儲存。';
- openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">目前'+(confirmAll?'每戰都會詢問':'已洞察且低損傷、或無傷時自動交戰')+'。'+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
+ openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">目前'+(confirmAll?'每戰都會詢問':'走向交手過的普通魔物時，能先手一擊打倒才會自動交戰')+'。'+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
  document.querySelectorAll('.options button').forEach((b,i)=>b.onclick=actions[i][2])
 }
 

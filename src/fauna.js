@@ -17,7 +17,7 @@ function habitat(room,id,...places){
   const x=places[i],y=places[i+1],key=idAt(room.id,x,y);
   let o=things.get(key);
   if(!o){
-   if(room.grid[y][x]!=='.'||room.past.has(key))throw Error('Not a clearing '+[room.id,x,y,id]);
+   if(room.grid[y][x]!=='.'||room.past.has(key)||room===L&&stagTrail.some(([u,v])=>x===u&&y===v))throw Error('Not a clearing '+[room.id,x,y,id]);
    o=guard(room,x,y,type.family);o.newWild=true
   }
   if(o.k!==type.family||o.species)throw Error('Occupied habitat '+[room.id,x,y,id,o.k]);
@@ -129,7 +129,7 @@ habitat(L,'choir',98,24);
 habitat(L,'deepghost',13,12);
 habitat(L,'chain',95,26);
 habitat(L,'4',96,31);
-habitat(L,'3',21,58,39,62);
+habitat(L,'3',21,58,42,62);
 habitat(L,'5',19,25);
 habitat(L,'2',32,32,92,62);
 
@@ -191,3 +191,18 @@ habitat(sea,'1',21,23,16,27,19,46);
 habitat(sea,'moth',29,18,29,35);
 habitat(sea,'2',14,34);
 bindFauna();
+
+// Each predator owns a quiet patch of habitat. Recheck the occupants
+// at draw time so retreat, victory and rewind require no terrain writes.
+const rookeries=new Map();
+for(const o of [...things.values()].filter(o=>o.profile&&(bosses[o.k]||['beast','wyrm'].includes(o.k)))){
+ for(let dx=-5;dx<=5;dx++)for(let dy=-5;dy<=5;dy++){
+  if(dx*dx+dy*dy>25||!within(rooms[o.r],o.x+dx,o.y+dy))continue;
+  const key=idAt(o.r,o.x+dx,o.y+dy);
+  if(!rookeries.has(key))rookeries.set(key,[]);
+  rookeries.get(key).push(o.id)
+ }
+}
+function quietGrove(id){
+ return rookeries.get(id)?.some(n=>!s.taken[n]&&!s.spared[n])||false
+}

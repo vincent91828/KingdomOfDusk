@@ -29,8 +29,11 @@ function traitBadge(o,t,a,b){
   for(const j of [-1,1])box(a+j*10-2,b+10+Math.sin(t/300),5,1,'#a4ffea')
  }
  if(!hot&&!cued&&!s.bag.includes('watch')&&Math.hypot(o.x-s.x,o.y-s.y)>4.5)return;
- const type=cued?'順勢':o.profile[4]||(k==='4'||k==='6'?'鐵壁':'');
- if(type)inkBadge(type,a+12,b-(k==='8'?21:Math.max(12,sprites[o.profile[5]].length*2-11)));
+ const type=cued?'順勢':o.profile[4];
+ if(type){
+  const above=s.x===o.x&&s.y===o.y-1;
+  inkBadge(type,a+(s.x===o.x+1&&s.y===o.y?-13:13),above?b+9:b-(k==='8'?21:Math.min(21,Math.max(12,sprites[o.profile[5]].length*2-11))))
+ }
 }
 function valveArt(o,a,b,t){
  const opened=s.dark[o.id],col=opened?'#84f7eb':'#f5b564';

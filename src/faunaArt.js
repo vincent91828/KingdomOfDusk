@@ -29,8 +29,8 @@ const details={
  needles:[[-4,-3,'x/xPx/.xWx/.xPPx/.xQPQx',1],[0,-4,'..x/.xWx/.xPx/xPPPx/xQQQx']],
  veil:[[-6,3,'.xP/.xW/xPW/x.P/xWP/xPP/.xW/.xP/xWP/xP/xW/.x',1],[0,4,'WWP..PWW/.PPWWPP/..xPPx']],
  log:[[0,-3,'...xxxxxxx/..xWWPPPPPx/.xPQQPWWPQQx/xQPWWPQQPPQQx/xQPWPPQPWPQQx/xQQPPWWPPQQQx/xxxxxxxxxxxxx'],[-5,6,'WPx/WQx/PQx/.PQ/.xQ/..x',1]],
- lance:[[-7,-5,'..x/.xWx/.xWx/xWWPx/xPPPx/.xQx/.xAx/..Q/..Q/..Q/..Q/..Q/..Q/.xPx/.xQx/..Q/..Q/..x']],
- scimitars:[[-8,2,'x/xW/xWP/xWP/.xWP/.xWP/..xWP/..xWP/.xxPPx/..xAx/...xQ',1]],
+ lance:[[-7,-5,'..x/.xWx/.xWx/xWWPx/xPPPx/.xQx/.xAx/..Q/..Q/..Q/..Q/..Q/..Q/.xPPQ/.xQQP/..Q/..Q/..x']],
+ scimitars:[[-7,2,'x/xW/xWP/xWP/.xWP/.xWP/..xWP/..xWP/.xxPPxx/..xAAQQQ/...xQQ',1]],
  coffin:[[4,-3,'..xxxxx/.xWWPPPx/xWQQQQQQx/xPQAAQQQx/xPQQAQQQx/xPQQAQQQx/xPQQQQQQx/xPQQQQQQx/xPQQQQQQx/xPQQQQQQx/xPPPPPPPx/.xxxxxxx',0,1]],
  antlers:[[-6,-6,'.x...x/xPx.xPx/xPx.xP/.xPPP/.xQPxxP/..xQPPx/...xQQP/....xQx',1]],
  pavise:[[-5,5,'..xxxxx/xxWWPPPxx/xWPPQPPPx/xWPQAQPPx/xWQAAAQPx/xWPQAQPPx/xWPPQPPPx/.xPPQPPx/.xQQQQQx/..xPAQx/...xQx/....x']],
@@ -44,7 +44,7 @@ const details={
  hood:[[0,-3,'....xxx/...xPQPx/..xPPQPPx/.xPPQQQPPx/xPPQQQQQPPx/xPQxxxxxQPx/xQx.....xQx/Qx.......xQ'],[-5,5,'xQx/xQx/xPx/xQx/xPQ/.xP/..Q',1]],
  halo:[[0,-4,'..PPWWWWPP/.WP......PW/.PP......PP/..QQPPPPQQ'],[-5,5,'xA/AQ/..A/AQ/.A',1]],
  anchor:[[0,7,'...xPx/..xWPQx/...xPx/xx.xPx.xx/xPxxPxxPx/xWPQPQPPx/.xWPPPPx/..xxQxx/....x']],
- mane:[[-6,4,'W/PWP/PQWP/WQPPW/.WPQP/.WQWP/..WPQ/...WP',1]],
+ mane:[[-7,4,'W/PWP/PQWP/WQPPW/.WPQP/.WQWP/..WPQ/...WP',1,1]],
  chain:[[0,5,'PP.........PP/QAx.......xAQ/.xPPx...xPPx/...xPQxQPx/.....xPx/....xAAAx/....xAQAx/.....xxx']],
  wings:[[-7,-4,'W/WP/.WP/WPPQ/WPPPQ/.WPPPQ/..WPPQ/...WPPQ/....WQx',1,1]],
  rampart:[[0,-2,'xxx..xxx..xxx/xWx..xWx..xWx/xWxxxxWxxxxWx/xPPPPPPPPPPPx/xQPPQQAQQPPQx/.xxxxxxxxxxx'],[-6,5,'xxxxx/xWPQx/xWPQx/xWPQx/xWPQx/xQPQx/.xxx',1]],
@@ -85,7 +85,7 @@ function makeWildSprites(){
 makeWildSprites();
 
 // Read behaviour directly from the monster, never from a damage forecast.
-// Snails of the glass family compress, guards raise their shields, and
+// Slimes compress, guards raise their shields, and
 // opening attackers tuck in before the pounce. Nothing advances the turn.
 function alertCreature(o,a,b,t,boss){
  const [,,,,ability,skin]=o.profile;
@@ -96,9 +96,8 @@ function alertCreature(o,a,b,t,boss){
  const braced=near&&['4','5','9','rime','Y','warden'].includes(o.k);
  const breath=still?0:Math.sin(t/170),idle=still?0:Math.sin(t/470+o.id);
  const recoil=near&&slime&&!windup&&o.species!=='regent';
- const small=slime&&o.species!=='regent';
  const tall=sprites[skin].length>18;
- const size=o.species==='regent'?1.2:tall?.86:1;
+ const size=o.species==='regent'?1.1:tall?.86:1;
  const crouch=recoil?.65:windup?.8+.045*breath:braced?.92:1;
  ctx.save();
  ctx.translate(a+look*(windup?3:recoil?-3:braced?1:0),b+12);
@@ -121,5 +120,21 @@ function alertCreature(o,a,b,t,boss){
  }else if(o.species==='prism'||o.species==='quicksilver'){
   star(a-6,b-7+Math.round(idle),ice,still||idle>.5?2:1)
  }
- if(!near&&!boss&&small&&o.species==='1'&&idle>.65)box(a+6,b+2,2,2,ice)
+ if(!near&&!boss&&o.species==='1'&&idle>.65)box(a+6,b+2,2,2,ice)
+}
+
+function meadowWings(x,y,u,v,t,n){
+ if(s.room!==0&&s.room!==forest.id)return;
+ const biome=rooms[s.room].style[y*rooms[s.room].w+x];
+ if(![0,1,3,11].includes(biome))return;
+ const id=keyAt(x,y);
+ if(n%(rookeries.has(id)?5:28)||quietGrove(id))return;
+ const j=t/840+n%407,flap=still?2:Math.round(1+Math.sin(t/98+n));
+ const a=u+16+Math.sin(j)*7,b=v+11+Math.sin(2*j)*4;
+ const c=s.phase?'#ffb79e':'#aee4ce';
+ box(a,b,1,3,'#333359');
+ for(const d of [-1,1]){
+  box(a+d*(flap+1),b-1,flap?2:1,2,c);
+  box(a+d,b+1,1,1,honey)
+ }
 }

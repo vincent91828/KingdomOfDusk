@@ -79,6 +79,7 @@ const passageLines={
 };
 function logPassage(d){
  const id=entryId(d),way=hiddenWay(d.k,d.x,d.y,d.r),line=passageLines[way];
+ atlas.lastEncounter=id;
  const first=line&&!(atlas.ways||{})[way];
  if(line)(atlas.ways??={})[way]=true;
  (atlas.passages??={})[id]??={how:line?line[1]:passReason(d)};

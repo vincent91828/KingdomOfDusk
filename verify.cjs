@@ -79,6 +79,40 @@ const test=()=>{
   }
  }
  for(const p of portals)assert.ok(!things.get(idAt(...p.to))?.newWild);
+ // Compare open components on either side of every added encounter.
+ // A group of neighbouring additions is treated as a single obstacle.
+ for(const r of rooms)for(const phase of [0,1]){
+  const extra=all.filter(o=>o.newWild&&o.r===r.id);
+  if(!extra.length)continue;
+  start();Object.assign(s,{room:r.id,phase});
+  for(const o of extra){
+   s.x=o.x;s.y=o.y;assert.ok(walkable(tile(o.x,o.y)),'old save overlaps '+o.id)
+  }
+  s.x=s.y=0;
+  const pass=(x,y)=>walkable(tile(x,y))||['a','d','h','k','m','r','i','v','stag'].includes(tile(x,y));
+  const zones=new Map();
+  function flood(x,y){
+   const id=keyAt(x,y);
+   if(!zones.has(id)){
+    const q=[[x,y]];zones.set(id,id);
+    for(const [u,v] of q)for(const pt of neighbors(u,v)){
+     const next=keyAt(...pt);if(!pass(...pt)||zones.has(next))continue;
+     q.push(pt);zones.set(next,id)
+    }
+   }
+   return zones.get(id)
+  }
+  const todo=new Set(extra);
+  for(const o of todo){
+   const group=[o],exits=new Set();todo.delete(o);
+   for(const {x,y} of group)for(const pt of neighbors(x,y)){
+    const other=objectAt(...pt);
+    if(todo.delete(other))group.push(other);
+    else if(pass(...pt))exits.add(flood(...pt))
+   }
+   assert.equal(exits.size,1,'new encounter closes trail '+[s.room,o.x,o.y,phase])
+  }
+ }
  for(const r of [9,10,11,12]){
   const row=all.filter(o=>o.r===r);
   assert.ok(row.some(o=>o.profile[1]<=40)&&row.some(o=>o.profile[1]>=900));
@@ -104,6 +138,9 @@ const test=()=>{
  assert.ok(shell.beats[0].shed&&!shell.beats[0].damage&&!shell.blocked&&shell.beats[1].kind==='foe');
  assert.equal(shell.beats.filter(e=>e.shed).length,1);
  console.log('Fixed species, mixed clearings, hidden outcomes, fallback and shared drops passed',types.length,all.length);
+ start();s.x=55;s.y=50;const glade=keyAt(55,50);assert.ok(quietGrove(glade));
+ checkpoint();s.taken[keyAt(55,49)]=1;assert.ok(!quietGrove(glade));
+ undo();assert.ok(quietGrove(glade));
  // The hound must offer a real attempt without disclosing the outcome.
  start();go(70,51);assert.ok(nowVisible(75,51));
  interact(71,51);interact(72,51);

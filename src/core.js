@@ -68,6 +68,9 @@ function ground(x,y){
 function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=things.get(key);
+ // A V13 journey can resume on a clearing that now hosts a creature.
+ // Leave the player's tile free until they step away.
+ if(o?.newWild&&s.x===x&&s.y===y&&!s.spared[o.id])return null;
  if(o?.k==='silver'&&!silverOpen(o))return null;
  if(o?.k==='draft'&&!s.dark[o.source]&&!s.shaft)return null;
  if(o?.k==='boat'&&(!activeFerry()||o.port===outpost&&!s.discoveries.post))return null;
@@ -273,6 +276,7 @@ function fight(k,x,y,clicked,review=false){
  }
  opts.push(['迎戰',engage]);
  opts.push(['模擬戰鬥',()=>trialClash(d,()=>fight(k,x,y,true,true))]);
+ opts.push(['圖鑑',()=>forgeUI('book',o.species,'',null,{k,x,y})]);
  opts.push(['調整裝備',()=>forgeUI(s.crafted.length?'gear':'forge',null,'',null,{k,x,y})]);
  opts.push(['先離開',()=>{mark();closeDialog();storeGame()}]);
  openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(o.profile[4]||'近戰'),d.name,msg,opts);paintIcons($('copy'))

@@ -116,6 +116,10 @@ document.addEventListener('keydown',ev=>{
  if(playing&&!modal&&passage?.kind==='cable'){if(!ev.repeat)dismissRide();ev.preventDefault();return}
  if(film){battleKeys(ev,k);return}
  if(modal){
+  if(k==='b'&&!ev.repeat){
+   const openBook=[...$('choices').children].find(btn=>btn.textContent==='圖鑑');
+   if(openBook){ev.preventDefault();openBook.click();return}
+  }
   if(ev.target.type==='range'&&k!=='escape')return;
   if(ev.repeat&&(k==='enter'||k===' ')){ev.preventDefault();return}
   if(k==='escape'){ev.preventDefault();closeDialog();return}

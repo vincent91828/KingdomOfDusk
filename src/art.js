@@ -485,6 +485,7 @@ function paintGame(now){
   horizonSigns(x,y,t,k);
   roadHome(x,y,t);
   fieldTraces(x,y,u,v,t,o,k);
+  if(!drowned&&!o&&k==='.')meadowWings(x,y,u,v,t,n);
   changedLandscape(x,y,u,v,t);
   memoryFloor(x,y,u,v,t,o);
   if(waterArt(x,y,u,v,t,o,k))continue;
