@@ -1,6 +1,7 @@
 // Small silhouettes match the combat ledger. The surface carries the
 // clue; a bright response only appears when the condition has changed.
 const traitGlyphs={
+ '蛻殼':['#ffb971','..xxx../.xx.xx./xx.xx.x/x.xx..x/x..xx.x/.xx.xx./..xxx..'],
  '先攻':['#ffdc73','...xx../..xx.../.xx..../xxxxxx./..xxx../..xx.../.x.....'],
  '連擊':['#ff9b7b','..xx..x/..xx..x/.xx..xx/.xx..xx/xx..xx./xx..xx./x...x..'],
  '穿甲':['#e3b0ff','.....xx/...xxxx/....xxx/...x.x./.xx..../.xx..../x......'],
@@ -29,7 +30,7 @@ function traitBadge(o,t,a,b){
  }
  if(!hot&&!cued&&!s.bag.includes('watch')&&Math.hypot(o.x-s.x,o.y-s.y)>4.5)return;
  const type=cued?'順勢':o.profile[4]||(k==='4'||k==='6'?'鐵壁':'');
- if(type)inkBadge(type,a+11,k==='8'?b-21:b-12);
+ if(type)inkBadge(type,a+12,b-(k==='8'?21:Math.max(12,sprites[o.profile[5]].length*2-11)));
 }
 function valveArt(o,a,b,t){
  const opened=s.dark[o.id],col=opened?'#84f7eb':'#f5b564';

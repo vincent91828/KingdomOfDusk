@@ -26,16 +26,21 @@ function monsterRoute(k){
  return names.length?names.join('、'):'已知足跡中沒有尚可挑戰的個體。'
 }
 function forgeUI(start='forge',item=null,news='',at=null,foe=null){
- let instance=null;
+ let instance=null,estimate=null;
  let section=start,sel=item,notice=news,station=at,confirmBreak=false,wantSlot=null;
  let container=$('dialog'),panel=$('copy');
  function move(v,index=null,msg=''){
   const top=section===v?panel.querySelector('.ledgerList')?.scrollTop||0:0;
-  section=v;sel=index;notice=msg;confirmBreak=false;draw(top)
+  estimate=null;section=v;sel=index;notice=msg;confirmBreak=false;draw(top)
  }
  function draw(scroll=0){
-  const {free,total,victories}=getHaul(),plans=knownPlans();
-  const mobKeys=[...new Set([...[...Object.keys(s.seen),...Object.keys(atlas.passages||{})].map(n=>things.get(+n)?.k),...Object.keys(atlas.field||{})].filter(k=>enemies[k]))];
+  const {free,total}=getHaul(),plans=knownPlans();
+  const mobKeys=Object.keys(bestiary).filter(id=>fieldGuide(id).length);
+  const sourcesFor=k=>mobKeys.filter(id=>bestiary[id].family===k&&fieldGuide(id).some(o=>s.taken[o.id]));
+  function sources(k){
+   return sourcesFor(k).map(id=>'<button class="textLink" data-mob="'+id+'">'+bestiary[id].row[0]+'</button>').join('、')
+  }
+  const sourceNames=k=>sourcesFor(k).map(id=>bestiary[id].row[0]).join('、');
   let keys=section==='forge'?plans:section==='gear'?s.crafted:section==='book'?mobKeys:section==='parts'?Object.keys(total):s.bag;
   if(!keys.includes(sel))sel=section==='forge'?keys.find(recipeReady)||keys[0]:keys[0];
   const stationName=station!=null?smiths[station][0]+'　·　'+smiths[station][1]:'暮溪村　·　伊芙的爐印';
@@ -47,14 +52,19 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   let info=notice?'<div class="smithMsg" role="status">'+notice+'</div>':intro?'<div class="smithQuote">'+intro+'</div>':'';
   if(section==='gear')info+='<div class="fullKit">'+slotRow(true)+'</div>';
   if(foe){
-   const d=duel(foe.k,foe.x,foe.y);
-   info+='<div class="foeBar">'+pix('enemy:'+foe.k)+'<b>'+d.name+'</b>　<span class="'+(d.lethal?'loss':'safe')+'">'+forecast(d)+'</span></div>'
+   const o=things.get(keyAt(foe.x,foe.y));
+   info+='<div class="foeBar">'+pix('enemy:'+o.species)+'<b>'+o.profile[0]+'</b></div>'
   }
   let list='',detail='';
   for(const key of keys){
    let graphic,name,sub,badge='',good='';
-   if(section==='book'){graphic='enemy:'+key;name=enemies[key][0];sub=total[key]?drops[key]:'尚未取得素材';badge=victories[key]?'已清除 '+victories[key]:total[key]?'已交換':'目擊'}
-   else if(section==='parts'){graphic='part:'+key;name=drops[key];sub=enemies[key][0];badge='× '+(free[key]||0)}
+   if(section==='book'){
+    const {row,family}=bestiary[key],all=fieldGuide(key),slain=all.filter(o=>s.taken[o.id]&&!s.trades[o.id]).length;
+    graphic='enemy:'+key;name=row[0];
+    sub=slain?drops[family]:row[4]||'近戰';
+    badge=slain?'已清除 '+slain:all.some(o=>s.trades[o.id])?'已交換':all.some(o=>insight(o))?'辨識':'目擊'
+   }
+   else if(section==='parts'){graphic='part:'+key;name=drops[key];sub=sourceNames(key);badge='× '+(free[key]||0)}
    else if(section==='relics'){graphic='pixel:gem';name=relics[key][0];sub='永久生效'}
    else{
     let p=patterns[key],worn=s.gear.includes(key);
@@ -75,8 +85,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    if(curr.pierce!==after.pierce||curr.ratio!==after.ratio)diff+='<span>試裝穿透 '+after.pierce+' 點 + '+after.ratio+'%</span>';
    let html='<div class="preview">'+diff+'</div>';
    if(foe){
-    const base=duel(foe.k,foe.x,foe.y),test=duel(foe.k,foe.x,foe.y,kit);
-    html+=(insight(base)===2?matchTable(base,test):'')+'<div class="smithCommands">'+uiButton('test'+pos,'試裝模擬','primary')+'</div>'
+    html+='<div class="smithCommands">'+uiButton('test'+pos,'試裝模擬','primary')+'</div>'
    }
    return html
   }
@@ -91,7 +100,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
     detail+='<div class="ledgerRule">'+(own?'拆解可取回':'所需素材　·　持有 / 需求')+'</div>';
     for(let [k,n] of Object.entries(p.cost)){
      let count=free[k]||0;
-     detail+='<div class="costLine">'+pix('part:'+k)+'<span>'+drops[k]+(total[k]?' <button data-mob="'+k+'">'+enemies[k][0]+'</button>':'')+'</span><b class="'+(own||count>=n?'safe':'loss')+'">'+(own?'+'+n:count+' / '+n)+'</b></div>'
+     detail+='<div class="costLine">'+pix('part:'+k)+'<span>'+drops[k]+(total[k]?' '+sources(k):'')+'</span><b class="'+(own||count>=n?'safe':'loss')+'">'+(own?'+'+n:count+' / '+n)+'</b></div>'
     }
    }
    let actions='';
@@ -108,20 +117,32 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   }else if(sel&&section==='book'){
    const roster=fieldGuide(sel).sort((a,b)=>Number(!!s.taken[a.id])-Number(!!s.taken[b.id])||a.radius-b.radius);
    const selected=roster.find(o=>o.id===instance)||roster[0];instance=selected.id;
-   const plan=atFoe(selected),rank=insight(plan),{name,hp,atk,def,ability}=plan,study=studies[sel],note=study&&s.read[idAt(...study.slice(0,3))],rest=fieldGuide(sel).filter(o=>!s.taken[o.id]);
+   const {row,family,note:observation}=bestiary[sel];
+   const rank=insight(selected),[name,hp,atk,def,ability]=row,study=studies[family];
+   const note=study&&s.read[idAt(...study.slice(0,3))],rest=roster.filter(o=>!s.taken[o.id]);
+   const tracked=trackedSpecies()===sel;
    detail=hero('enemy:'+sel,name,(ability||'近戰')+'　·　'+['目擊','辨識','洞察'][rank]);
+   if(observation)detail+='<p class="wildNote">'+observation+'</p>';
    if(rank&&ability&&traitText[ability])detail+='<div class="traitRule">'+traitText[ability]+'</div>';
    if(rank)detail+='<div class="preview"><span>生命 '+hp+'</span><span>攻擊 '+atk+'</span><span>防禦 '+def+'</span></div>';
-   detail+=pastResult(plan,true)+wayBook(sel);
-   if(plan.boss&&rank===2)detail+=bossNote(plan);
-   if(!wayBook(sel)&&(atlas.passages?.[instance]||s.spared[instance]))detail+='<div class="tactic">曾讓路　'+(atlas.passages?.[instance]?.how||'')+'</div>';
-   detail+='<div class="ledgerRule">'+(s.taken[selected.id]?'殘影':hereFoe(plan)?'當前':'正面推演')+'　·　'+forecast(plan)+'</div><div class="specimens">'+roster.map(o=>'<button data-instance="'+o.id+'" aria-pressed="'+(o===selected)+'">'+bearingLabel(o)+' '+o.x+' · '+o.y+(s.taken[o.id]?'　已清除':s.spared[o.id]?'　已借道':'')+'</button>').join('')+'</div>';
-   detail+='<p><b>素材</b>　'+(total[sel]?drops[sel]+'　持有 '+free[sel]:'尚未取得')+'</p>';
-   detail+=note?'<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+seenAdvice(sel,study)+'</p>':'<p class="hint">相關的文獻還沒收錄到手札。</p>';
-   detail+='<div class="smithCommands">'+(rest.length||s.track===sel?uiButton('track',s.track===sel?'取消追蹤':'追蹤已見個體','primary'):'')+((rank===2||hereFoe(plan))?uiButton('simulate','模擬戰鬥'):'')+(total[sel]?uiButton('part','素材用途'):'')+'</div>'
+   detail+=pastResult(selected)+wayBook(family);
+   if(bosses[family]&&rank===2)detail+=bossNote(atFoe(selected));
+   if(!wayBook(family)&&(atlas.passages?.[instance]||s.spared[instance]))detail+='<div class="tactic">曾讓路　'+(atlas.passages?.[instance]?.how||'')+'</div>';
+   detail+='<div class="ledgerRule">已知足跡　'+roster.length+'</div><div class="specimens">'+roster.map(o=>'<button data-instance="'+o.id+'" aria-pressed="'+(o===selected)+'">'+bearingLabel(o)+' '+o.x+' · '+o.y+(s.taken[o.id]?'　已清除':s.spared[o.id]?'　已借道':'')+'</button>').join('')+'</div>';
+   const dropKnown=roster.some(o=>s.taken[o.id]);
+   detail+='<p><b>素材</b>　'+(dropKnown?drops[family]+'　持有 '+(free[family]||0):'尚未取得')+'</p>';
+   if(note)detail+='<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+seenAdvice(family,study)+'</p>';
+   if(estimate===instance&&rank){
+    const plan=atFoe(selected);
+    detail+='<div class="ledgerRule">'+(s.taken[instance]?'殘影':hereFoe(selected)?'目前站位':'正面交戰')+' · '+(s.phase?'昨日':'黃昏')+'</div>'+matchTable(plan)+'<div class="trialDiff">'+showLoss(plan,true)+'</div>'
+   }
+   detail+='<div class="smithCommands">'+(rank?uiButton('estimate',estimate===instance?'收起推演':'推演損血'):'')+
+    (rest.length||tracked?uiButton('track',tracked?'取消追蹤':'追蹤已見個體','primary'):'')+
+    (rank===2||hereFoe(selected)?uiButton('simulate','模擬戰鬥'):'')+
+    (dropKnown?uiButton('part','素材用途'):'')+'</div>'
   }else if(sel&&section==='parts'){
    detail=hero('part:'+sel,drops[sel],'可用 '+free[sel]+'　·　累計取得 '+total[sel]);
-   detail+='<p>來源　<button class="textLink" data-mob="'+sel+'">'+enemies[sel][0]+'</button></p><div class="ledgerRule">學會的配方</div>';
+   detail+='<p>來源　'+sources(sel)+'</p><div class="ledgerRule">學會的配方</div>';
    let matches=plans.filter(k=>patterns[k].cost[sel]);
    detail+=matches.length?matches.map(k=>'<button class="matchLine" data-plan="'+k+'">'+pix('gear:'+k)+patterns[k].name+'<small>需要 '+patterns[k].cost[sel]+' 份</small></button>').join(''):'<p class="hint">還沒找到相關圖紙。拜訪其他鐵匠，或留意散落的文獻。</p>'
   }else if(sel&&section==='relics'){
@@ -152,6 +173,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    }
    if(!cmd)return;
    let name=patterns[sel]?.name;
+   if(cmd==='estimate'){estimate=estimate===instance?null:instance;return draw(oldList.scrollTop)}
    if(cmd==='simulate'){
     const study=atFoe(things.get(instance));
     if(insight(study)===2||hereFoe(study))trialClash(study,()=>draw(oldList.scrollTop));
@@ -162,9 +184,9 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
     return trialClash(duel(foe.k,foe.x,foe.y,test),()=>draw(oldList.scrollTop),duel(foe.k,foe.x,foe.y),patterns[sel].name)
    }
    if(cmd==='toforge')return move('forge');
-   if(cmd==='part')return move('parts',sel);
+   if(cmd==='part')return move('parts',bestiary[sel].family);
    if(cmd==='plan')return move('forge',sel);
-   if(cmd==='track'){s.track=s.track===sel?null:sel;storeGame();update();return move(section,sel,s.track?'已標記足跡。按 M 查看當前地區的已知位置。':'已取消追蹤。')}
+   if(cmd==='track'){s.track=trackedSpecies()===sel?null:sel;storeGame();update();return move(section,sel,s.track?'已標記足跡。按 M 查看當前地區的已知位置。':'已取消追蹤。')}
    if(cmd.startsWith('slot')){wantSlot=Number(cmd.at(-1));return move(section,sel)}
    if(cmd==='scrap'){confirmBreak=true;notice='';draw(oldList.scrollTop);return}
    if(cmd==='cancel')return move(section,sel);

@@ -159,15 +159,17 @@ function buckler(x,y,c,factor){
 }
 function monster(b,x,y,t,pose){
  const {stride,swing,hurt,blink,defend,fade}=pose;
- const d=b.d,k=d.k,id=enemies[k][5],pic=sprites[id];
+ const d=b.d,k=d.k,id=d.ability==='蛻殼'&&b.hit>=0?enemies[k][5]:d.skin,pic=sprites[id];
  const light=b.accent,pal=tintPalette({...colors,...swatches[id]},blink);
  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.globalAlpha*=fade;
  let idle=still?0:Math.sin(t/145),phase=b.current?.phase||0;
  let scale=d.boss||k==='beast'?5:['wyrm','6','8','9'].includes(k)?5:4;
  if(k==='1'||k==='gild'){
   let squash=1-.24*stride+.17*swing-.21*hurt+idle*.032;
-  const jelly=stamp('jelly'+k+Number(!!blink),24,18,()=>paint(battleSlime,12,18,pal,1));
-  const width=Math.round(26/squash),height=Math.round(40*squash);
+  const body=id.startsWith('wild_')?pic:battleSlime;
+  const w=Math.max(...body.map(r=>r.length)),h=body.length;
+  const jelly=stamp('jelly'+id+Number(!!blink),w,h,()=>paint(body,w/2,h,pal,1));
+  const width=Math.round((body===battleSlime?26:w*2.1)/squash),height=Math.round((body===battleSlime?40:h*4.2)*squash);
   ctx.drawImage(jelly,-width,-height,width*2,height);
   if(k==='gild')star(4,-height*.74,honey,4);
   ctx.restore();return
@@ -204,7 +206,7 @@ function monster(b,x,y,t,pose){
   paint(pic.slice(7),0,0,pal,5,true);
   for(let h=0;h<2;h++){
    let bite=Number(!!b.active?.second)===h?stride:0;
-   paint(pic.slice(0,7).map(a=>a.slice(h?8:0,h?17:9)),-20+h*39-bite*20,-24-bite*6,pal,5,true)
+   paint(pic.slice(0,7).map(a=>{const m=Math.floor(a.length/2);return h?a.slice(m):a.slice(0,m+1)}),-20+h*39-bite*20,-24-bite*6,pal,5,true)
   }
  }else{
   const knight=['4','5','9','Y','warden','rime','winter'].includes(k);
@@ -257,7 +259,7 @@ function wardGlow(x,y,v,c){
  glow(0,0,38,c,.44*(1-v));ctx.restore()
 }
 function dissolve(b,v,X,Y){
- let id=enemies[b.d.k][5],pic=sprites[id],p={...colors,...swatches[id]};
+ let id=b.d.skin,pic=sprites[id],p={...colors,...swatches[id]};
  ctx.save();ctx.globalAlpha=within01((1-v)*1.6);
  for(let i=0;i<pic.length;i++)for(let j=0;j<pic[i].length;j++){
   const col=p[pic[i][j]];if(!col)continue;

@@ -1,10 +1,10 @@
 // Battle playback. A rehearsal never receives the encounter's settle closure.
 let film=null,mapCut=null;
 function playClash(d,done){
- if(film||d.lethal)return;
+ if(film)return;
  if(playback===2){done();return}
  // Slay trivial foes on the field, without interrupting travel.
- if(!d.boss&&d.hits===1&&d.beats[0].kind==='hero'&&!['beast','wyrm'].includes(d.k)){
+ if(!d.lethal&&!d.boss&&d.hits===1&&d.beats[0].kind==='hero'&&!['beast','wyrm'].includes(d.k)){
   const [dx,dy]=dirs[s.face];
   done();
   acoustic.strike(d,d.beats[0],dx*.38);
@@ -19,7 +19,7 @@ function fieldStrike(now){
  const {t,x,y,dx,dy,d}=mapCut,u=within01((now-t)/538);
  if(u===1||mapCut.room!==s.room||Math.hypot(s.x-x,s.y-y)>5){mapCut=null;return}
  const X=x*32+16,Y=y*32+14,heavy=d.beats[0].overkill;
- const id=enemies[d.k][5],pic=sprites[id],edge=itemLooks[d.kit[0]]?.[1]||skyBlue;
+ const id=d.skin,pic=sprites[id],edge=itemLooks[d.kit[0]]?.[1]||skyBlue;
  const q=within01((u-.17)/.75);
  if(u<.35){
   ctx.save();ctx.globalAlpha=(1-u/.35)*.88;
@@ -132,6 +132,7 @@ function impactLabel(b,e){
  if(e.kind==='heal')return [e.title,'擊殺回復 '+e.damage+' HP'];
  if(e.kind==='hero'){
   const tags=[];
+  if(e.shed)return ['蛻殼','外殼碎了'];
   if(!e.damage)return ['無法破防','攻擊需達 '+d.threshold];
   if(e.extra)tags.push((patterns[d.kit[0]]?.name||'雙牙')+'追加');
   if(e.twice)tags.push('靜默反制 ×2');
@@ -165,7 +166,7 @@ function impact(b,e,quiet){
  }
  if(e.kind==='hero'&&e.finish)b.lastHit=e;
  const player=e.kind!=='hero',el=$(player?'pHit':'mHit');
- const msg=e.kind==='heal'?'+'+e.damage:e.dodge?'閃避':!e.damage?player?'格擋':'彈開':(player?'−':'')+e.damage;
+ const msg=e.shed?'碎殼':e.kind==='heal'?'+'+e.damage:e.dodge?'閃避':!e.damage?player?'格擋':'彈開':(player?'−':'')+e.damage;
  const kind=e.kind==='heal'?'restore':e.dodge||!e.damage?'block':player?'loss':e.pierce||e.overkill?'crit':'';
  el.textContent=msg;el.className='hitText '+kind+(e.venom&&!e.dodge&&e.damage?' toxic':'');el.hidden=false;
  const tag=e.kind==='heal'?'回復':e.dodge||!e.damage?'':e.broken?'破防':e.extra?'追擊':e.twice?'反制':e.overkill?'碾壓':e.venom?'毒 +'+e.venom:e.piercing?'穿甲':e.second?'連擊':e.pierce?'穿透':'';
@@ -416,7 +417,7 @@ function toggleTrace(){
    const defense=e.f-e.pierce;
    detail='攻 '+e.attack+' − 防 '+defense;
    if(e.twice)detail='('+detail+') × 2';
-   detail=e.damage?detail+' = '+e.damage:'攻 '+e.attack+' 未超過防 '+defense;
+   detail=e.shed?'外殼擋住第一擊':e.damage?detail+' = '+e.damage:'攻 '+e.attack+' 未超過防 '+defense;
   }
   if(e.kind==='foe'&&!e.dodge){
    detail=e.piercing?'穿甲 '+e.a+(e.veil?' 減半':''):'攻 '+e.a+' − 防 '+e.beforeDef;

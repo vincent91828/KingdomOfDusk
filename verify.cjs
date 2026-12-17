@@ -13,7 +13,7 @@ const test=()=>{
  function drawAtlas(){return {left:0,top:0,scale:1}}
  function openDialog(tag,title,body,options){d={tag,title,body,options};modal=true;stopWalk()}
  function closeDialog(){modal=false;d=null}
- function playClash(plan,done){assert.ok(!plan.lethal);done()}
+ function playClash(plan,done){assert.ok(plan.beats.length);done()}
  function fx(){}
  function rewardEffects(){}
  function sceneryEvent(){}
@@ -60,11 +60,54 @@ const test=()=>{
  function trip(...route){for(let i=0;i<route.length;i+=2)go(route[i],route[i+1])}
  function status(n){console.log(n,JSON.stringify({room:s.room,phase:s.phase,hp:s.hp,max:s.max,atk:s.atk,def:s.def,relics:s.bag.length,marks:s.marks.length,kills:s.kills,steps:s.steps}))}
  function start(){s=newState();modal=false;d=null;playing=true;loaded=true;undoStack=[];atlas={};pins={};reveal()}
- // V13. No free hints on mouseover or trial. The dog still guards either
- // side on a new run, even when its diary entry survived a rewind.
+ // V14. Every individual must share its species row with its neighbours,
+ // even on a return trip at the other end of the world.
+ start();
+ const types=Object.keys(bestiary),all=Object.values(habitats).flat();
+ assert.ok(types.length>=60&&all.length>=180);
+ assert.equal(new Set(types.map(id=>bestiary[id].row[0])).size,types.length);
+ assert.deepEqual(new Set(types),new Set(Object.keys(habitats)));
+ const concealed=/致命|無傷|重創|吃力|輕傷|擊敗|戰後|損失|無法承受|破防| HP|class="(loss|costly|safe)"/;
+ for(const o of all){
+  assert.equal(o.k,bestiary[o.species].family);assert.equal(o.profile,bestiary[o.species].row);assert.ok(Object.isFrozen(o.profile));
+  assert.ok(drops[o.k]);assert.ok(!o.fixed);
+  for(const phase of [0,1]){
+   s.room=o.r;s.phase=phase;
+   const a=atFoe(o);assert.equal(a.hp,o.profile[1]);assert.ok(!concealed.test(fieldCard(a)));
+   assert.equal(insight(a),0);assert.equal(observation(o)[1],'');
+   if(o.newWild)assert.ok(neighbors(o.x,o.y).some(p=>walkable(tile(...p))));
+  }
+ }
+ for(const p of portals)assert.ok(!things.get(idAt(...p.to))?.newWild);
+ for(const r of [9,10,11,12]){
+  const row=all.filter(o=>o.r===r);
+  assert.ok(row.some(o=>o.profile[1]<=40)&&row.some(o=>o.profile[1]>=900));
+ }
+ // Moving a character from helpless to overwhelming must not alter the
+ // first encounter menu. Losing is safe and does not yield materials.
+ start();s.x=55;s.y=60;s.hp=1;reveal();
+ const encounter=()=>{interact(55,61,true);return [d.tag,d.title,d.body,d.options.map(a=>a[0])]};
+ const frail=encounter();assert.ok(!s.challenges);closeDialog();
+ s.hp=s.max;s.atk=90;assert.deepEqual(encounter(),frail);closeDialog();
+ s.atk=10;s.hp=1;encounter();choose('迎戰');
+ assert.ok(!modal&&s.challenges[keyAt(55,61)]);assert.deepEqual([s.x,s.y,s.hp,s.kills,undoStack.length],[55,60,1,0,0]);
+ assert.ok(!getHaul().total[1]);assert.ok(pastResult(duel('1',55,61)).includes('敗退'));
+ for(const o of habitats['1'])assert.ok(insight(o)>0&&observation(o)[1].includes('血 23'));
+ assert.equal(insight(duel('1',45,61)),0);assert.ok(!concealed.test(fieldCard(duel('1',55,61))));
+ assert.equal(duel('1',55,61).hp,duel('1',16,18,s.gear,9).hp);
+ s.atk=100;s.hp=s.max;interact(55,61);assert.equal(s.kills,1);assert.equal(s.hp,s.max);
+ s.x=45;s.y=60;reveal();go(45,61);assert.equal(getHaul().total[1],2);
+ assert.ok(fieldGuide('moss').some(o=>o.x===45));
+ undo();assert.equal(getHaul().total[1],1);assert.ok(insight(duel('1',45,61)));
+ start();s.atk=180;s.def=0;s.max=s.hp=1000;
+ const shell=atFoe(habitats.logcap[0]);
+ assert.ok(shell.beats[0].shed&&!shell.beats[0].damage&&!shell.blocked&&shell.beats[1].kind==='foe');
+ assert.equal(shell.beats.filter(e=>e.shed).length,1);
+ console.log('Fixed species, mixed clearings, hidden outcomes, fallback and shared drops passed',types.length,all.length);
+ // The hound must offer a real attempt without disclosing the outcome.
  start();go(70,51);assert.ok(nowVisible(75,51));
  interact(71,51);interact(72,51);
- assert.ok(d&&!d.body.includes('盲側')&&!d.options.some(a=>a[0]==='迎戰'));
+ assert.ok(d&&!d.body.includes('盲側')&&d.options.some(a=>a[0]==='迎戰'));
  closeDialog();assert.equal(s.hp,160);assert.equal(s.x,71);
  trip(70,53,72,53,72,52);
  const hound=()=>atFoe(keeperDog);
@@ -208,8 +251,9 @@ const test=()=>{
  assert.equal(checkKing().cost,414);
  start();s.x=55;s.y=60;reveal();const locked=slime();
  assert.ok(!fieldCard(locked).includes('23'));recordStudy(locked,true);
- assert.equal((fieldCard(locked).match(/12 HP/g)||[]).length,1);
- s.atk+=2;assert.ok(fieldCard(slime()).includes('上次試打'));
+ assert.ok(fieldCard(locked).includes('血 23')&&!fieldCard(locked).includes('12 HP'));
+ assert.ok(showLoss(locked,true).includes('12 HP'));
+ s.atk+=2;assert.ok(!fieldCard(slime()).includes('上次試打'));assert.ok(pastResult(slime()).includes('上次試打'));
  console.log('Three lethal routes overturned and cost display verified');
  // A gate is an object on ordinary ground. Every open gate costs exactly
  // one key, survives a reload and disappears in both time layers.
@@ -237,10 +281,12 @@ const test=()=>{
  start();mapDialog();assert.ok(d.body.includes('chartMap')&&!d.body.includes('retryOpen'));closeDialog();
  const first=keyAt(55,61);
  s.challenges={[first]:1};s.hp=1;
- mapDialog();assert.ok(d.body.includes('0 / 1 可擊敗'));closeDialog();
- s.hp=s.max;mapDialog();assert.ok(d.body.includes('1 / 1 可擊敗'));closeDialog();
+ mapDialog();const lowMap=d.body;assert.ok(lowMap.includes('再挑戰　1 處')&&!lowMap.includes('可擊敗'));closeDialog();
+ s.hp=s.max;mapDialog();assert.equal(d.body,lowMap);closeDialog();
  retryDialog();assert.ok(!d.body.includes('data-sim='));closeDialog();
  s.read[folio.id]=['','冊',''];s.read[idAt(0,54,58)]=['','頁',''];
+ retryDialog();assert.ok(!d.body.includes('data-sim='));closeDialog();
+ s.x=55;s.y=60;reveal();recordStudy(slime(),true);
  retryDialog();assert.ok(d.body.includes('data-sim="'+first+'"')&&d.body.includes('data-go='));closeDialog();
  s.taken[first]=1;mapDialog();assert.ok(!d.body.includes('retryOpen'));closeDialog();
  console.log('Map, retry state and camp shortcuts passed.');
@@ -410,10 +456,10 @@ const test=()=>{
   assert.ok(calm.ward&&calm.cost<normal.cost,k+' ward should help');
  }
  let checked=0;
- for(const k in enemies)for(const p in patterns)for(const [atk,def,hp] of [[10,5,160],[16,18,8],[38,32,505],[55,47,534],[75,51,420]]){
+ for(const [species,roster] of Object.entries(habitats))for(const p in patterns)for(const [atk,def,hp] of [[10,5,160],[16,18,8],[38,32,505],[55,47,534],[75,51,420]]){
   s.atk=atk;s.def=def;s.hp=hp;s.max=hp+20;s.bag=hp>500?['thread','feather','fang']:[];
   const gear=wornWith(p,patterns[p].slot,gearSlots);
-  const stateBefore=JSON.stringify(s),d=predict(k,gear);
+  const stateBefore=JSON.stringify(s),d=atFoe(roster[0],gear);assert.equal(d.species,species);
   let me=s.hp,enemy=d.hp,round=0;
   for(const hit of d.beats){
    if(hit.kind==='hero')enemy=Math.max(0,enemy-hit.damage);

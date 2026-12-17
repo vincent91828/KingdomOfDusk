@@ -1,14 +1,14 @@
 // The smiths share a ledger. Materials come from unique, cleared encounters,
 // including clears recorded by the old save format.
 Object.assign(enemies,{
- gild:['琥珀露珠',47,15,6,'先攻','amber'],
- frost:['霜燈蝠',82,23,12,'先攻','frost'],
- mimic:['貪食木箱',91,23,10,'連擊','maw'],
- keeper:['巡爐狸',110,26,13,'','tanuki'],
- beast:['銜月巨獸',318,53,32,'先攻','beast'],
- wyrm:['熔爐巨蜥',219,43,25,'連擊','wyrm'],
+ gild:['琥珀露珠',66,19,10,'先攻','amber'],
+ frost:['霜燈蝠',248,51,26,'先攻','frost'],
+ mimic:['貪食木箱',183,39,20,'連擊','maw'],
+ keeper:['巡爐狸',140,32,18,'','tanuki'],
+ beast:['銜月巨獸',427,71,37,'先攻','beast'],
+ wyrm:['熔爐巨蜥',492,66,34,'連擊','wyrm'],
  moth:['夜渡蛾',105,18,17,'穿甲','moth'],
- warden:['忘名的執旗者',425,62,38,'連擊','warden']
+ warden:['忘名的執旗者',905,94,59,'連擊','warden']
 });
 const drops={
  '1':'凝膠核心','2':'夜翼膜','3':'幻毒孢子','4':'蒼白骨片','5':'赤鐵碎片','6':'古代岩心','7':'殘響結晶','8':'雙生獠牙','9':'黑曜鋼',
@@ -199,8 +199,13 @@ function markEncounter(o){
  if(!o||!enemies[o.k]||o.k==='mimic'&&!s.seen[o.id])return;
  if(!s.seen[o.id]){s.seen[o.id]=1;dirty=true}
 }
-function fieldGuide(k){
- return [...new Set([...Object.keys(s.seen),...Object.keys(atlas.passages||{}),...Object.keys(atlas.field?.[k]||{})])].map(id=>things.get(+id)).filter(o=>o?.k===k)
+function fieldGuide(species){
+ return (habitats[species]||[]).filter(o=>s.seen[o.id]||s.taken[o.id]||atlas.passages?.[o.id]||atlas.field?.[o.k]?.[o.id])
+}
+function trackedSpecies(){
+ if(!s.track||fieldGuide(s.track).length)return s.track;
+ // Legacy tracking used the family; prefer a sighting the player has made.
+ return Object.keys(bestiary).find(id=>bestiary[id].family===s.track&&fieldGuide(id).length)||null
 }
 function smithWelcome(o){
  let plans=knownPlans();if(!s.smiths[o.station]){

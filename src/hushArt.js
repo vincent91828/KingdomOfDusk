@@ -8,6 +8,7 @@ const snout=[
  'xnoooojorx.','xxcccxjorx.','..xttxjorx.','...xxxjjx..','....xgggx..','....xoygx..'
 ];
 function houndArt(o,a,b,t){
+ const frost=o.species==='howler',chained=o.species==='chain';
  const e=listening(o.r,o.x,o.y),calm=s.spared[o.id];
  const dx=s.x-o.x,dy=s.y-o.y,front=!dy&&Math.abs(dx)<=3&&!e&&!calm;
  const breath=Math.round(Math.sin(t/320)),ears=calm?3:front?-2:0;
@@ -20,7 +21,9 @@ function houndArt(o,a,b,t){
   const vertical=e&&e.x===o.x,turn=e?Math.sign(e.x-o.x):side;
   const ex=a+side*8+(e?turn*2:watching?side*2:0),ey=b+5+ears+breath+(side===1?2:0)+(watching?-1:0);
   box(a+side*7-3,b+5,6,7,ink);box(a+side*7-2,b+7,4,4,'#bd7354');
-  paint(vertical?dogEars:snout,ex,ey,{x:ink,r:'#843940',o:'#ce7855',j:'#fed29d',e:watching?'#fff7ca':e?'#88faff':gold,c:'#4b222e',t:ice,n:'#36233c',g:'#d88644',y:honey},2,turn>0);
+  if(frost)for(let j=0;j<3;j++)beam(ex-2*side,b-4+j*3,ex-side*7,b-7+j*4,'#9be3fc',3);
+  if(chained)for(let j=0;j<4;j++)box(a+side*(j*3)-1,b+8-j*2,3,2,j%2?gold:'#e96642');
+  paint(vertical?dogEars:snout,ex,ey,{x:ink,r:frost?'#3c6095':chained?'#622139':'#843940',o:frost?'#659cc9':chained?'#df4036':'#ce7855',j:frost?'#deffff':'#fed29d',e:watching?'#fff7ca':e?'#88faff':gold,c:'#4b222e',t:ice,n:'#36233c',g:'#d88644',y:honey},2,turn>0);
   const eye=ex+turn*5;
   if(watching||e)glow(eye,ey-15,13,e?'#77e3ff':'#ff4426',.65);
   if(watching){

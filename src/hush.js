@@ -12,8 +12,7 @@ rect(ridge,7,26,1,1,'-',9);
 rect(L,72,52,1,1,'i',2);
 rect(L,71,49,2,1,'.',2);
 const keeperDog=guard(L,72,51,'8');
-keeperDog.radius=radiusOf(keeperDog);
-keeperDog.profile=[...enemies[8]];
+
 const cableEnds=[
  put(L,75,51,'car',{name:'懸在霧裡的車廂',land:[74,51]}),
  put(ridge,7,16,'car',{name:'結霜的車廂',land:[7,17]})

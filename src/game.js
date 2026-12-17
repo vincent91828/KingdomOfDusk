@@ -1,5 +1,5 @@
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 水底的鐘</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 荒野圖鑑</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -7,13 +7,12 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V13'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V14'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
  const hover=target&&nowVisible(...target)?target:null;
- const near=neighbors(s.x,s.y).find(pt=>enemies[tile(...pt)]);
- const pt=hover&&focusInfo(...hover)?hover:near;
+ const pt=hover;
  if(!pt)return quietView();
  const k=tile(...pt),data=focusInfo(...pt);
  if(!data)return quietView();
@@ -25,12 +24,12 @@ function update(){
  let name=here();
  $('location').textContent=name;$('notice').textContent=s.phase?'昨日':'';
  if(lastArea!==name){lastArea=name;$('location').animate?.([{opacity:.25},{opacity:1}],{duration:still?0:670})}
- if(s.track)$('notice').textContent=enemies[s.track][0];
+ const tracking=trackedSpecies();if(tracking)$('notice').textContent=bestiary[tracking].row[0];
  drawAtlas($('mini'),true);
  updateGearBar();
  const retry=challenges(),mapBtn=$('retryCount');
- mapBtn.textContent=retry.filter(a=>!a.d.lethal).length||'';mapBtn.hidden=!mapBtn.textContent;
- mapBtn.parentElement.title=retry.length?'再挑戰 · '+(mapBtn.textContent||0)+' 隻可擊敗':'足跡地圖';
+ mapBtn.textContent=retry.length||'';mapBtn.hidden=!mapBtn.textContent;
+ mapBtn.parentElement.title=retry.length?'再挑戰 · '+(mapBtn.textContent||0)+' 處足跡':'足跡地圖';
 
  let values=stats();
  for(let k of ['hp','atk','def','keys']){

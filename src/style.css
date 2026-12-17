@@ -234,6 +234,7 @@ aside{padding:1.05em 1em;gap:.55em}
 .ledgerDetail .hint{color:var(--soft);font-size:.9em}
 .preview{border-block:1px solid #7a8b9c36;justify-content:space-evenly;flex-wrap:wrap;padding:.5em .1em;background:#172c40a3;font-size:.94em}
 .preview em{margin-left:.25em;font-size:.9em}
+.wildNote{color:#c0d7db;font-size:.95em}
 .ledgerRule{font-size:.88em;color:#dab778;margin:.9em 0 .24em}
 .costLine{display:flex;align-items:center;gap:.52em;font-size:.9em}
 .costLine b,.matchLine small{margin-left:auto}

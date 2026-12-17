@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>暮鐘之國 · 水底的鐘</title>
+<title>暮鐘之國 · 荒野圖鑑</title>
 <style id="visuals">
 :root{color-scheme:dark;--gold:#f1d39a;--soft:#b8c9df;--ink:#091323;--hair:#b69b64a6;--serif:'Noto Serif TC','Songti TC','Source Han Serif TC','Noto Serif CJK TC',PMingLiU,serif;--s:min(1vw,1.6vh)}
 *{box-sizing:border-box}
@@ -241,6 +241,7 @@ aside{padding:1.05em 1em;gap:.55em}
 .ledgerDetail .hint{color:var(--soft);font-size:.9em}
 .preview{border-block:1px solid #7a8b9c36;justify-content:space-evenly;flex-wrap:wrap;padding:.5em .1em;background:#172c40a3;font-size:.94em}
 .preview em{margin-left:.25em;font-size:.9em}
+.wildNote{color:#c0d7db;font-size:.95em}
 .ledgerRule{font-size:.88em;color:#dab778;margin:.9em 0 .24em}
 .costLine{display:flex;align-items:center;gap:.52em;font-size:.9em}
 .costLine b,.matchLine small{margin-left:auto}
@@ -515,7 +516,7 @@ aside{padding:1.05em 1em;gap:.55em}
 </svg>
 <h1>暮鐘之國</h1>
 <div class="subtitle">Kingdom of Dusk</div>
-<div class="chapter">水底的鐘</div>
+<div class="chapter">荒野圖鑑</div>
 <nav id="mainNav">
 <button id="play" class="ornate"><span id="playtext">開始旅程</span></button>
 <button id="newTitle" hidden>新的旅程</button>
@@ -620,16 +621,16 @@ const enemies={
 '1':['露珠史萊姆',23,9,3,'','slime'],
 '2':['夜翼蝠',29,12,4,'先攻','bat'],
 '3':['毒傘精',52,16,6,'','shroom'],
-'4':['白骨斥候',68,20,9,'','skull'],
+'4':['白骨斥候',78,21,13,'','skull'],
 '5':['赤盔衛兵',110,30,15,'','knight'],
-'6':['岩心魔像',140,36,19,'','golem'],
+'6':['岩心魔像',153,28,19,'','golem'],
 '7':['幽魂',76,17,11,'穿甲','ghost'],
 '8':['雙首獵犬',145,34,19,'連擊','dog'],
-'9':['黑騎士',180,44,22,'先攻','black'],
-b:['白鹿之靈',168,38,18,'先攻','deer','白鹿印'],
-c:['沉湖的歌者',248,49,24,'','siren','潮汐印'],
-y:['燼火主教',275,51,25,'','bishop','餘燼印'],
-Y:['王城鐘衛',230,47,23,'連擊','king']
+'9':['黑騎士',390,61,40,'先攻','black'],
+b:['白鹿之靈',515,73,40,'先攻','deer','白鹿印'],
+c:['沉湖的歌者',800,87,49,'','siren','潮汐印'],
+y:['燼火主教',805,87,49,'','bishop','餘燼印'],
+Y:['王城鐘衛',735,82,50,'連擊','king']
 };
 const relics={
 fang:['琥珀獠牙','每次擊敗敵人回復 6 HP',0,0,0,'tooth'],
@@ -1070,14 +1071,14 @@ tale(L,56,62,'cat','曬太陽的貓','牠把爪子搭在你的鞋尖上，過了
 // The smiths share a ledger. Materials come from unique, cleared encounters,
 // including clears recorded by the old save format.
 Object.assign(enemies,{
- gild:['琥珀露珠',47,15,6,'先攻','amber'],
- frost:['霜燈蝠',82,23,12,'先攻','frost'],
- mimic:['貪食木箱',91,23,10,'連擊','maw'],
- keeper:['巡爐狸',110,26,13,'','tanuki'],
- beast:['銜月巨獸',318,53,32,'先攻','beast'],
- wyrm:['熔爐巨蜥',219,43,25,'連擊','wyrm'],
+ gild:['琥珀露珠',66,19,10,'先攻','amber'],
+ frost:['霜燈蝠',248,51,26,'先攻','frost'],
+ mimic:['貪食木箱',183,39,20,'連擊','maw'],
+ keeper:['巡爐狸',140,32,18,'','tanuki'],
+ beast:['銜月巨獸',427,71,37,'先攻','beast'],
+ wyrm:['熔爐巨蜥',492,66,34,'連擊','wyrm'],
  moth:['夜渡蛾',105,18,17,'穿甲','moth'],
- warden:['忘名的執旗者',425,62,38,'連擊','warden']
+ warden:['忘名的執旗者',905,94,59,'連擊','warden']
 });
 const drops={
  '1':'凝膠核心','2':'夜翼膜','3':'幻毒孢子','4':'蒼白骨片','5':'赤鐵碎片','6':'古代岩心','7':'殘響結晶','8':'雙生獠牙','9':'黑曜鋼',
@@ -1268,8 +1269,13 @@ function markEncounter(o){
  if(!o||!enemies[o.k]||o.k==='mimic'&&!s.seen[o.id])return;
  if(!s.seen[o.id]){s.seen[o.id]=1;dirty=true}
 }
-function fieldGuide(k){
- return [...new Set([...Object.keys(s.seen),...Object.keys(atlas.passages||{}),...Object.keys(atlas.field?.[k]||{})])].map(id=>things.get(+id)).filter(o=>o?.k===k)
+function fieldGuide(species){
+ return (habitats[species]||[]).filter(o=>s.seen[o.id]||s.taken[o.id]||atlas.passages?.[o.id]||atlas.field?.[o.k]?.[o.id])
+}
+function trackedSpecies(){
+ if(!s.track||fieldGuide(s.track).length)return s.track;
+ // Legacy tracking used the family; prefer a sighting the player has made.
+ return Object.keys(bestiary).find(id=>bestiary[id].family===s.track&&fieldGuide(id).length)||null
 }
 function smithWelcome(o){
  let plans=knownPlans();if(!s.smiths[o.station]){
@@ -1381,11 +1387,12 @@ function duel(k,x,y,kit=s.gear,r=s.room){
   const pair=(kit.includes('fang')||kit.includes('dawn'))&&turns%3===0||kit.includes('gale')&&turns%4===0;
   for(let i=0;i<(pair?2:1)&&foe>0;i++){
    const {f}=pose(),m=power(),pierce=penetration(m,f);
-   const damage=Math.max(0,m.atk-f+pierce)*(twice?2:1);
+   const shed=ability==='蛻殼'&&hits===0;
+   const damage=shed?0:Math.max(0,m.atk-f+pierce)*(twice?2:1);
    const broken=!!pierce&&m.atk<=f&&damage>0;
    foe=Math.max(0,foe-damage);hits++;
-   record({kind:'hero',damage,pierce,broken,twice,pair,extra:i===1,finish:!foe,overkill:!foe&&damage>=hp*2});
-   if(!damage){threshold=f-pierce+1;blocked=true;break}
+   record({kind:'hero',shed,damage,pierce,broken,twice,pair,extra:i===1,finish:!foe,overkill:!foe&&damage>=hp*2});
+   if(!damage&&!shed){threshold=f-pierce+1;blocked=true;break}
    if(boss&&foe>0){
     const next=foe*10<=hp*3?2:foe*10<=hp*6?1:0;
     if(next>phase){
@@ -1404,7 +1411,7 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  if(heal){life+=heal;record({kind:'heal',damage:heal,title:drains.map(t=>t[0]).join('、')})}
  const strike=beats.find(t=>t.kind==='hero')?.damage??0;
  turns=Math.max(turns,beats.at(-1).round);
- return {k,x,y,r,field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
+ return {k,x,y,r,species:speciesAt(k,x,y,r),skin:entry[5],field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
 }
 function showLoss(d,challenge=false){
  if(d.pass&&!challenge&&(s.spared[entryId(d)]||atlas.passages?.[entryId(d)]))return '可借道 · 不消耗生命';
@@ -1427,9 +1434,9 @@ function bossNote(d){
 
 // Fixed encounter profiles. Stable tile IDs preserve old progress and loot.
 const beyond={
- rime:['雪甲衛',265,49,38,'鐵壁','霜銀甲片'],
- scarab:['焦鐵蟲',137,33,14,'連擊','焦金殼'],
- nettle:['瘴花妖',125,23,13,'蝕毒','瘴花髓'],
+ rime:['雪甲衛',216,42,34,'鐵壁','霜銀甲片'],
+ scarab:['焦鐵蟲',126,31,14,'連擊','焦金殼'],
+ nettle:['瘴花妖',132,23,13,'蝕毒','瘴花髓'],
  skate:['逐浪鰩',62,16,7,'先攻','潮光翅'],
  winter:['極北的霜王',1520,115,97,'鐵壁','霜王鐵冠'],
  phoenix:['焚日不死鳥',1450,143,68,'先攻','不死火羽'],
@@ -1462,35 +1469,12 @@ Object.assign(patterns,{
  dragon:{name:'龍心墜',slot:2,cost:{sleeper:1,scarab:1},text:'防禦 +10，所有傷害降低 20%，可與其他減傷相乘。',def:10,find:'sleeper'},
  forever:{name:'第八日',slot:2,atk:23,def:23,cost:{hollow:1},text:'攻擊、防禦各 +23。鐘錶背面刻著她的生日。',find:'hollow'}
 });
-const radiusSteps=[[10,23,9,3],[15,47,15,6],[20,78,20,10],[26,126,28,15],[32,185,39,21],[40,310,54,28],[48,505,72,38],[58,835,93,54],[68,1390,122,73],[80,2460,157,99]];
-function radialCurve(radius){
- const i=radiusSteps.findIndex(t=>radius<=t[0]);
- if(i===0)return radiusSteps[0].slice(1);
- if(i<0)return radiusSteps.at(-1).slice(1);
- const a=radiusSteps[i-1],b=radiusSteps[i],v=(radius-a[0])/(b[0]-a[0]);
- return [a[1]*Math.pow(b[1]/a[1],v),a[2]+(b[2]-a[2])*v,a[3]+(b[3]-a[3])*v]
-}
 function radiusOf({x,y,r}){
  if(!r)return Math.hypot(x-60,y-60);
  if(r===1)return Math.min(29+Math.hypot(x-60,y-40)*.52,24+Math.hypot(x-38,y-44)*.57,36+Math.hypot(x-16,y-10)*.45);
  if(r===5)return 42+(33-y)*.47;
  const a=rooms[r].axis;
  return a?a.start+Math.hypot(x-a.x,y-a.y)*a.slope:42
-}
-const breeds={
- 1:[1,1,1],2:[.88,1.05,.92],3:[1.16,1.02,.97],4:[1,1,1.12],5:[1.13,1.07,1.15],
- 6:[1.27,1,1.23],7:[.74,.46,.98],8:[.96,.86,.97],9:[1.6,1.35,1.48],
- gild:[1,1,1],frost:[.92,1,.96],mimic:[.85,.89,.88],moth:[.91,.44,.91],
- rime:[1.04,.96,1.34],scarab:[.88,1.06,.78],nettle:[1.26,.88,1],skate:[.83,1.06,.93]
-};
-function bindRanks(){
- for(const o of things.values()){
-  const mon=enemies[o.k];if(!mon)continue;
-  o.radius=radiusOf(o);
-  const f=breeds[o.k],curve=radialCurve(o.radius);
-  const vals=o.fixed||(f&&o.radius>10?curve.map((n,i)=>Math.max(mon[i+1],Math.round(n*f[i]))):mon.slice(1,4));
-  o.profile=[mon[0],...vals,...mon.slice(4)]
- }
 }
 function specimen(k,x,y,r=s.room){
  const o=Number.isInteger(x)&&Number.isInteger(y)?things.get(idAt(r,x,y)):null;
@@ -1501,8 +1485,7 @@ function treasure(r,x,y,key,name,a,d,h,extra=''){
  const reward=[a?'攻擊 +'+a:'',d?'防禦 +'+d:'',h?'生命上限與目前生命 +'+h:'',extra].filter(Boolean).join('，');
  relics[key]=[name,reward,a,d,h];loot(r,x,y,key)
 }
-function guard(r,x,y,k,...fixed){return put(r,x,y,k,fixed.length?{fixed}:{})}
-function setGuard(r,x,y,...fixed){things.get(idAt(r.id,x,y)).fixed=fixed}
+function guard(r,x,y,k){return put(r,x,y,k)}
 function supply(r,x,y,n){put(r,x,y,'spring',{amount:n,name:'泉水瓶'})}
 function frontierGate(x,y,r,u,v,dx,dy){
  const gate=door(L,x,y,'border',r,u,v);
@@ -1519,13 +1502,11 @@ treasure(L,61,39,'pauldron','舊軍團肩甲',0,4,0);
 treasure(L,87,57,'lance','貫岩槍',5,0,0);
 treasure(L,31,58,'plum','長青果',0,0,80,'擊殺後回復 3 HP');
 supply(L,61,58,65);
-for(const g of [[60,43,78,21,13],[74,60,46,15,6],[35,66,108,24,14],[60,28,390,61,40],[60,21,735,82,50],[29,28,515,73,40],[17,19,800,87,49],[36,51,427,71,37],[99,54,492,66,34],[46,28,905,94,59],[79,62,66,19,10],[33,60,140,32,18]])setGuard(L,...g);
-setGuard(ash,17,9,805,87,49);
 for(let y of [55,56,57,59,60,61,62,63,65,66])if(!things.has(idAt(0,83,y)))rect(L,83,y,1,1,'#',2);
 rect(L,83,58,1,1,'+',2);path(L,'.',0,[81,64,85,64,85,65],2);
-guard(L,83,58,'scarab',126,31,14);guard(L,83,64,'6',153,28,21);
+guard(L,83,58,'scarab');guard(L,83,64,'6');
 for(let y of [57,60,61,62,63,64,65,67])rect(L,37,y,1,1,'#',0);
-guard(L,36,58,'nettle',132,23,13);guard(L,37,66,'4',116,27,17);
+guard(L,36,58,'nettle');guard(L,37,66,'4');
 rect(L,37,59,1,1,'.',0);barrier(L,'#',36,59,36,57);
 tale(L,40,59,'sign','藥師的木牌','花苞，完整，可入藥。\n開花後，勿碰。\n\n木牌上印著一隻紫色的手。');
 tale(L,78,58,'m','沾灰的包裹','蟲顎上兩道斷口，一道新，一道舊。包布沾過水的地方，只咬破了一層。');
@@ -1564,8 +1545,8 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  tale(r,21,39,'sign','長城輪值表','破不開雪甲，就往東尋赤鐵、往南尋鰩翅。\n\n西塔的木橋還在，東塔下卻只剩淺水。');
  tale(r,27,31,'grave','鑲在城垛的玻璃','鐵匠洛恩曾用谷底的風箱熔化王的冰甲。有人問他怎麼還留著一塊冰，他說是要拿去滅火的。');
  tale(r,9,19,'m','無星夜哨','凌晨之前，地下船塢西北的礦道常傳出第零聲鐘響。送貨的孩子說，他在紫晶裡找到了通往那裡的階梯。');
- guard(r,19,32,'rime',216,42,34);guard(r,8,26,'8',228,44,22);guard(r,30,24,'frost',248,51,26);
- guard(r,19,23,'rime');guard(r,13,15,'6');guard(r,25,15,'rime');guard(r,19,12,'9',724,94,65);guard(r,19,9,'winter');
+ guard(r,19,32,'rime');guard(r,8,26,'8');guard(r,30,24,'frost');
+ guard(r,19,23,'rime');guard(r,13,15,'6');guard(r,25,15,'rime');guard(r,19,12,'9');guard(r,19,9,'winter');
  treasure(r,9,31,'visor','雪盔',0,4,0);treasure(r,16,29,'rivets','寒鐵扣',0,5,0);
  treasure(r,13,13,'aegis','城門大盾',0,8,25);treasure(r,25,13,'frostglass','霜玻璃',0,6,25);
  treasure(r,19,5,'starhelm','星紋甲',2,10,60);
@@ -1588,8 +1569,8 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  tale(r,8,16,'m','礦車班次','北線的爐門熔死了，要用斷界之斧。南線鬧鬼，中線正在餵蟲。三班都停開。');
  tale(r,23,15,'sign','餵鳥須知','北邊城牆東塔的霜玻璃，能讓火鳥的羽毛結冰。牠飛得比影子還快。');
  tale(r,10,29,'grave','技師的墓誌','當年替他下葬時，有人聽見礦井最深處又傳來了推車聲。');
- put(r,14,8,'seal');guard(r,19,18,'scarab');guard(r,9,25,'7',305,39,31);
- guard(r,19,26,'6',498,65,41);guard(r,33,11,'scarab');guard(r,29,29,'wyrm',705,84,53);
+ put(r,14,8,'seal');guard(r,19,18,'scarab');guard(r,9,25,'7');
+ guard(r,19,26,'6');guard(r,33,11,'scarab');guard(r,29,29,'wyrm');
  guard(r,31,17,'scarab');guard(r,35,17,'phoenix');
  treasure(r,8,6,'flux','紅銅砥石',4,0,0);treasure(r,16,28,'crucible','迷你坩堝',5,0,0);
  treasure(r,22,6,'spark','爐心鑰',6,0,0);treasure(r,37,7,'bellows','矮人的風箱',8,0,0);
@@ -1614,8 +1595,8 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  tale(r,39,18,'sign','迷路的藥師','向北採藥，向南取水。如果方向全忘了，找找成雙的白花，撥開它們中間的藤就好。');
  tale(r,22,22,'m','藥師的處方','這裡的毒無視鐵甲。把千葉衣披好，或把沉月群島上的鹽薔薇別在胸前，花母就傷不了你的肺。');
  tale(r,12,7,'grave','鯨鳴','樹皮捲起來，把尖端貼在耳朵上。連鯨魚都唱不穿百年杉。');
- guard(r,40,14,'nettle',365,53,30);guard(r,27,10,'nettle');guard(r,40,26,'8',388,58,34);
- guard(r,23,29,'beast',714,85,46);guard(r,17,12,'nettle');
+ guard(r,40,14,'nettle');guard(r,27,10,'nettle');guard(r,40,26,'8');
+ guard(r,23,29,'beast');guard(r,17,12,'nettle');
  guard(r,16,26,'4');guard(r,14,20,'nettle');guard(r,12,20,'mother');
  treasure(r,30,16,'ginseng','人參精',0,0,85);treasure(r,33,7,'acorn','老樹果實',0,0,95);
  treasure(r,33,31,'fruitline','藥師的圍巾',0,2,65,'每次擊殺後回復 7 HP');
@@ -1637,8 +1618,8 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  tale(r,20,6,'sign','三艘渡船','西船運鰩翅，東船運鹽，外海的船只在白花開時回來。小心，鰩總比你先動一步。');
  tale(r,12,13,'m','船員的耳環','一片潮光翅配兩顆凝膠，做成能穿過甲片的耳環。北方的士兵從來不讓我們把它帶進城。');
  tale(r,22,23,'grave','港口的葬歌','老船夫彎腰拾起漂浮的花。把鹽薔薇帶到西方，換一卷能遮住鯨鳴的樹皮。');
- guard(r,18,11,'skate',62,16,7);guard(r,28,7,'7',75,12,10);
- guard(r,11,20,'skate',145,34,19);guard(r,31,21,'8',190,35,19);
+ guard(r,18,11,'skate');guard(r,28,7,'7');
+ guard(r,11,20,'skate');guard(r,31,21,'8');
  guard(r,20,30,'skate');guard(r,12,41,'7');guard(r,31,41,'skate');guard(r,22,49,'abyss');
  treasure(r,10,12,'wave','白浪叉',2,0,0,'無視 2 點防禦');treasure(r,33,13,'silk','帆布護帶',0,2,30);
  treasure(r,20,22,'wind','順風貝',0,0,35,'每場戰鬥閃過一次攻擊');
@@ -1655,7 +1636,7 @@ fire(vaultSky,10,20,'零時廳');guard(vaultSky,12,12,'hollow');
 for(const [x,y] of [[7,17],[17,17],[9,8],[15,8],[11,6],[13,6]])put(vaultSky,x,y,'!');
 tale(vaultSky,14,20,'grave','磨掉的刻度','「四方的材料可以鑄成兩種截然不同的命運。別忘了，拆解時鐵匠會退還所有材料。」\n\n石板上有一個小小的日晷凹痕。');
 treasure(vaultSky,12,6,'tomorrow','明日的發條',0,0,100,'帶回暮鐘塔，還給她');
-treasure(L,55,46,'sunhour','折疊日晷',0,0,30);supply(vaultSky,16,18,320);bindRanks();
+treasure(L,55,46,'sunhour','折疊日晷',0,0,30);supply(vaultSky,16,18,320);
 Object.assign(places,{'霜冠長城':'兩側的箭塔早已空了。寒風從橋下的碎冰間吹上來。','赤砂爐谷':'紅光從岩縫透出來。三條礦軌都通向東側爐心。','萬根樹海':'腳下的樹根彼此交疊，白花在陰影裡成對開放。','沉月群島':'群島之間有長長的棧橋，水下還有一條漁船的影子。','第零鐘樓':'牆上每一根秒針都往回走。'});
 Object.assign(studies,{
  rime:[9,21,39,'城牆斑駁，甲片上卻還留著新雪。','用南方的鹽晶耳環、碎星戒來穿透厚甲。'],
@@ -1671,7 +1652,8 @@ Object.assign(studies,{
 });
 const bearingLabel=o=>label(rooms[o.r],o.x,o.y);
 function challenges(){
- return Object.keys(s.challenges||{}).map(id=>things.get(+id)).filter(o=>o?.profile&&!s.taken[o.id]&&!s.spared[o.id]).map(o=>({o,d:atFoe(o)})).sort((a,b)=>Number(a.d.lethal)-Number(b.d.lethal)||a.d.cost-b.d.cost)
+ return Object.keys(s.challenges||{}).map(id=>things.get(+id)).filter(o=>o?.profile&&!s.taken[o.id]&&!s.spared[o.id])
+ .sort((a,b)=>Number(b.r===s.room)-Number(a.r===s.room)||a.r-b.r||a.y-b.y||a.x-b.x)
 }
 function nearestCamp(o){
  const dist=p=>Math.hypot(o.x-p.x,o.y-p.y);
@@ -1686,15 +1668,17 @@ function crossingHint(k){
 // records nothing. Looking at a menu must never unlock an observation.
 const folio=tale(inn,9,10,'m','獵人的拓印冊','皮革上有一排剪下來的足印。把交過手的魔物印在旁邊，同族的傷勢就能逐一比對。');
 
-const traitText={'先攻':'比你先出手。','穿甲':'傷害越過防禦。','連擊':'每輪反擊兩次。','蝕毒':'毒傷會逐輪加深。','鐵壁':'厚甲擋下力道不足的攻擊。','古龍':'醒來後吐息變強。','逆時':'每次時針倒退，攻勢都會改變。'};
+const traitText={'蛻殼':'外殼能完全擋下第一擊，之後碎裂。','先攻':'比你先出手。','穿甲':'傷害越過防禦。','連擊':'每輪反擊兩次。','蝕毒':'毒傷會逐輪加深。','鐵壁':'厚甲擋下力道不足的攻擊。','古龍':'醒來後吐息變強。','逆時':'每次時針倒退，攻勢都會改變。'};
 const entryId=d=>idAt(d.r,d.x,d.y);
 const hereFoe=d=>d.r===s.room&&Math.abs(d.x-s.x)+Math.abs(d.y-s.y)===1&&!s.taken[entryId(d)];
+// Records in old saves are keyed by material family and tile. Compare
+// the species *at that tile* before sharing stats with another encounter.
 function insight(d){
  const id=entryId(d),notes=atlas.field?.[d.k],note=studies[d.k];
- if(notes?.[id]||s.taken[id]&&!s.trades[id]||note&&s.read[idAt(...note.slice(0,3))])return 2;
- // Legacy victories also teach the species, even without a journal record.
- const known=notes||Object.keys(s.taken).some(n=>s.taken[n]&&!s.trades[n]&&things.get(+n)?.k===d.k);
- return known?(s.read[folio.id]?2:1):0
+ if(notes?.[id]||s.taken[id]&&!s.trades[id])return 2;
+ const known=(habitats[d.species]||[]).some(o=>notes?.[o.id]||s.taken[o.id]&&!s.trades[o.id]);
+ if(!known)return 0;
+ return s.read[folio.id]||note&&s.read[idAt(...note.slice(0,3))]?2:1
 }
 function recordStudy(d,trial=false){
  const id=entryId(d);
@@ -1702,7 +1686,7 @@ function recordStudy(d,trial=false){
  if(!trial)learnField(d);
  const byKind=(atlas.field??={})[d.k]??={};
  const log=byKind[id]??={};
- log[trial?'trial':'last']={loss:d.blocked?null:Math.min(d.start,d.cost),dead:d.lethal,heal:d.heal,phase:s.phase,
+ log[trial?'trial':'last']={species:d.species,loss:d.blocked?null:Math.min(d.start,d.cost),dead:d.lethal,heal:d.heal,phase:s.phase,
   summary:combatFindings(d),effect:foundField(d.k,d.field)?d.field.name:'',atk:d.initial.atk,def:d.initial.def};
  if(trial)storeGame()
 }
@@ -1711,6 +1695,7 @@ function combatFindings(d){
  let details=[];
  const times=(n,label)=>{if(n)details.push(label+' ×'+n)};
  if(foundField(d.k,d.field))details.push(d.field.name);
+ times(hero.filter(e=>e.shed).length,'蛻殼');
  if(d.k==='winter'&&!d.ward)times(hero.filter(e=>e.phase===1).length,'冰甲護體');
  times(foes.filter(e=>e.stopCombo).length,'截斷連擊');
  times(foes.filter(e=>e.dodge).length,'閃避');
@@ -1723,34 +1708,28 @@ function combatFindings(d){
  if(!details.length)details.push(d.turns+' 回合');
  return details.slice(0,3).join(' · ')
 }
-function pastResult(d,full=false){
+function pastResult(d){
  const logs=atlas.field?.[d.k]?.[entryId(d)];
  if(!logs)return '';
- return (full?['last','trial']:[logs.last?'last':'trial']).map(key=>{
+ return ['last','trial'].map(key=>{
   const rec=logs[key];if(!rec)return '';
-  if(!full&&rec.loss===(d.blocked?null:d.cost)&&rec.dead===d.lethal&&rec.heal===d.heal)return '';
-  const label=(key==='last'?'上次交手':'上次試打')+(rec.phase?'〔昨日〕':'〔黃昏〕');
-  const result=rec.loss==null?'未破防':'−'+rec.loss+' HP'+(rec.dead?' 倒下':rec.heal?'　+'+rec.heal:'');
-  return '<div class="pastFight">'+label+' '+result+(full?'<br>攻 '+rec.atk+'　防 '+rec.def+'　'+rec.summary:'')+'</div>'
+  const label=(rec.species?'':'舊版 · ')+(key==='last'?'上次交手':'上次試打')+(rec.phase?'〔昨日〕':'〔黃昏〕');
+  const result=rec.loss==null?'未破防':rec.dead?'敗退':'−'+rec.loss+' HP'+(rec.heal?'　+'+rec.heal:'');
+  return '<div class="pastFight">'+label+' '+result+'<br>攻 '+rec.atk+'　防 '+rec.def+'　'+rec.summary+'</div>'
  }).join('')
 }
-function dangerLabel(d){
- return d.lethal?'致命':!d.cost?'無傷':d.cost>=d.start*.5?'重創':d.cost>=d.start*.25?'吃力':'輕傷'
+// The field never asks the simulator how expensive this encounter is.
+function observation(o){
+ const [name,hp,atk,def,trait]=o.profile;
+ return [name+(trait?' · '+trait:''),s.spared[o.id]?'已借道':insight(o)?'血 '+hp+'　攻 '+atk+'　防 '+def:'']
 }
-function forecast(d){
- return insight(d)===2?showLoss(d,true):dangerLabel(d)
-}
-function fieldCard(d,compact=false){
- const level=insight(d);
- const info=level?'血 '+d.hp+'　攻 '+d.atk+'　防 '+d.def:'';
- const tag=foundField(d.k,d.field)?'<span class="tactic">'+d.field.name+'</span>':'';
- const danger=d.lethal?'loss':d.cost>=d.start*.25?'costly':'safe';
- const price='<b class="'+danger+'">'+forecast(d)+'</b>';
- if(compact)return (info?info+'<br>':'')+'交戰　'+price+(tag?' · '+tag:'')+(level===2&&getHaul().total[d.k]?'<br>'+drops[d.k]+' ×1':'');
- const result=level===2&&!d.lethal?'<small>'+d.turns+' 回合　戰後 '+d.after+' HP</small>':'';
- return '<div class="encounterBand">'+pix('enemy:'+d.k)+'<div><span>'+(info||'初見')+'</span>'+result+'</div>'+price+'</div>'+
-  (tag?'<div class="tactic">'+d.field.detail+'</div>':'')+
-  (level===2?bossNote(d):'')+pastResult(d)
+function fieldCard(d){
+ const level=insight(d),o=things.get(entryId(d));
+ const stats=level&&o?observation(o)[1]:'初見';
+ const tactic=foundField(d.k,d.field)?'<div class="tactic">'+d.field.detail+'</div>':'';
+ const note=bestiary[d.species]?.note;
+ return '<div class="encounterBand">'+pix('enemy:'+d.species)+'<div><span>'+stats+'</span>'+
+  (note?'<small>'+note+'</small>':'')+'</div></div>'+tactic+(level&&o?bossNote(d):'')
 }
 // A single plan is shared by simulation, combat and every preview.
 // Direction-only actions require actual adjacency; travel time never
@@ -1976,9 +1955,8 @@ rect(L,47,78,7,3,'.',6);rect(L,50,80,1,7,'-',6);
 named(L,50,82,5,5,'回信礁','紙船最後停泊的地方。');
 scatter(L,'bloom',[47,84,53,85,48,79,51,78]);
 scatter(L,'!',[47,83,53,83,48,80,52,80]);
-const inspector=guard(L,50,81,'7',215,28,25);
-bindRanks();
-inspector.profile[0]='驗信的亡魂';
+const inspector=guard(L,50,81,'7');
+
 lookingGlass(L,51,84,53,84,'郵差踩著一排濕漉漉的鞋印，走到橋頭。每逢兩頂帽簷重疊，驗信人就欠一次身。');
 const mailSlot=put(L,50,78,'cache',{name:'第八封信',text:'收件人寫著「那位從王國外走進來的人」。信封裡是莉亞畫的你，肩上趴著那隻紙鳥。攻擊 +2，生命上限與生命 +25',atk:2,hp:25});
 tale(L,46,85,'sign','投遞區外','王國境內，一枚。境外，兩枚。\n\n寄往明天的郵件，不收郵資。',{pastStory:'今日投件七封。郵差一名未歸。'});
@@ -2043,8 +2021,7 @@ rect(ridge,7,26,1,1,'-',9);
 rect(L,72,52,1,1,'i',2);
 rect(L,71,49,2,1,'.',2);
 const keeperDog=guard(L,72,51,'8');
-keeperDog.radius=radiusOf(keeperDog);
-keeperDog.profile=[...enemies[8]];
+
 const cableEnds=[
  put(L,75,51,'car',{name:'懸在霧裡的車廂',land:[74,51]}),
  put(ridge,7,16,'car',{name:'結霜的車廂',land:[7,17]})
@@ -2211,6 +2188,200 @@ function answerBelow(){
  sceneryEvent('tide',16,77);flash(16,77,'#b2fff5');fx('copper');reveal();update();storeGame()
 }
 
+// A family (o.k) owns the drop, recipe and ecological rules, including
+// clears in pre-V14 saves. Species own the immutable portrait and stats.
+// Coordinates choose a species once at map construction, never its power.
+const bestiary=Object.create(null);
+for(const [k,row] of Object.entries(enemies)){
+ bestiary[k]={family:k,row:Object.freeze(row)}
+}
+function species(id,family,name,hp,atk,def,ability,shape,palette,note){
+ if(bestiary[id]||!enemies[family])throw Error('Invalid species '+id);
+ const row=Object.freeze([name,hp,atk,def,ability,'wild_'+id]);
+ bestiary[id]={family,row,shape,palette,note}
+}
+function habitat(room,id,...places){
+ const type=bestiary[id];
+ if(!type||places.length%2)throw Error('Bad habitat '+id);
+ for(let i=0;i<places.length;i+=2){
+  const x=places[i],y=places[i+1],key=idAt(room.id,x,y);
+  let o=things.get(key);
+  if(!o){
+   if(room.grid[y][x]!=='.'||room.past.has(key))throw Error('Not a clearing '+[room.id,x,y,id]);
+   o=guard(room,x,y,type.family);o.newWild=true
+  }
+  if(o.k!==type.family||o.species)throw Error('Occupied habitat '+[room.id,x,y,id,o.k]);
+  o.species=id
+ }
+}
+function speciesAt(k,x,y,r){
+ if(!Number.isInteger(x)||!Number.isInteger(y))return k;
+ const o=things.get(idAt(r,x,y));
+ return o?.k===k?o.species:k
+}
+const habitats=Object.create(null);
+function bindFauna(){
+ for(const o of things.values()){
+  if(!enemies[o.k])continue;
+  o.species??=o.k;o.profile=bestiary[o.species].row;
+  (habitats[o.species]??=[]).push(o);
+  o.radius=radiusOf(o) // sorting the journal only
+ }
+}
+
+// North. Old weapons and flowers outlast the soldiers who carried them.
+species('bellguard','4','銅鐘槍骨',166,35,21,'先攻','lance','ochre','頭盔裡有一枚空心的銅舌，舉槍時會響。');
+species('oath','5','誓盾長衛',254,46,27,'鐵壁','pavise','blue','長盾上還看得見磨掉一半的城徽。');
+species('quarry','6','斷柱石人',384,54,33,'鐵壁','column','chalk','身上每一道刻痕，都和城牆上的磚縫對得起來。');
+species('howler','8','霜鬃雙狼',228,44,22,'連擊','mane','ice','風雪掩住了足音，兩對耳朵卻還豎著。');
+species('gateknight','9','玄羽騎士',724,94,65,'先攻','wings','violet','披風下伸出一對翅膀，從來沒有拍動過。');
+species('halberd','rime','雪線戟兵',555,71,54,'先攻','halberd','ice','雪地上有一道戟尖拖出的長痕。');
+species('citadel','rime','城垛重衛',960,93,79,'鐵壁','rampart','blue','城垛有時也會換崗。');
+species('glacier','6','冰川背山獸',1200,100,71,'鐵壁','summit','ice','肩頭那座雪山，幾十年間往西移了三尺。');
+species('prism','1','稜晶史萊姆',64,15,17,'鐵壁','crystal','ice','外殼照得見人影，裡頭還是軟的。');
+species('thorncap','3','針冠傘',94,23,10,'蝕毒','needles','moss','針尖掛著綠色的露。');
+species('courier','7','驗信的亡魂',215,28,25,'穿甲','satchel','indigo','一條磨白的背帶懸在半空。');
+
+habitat(L,'courier',50,81);
+habitat(L,'bellguard',72,35);
+habitat(L,'quarry',56,18);
+habitat(L,'howler',64,18);
+habitat(ridge,'howler',8,26);
+habitat(ridge,'gateknight',19,12);
+habitat(ridge,'halberd',19,23);
+habitat(ridge,'citadel',25,15);
+habitat(ridge,'glacier',13,15);
+// Side clearings and broken formations, never a second wall across a pass.
+habitat(L,'prism',65,51);
+habitat(L,'thorncap',56,40);
+habitat(L,'1',63,40,54,33,62,17);
+habitat(L,'oath',66,35);
+habitat(L,'2',57,19);
+habitat(ridge,'prism',13,35,22,19);
+habitat(ridge,'1',10,33,16,18);
+habitat(ridge,'2',27,14);
+habitat(ridge,'4',24,36);
+habitat(ridge,'bellguard',11,16);
+habitat(ridge,'oath',24,19);
+
+// The same silhouettes reappear across borders. Only the locations below
+// are authored, so an old encounter never rerolls after a save or rewind.
+species('moss','1','青苔史萊姆',44,14,7,'','sprout','moss','背上的嫩葉跟著日光轉，水退了就留在岸上。');
+species('cinder','1','赤紅史萊姆',38,22,4,'先攻','flame','ember','火星縮回去的那一瞬，牠已經跳起來了。');
+species('quicksilver','gild','白金史萊姆',12,5,60,'鐵壁','jewel','silver','滴落的金屬在地上滾了很遠，沒有散開。');
+species('regent','1','王冠史萊姆',242,38,18,'連擊','crown','royal','兩團凝膠輪流頂著同一頂王冠。');
+
+species('sickle','2','鉤爪蝠',72,23,9,'先攻','claws','coral','獵物還沒抬頭，就已經聽見布料撕開的聲音。');
+species('mantle','2','斗篷蝠',150,37,17,'連擊','forktail','violet','收攏時像一件掛錯地方的外套，尾尖有兩支針。');
+species('orebat','2','礦燈蝠',244,48,24,'先攻','lamp','ochre','工人數到多出一盞燈時，都會低下頭。');
+species('veiled','3','垂紗鬼傘',211,40,20,'蝕毒','veil','lilac','菌褶垂到地上，像祭典那夜的新娘。');
+species('logcap','3','古木寄生傘',382,56,27,'蛻殼','log','bark','枯樹上多一圈年輪，傘下就多一層空殼。');
+species('duelist','4','雙刀遺骨',222,40,23,'連擊','scimitars','coral','其中一把刀比另一把晚鏽了一年。');
+species('ossuary','4','背棺骸兵',377,59,34,'鐵壁','coffin','violet','棺木裡的敲擊聲，跟士兵的腳步剛好錯開。');
+species('antler','4','鹿角葬衛',1450,124,84,'鐵壁','antlers','moss','鹿角上纏著最後一任獵人的腰帶。');
+species('vigil','5','巡夜火兵',354,57,31,'先攻','torch','ember','城裡的火都熄了，只剩巡夜人的那一支。');
+species('canon','5','白袍禁軍',505,71,41,'鐵壁','mitre','chalk','盔甲裡還穿著教堂的白袍。');
+species('furnace','6','行爐巨像',515,63,40,'蛻殼','chimney','ember','胸口積了好幾十年的爐渣。');
+species('tidewife','7','捧燭幽魂',211,24,24,'穿甲','candles','lilac','手裡的燭火朝下燃燒。');
+species('mourner','7','黑紗哭靈',316,30,32,'穿甲','hood','violet','風從紗的內側吹出來，帶著潮濕的花香。');
+species('choir','7','無面唱詩者',423,36,42,'穿甲','halo','chalk','禮拜堂空了很久，高音部卻還很整齊。');
+species('deepghost','7','沉錨怨靈',752,46,58,'穿甲','anchor','indigo','鐵錨拖過石板，響聲卻從遠海傳來。');
+species('chain','8','鎖鏈獄犬',409,57,34,'連擊','chain','ember','每顆頭都以為另一頭才是牽繩的人。');
+species('groveking','beast','噬月森王',714,85,46,'先攻','bough','moss','背脊上的樹比樹海裡任何一株都要老。');
+species('slagwyrm','wyrm','赤砂熔龍',705,84,53,'連擊','sails','coral','連背鰭都被熱風燒穿了。');
+species('rivet','scarab','鉚釘金龜',581,87,38,'連擊','rivet','ochre','咬合兩次，鐵軌上就多一枚鉚釘。');
+species('anvil','scarab','鐵砧兜蟲',1030,119,54,'蛻殼','pincers','blue','溫度降下來，鐵砧底下才伸出六隻腳。');
+species('vine','nettle','絞藤花妖',342,49,28,'蝕毒','tendrils','coral','紅藤沿著最溫暖的脈搏往上爬。');
+species('funeral','nettle','送葬大王花',1450,104,68,'蝕毒','bloom','violet','開花的時候，整座林子像在送葬。');
+species('saw','skate','鋸吻飛鰩',148,33,18,'先攻','saw','ice','浪頭上總有一道筆直的切口。');
+species('moonray','skate','滿月帆鰩',670,91,47,'先攻','moon','indigo','只有在牠經過的時候，海上才有兩輪月亮。');
+
+// Open country. A royal slime lives in a hollow close to home. Its small
+// relatives still live in the deep forest and the last courtyard.
+habitat(L,'moss',45,61,40,54,74,60,35,66,18,56);
+habitat(L,'cinder',77,65,85,57,94,57);
+habitat(L,'regent',13,63,51,66);
+habitat(L,'quicksilver',19,54,86,27);
+habitat(L,'1',15,51,24,64,26,31,91,27,96,55);
+habitat(L,'sickle',32,63,39,52,81,64);
+habitat(L,'mantle',27,64,90,53,94,60);
+habitat(L,'thorncap',43,52,89,63);
+habitat(L,'veiled',25,65,96,60);
+habitat(L,'logcap',12,54,19,51);
+habitat(L,'bellguard',37,66);
+habitat(L,'duelist',30,42,40,33);
+habitat(L,'ossuary',24,30,32,29);
+habitat(L,'oath',40,28);
+habitat(L,'canon',21,26,90,29);
+habitat(L,'vigil',92,35);
+habitat(L,'mourner',89,26);
+habitat(L,'choir',98,24);
+habitat(L,'deepghost',13,12);
+habitat(L,'chain',95,26);
+habitat(L,'4',96,31);
+habitat(L,'3',21,58,39,62);
+habitat(L,'5',19,25);
+habitat(L,'2',32,32,92,62);
+
+// Under the mountain and in the ash cathedral.
+habitat(D,'mantle',57,36);
+habitat(D,'orebat',10,26,18,33);
+habitat(D,'veiled',60,32,55,37);
+habitat(D,'logcap',12,31,26,19);
+habitat(D,'bellguard',50,42,60,37);
+habitat(D,'duelist',16,32,54,26,62,23);
+habitat(D,'oath',34,27,26,29,15,11);
+habitat(D,'quarry',22,11,59,17);
+habitat(D,'tidewife',53,21,30,14);
+habitat(D,'mourner',58,10);
+habitat(D,'howler',56,29);
+habitat(D,'chain',60,15);
+habitat(D,'prism',16,10,23,13,53,40);
+habitat(D,'cinder',18,13);
+habitat(D,'1',21,14);
+habitat(D,'4',51,37);
+habitat(D,'3',56,36);
+habitat(ash,'canon',14,15,17,25);
+habitat(ash,'furnace',17,22);
+habitat(ash,'choir',22,14,11,13);
+habitat(ash,'mourner',8,26,25,28);
+habitat(ash,'chain',17,18);
+habitat(ash,'2',13,16,23,13);
+habitat(ash,'4',19,15);
+habitat(ash,'tidewife',21,16);
+
+// Frontier landings have food chains of their own. Small prey shares
+// the shelters with the late-game guardians, off the critical route.
+habitat(forgeLand,'rivet',19,18);
+habitat(forgeLand,'anvil',33,11,31,17);
+habitat(forgeLand,'furnace',19,26);
+habitat(forgeLand,'slagwyrm',29,29);
+habitat(forgeLand,'mourner',9,25);
+habitat(forgeLand,'cinder',14,19,27,21,37,15);
+habitat(forgeLand,'scarab',12,16,29,15);
+habitat(forgeLand,'orebat',22,20,38,20);
+habitat(forgeLand,'6',24,23);
+habitat(forgeLand,'2',28,18);
+habitat(forest,'vine',40,14);
+habitat(forest,'funeral',14,20,27,10);
+habitat(forest,'antler',16,26);
+habitat(forest,'chain',40,26);
+habitat(forest,'groveking',23,29);
+habitat(forest,'moss',18,22,34,11);
+habitat(forest,'1',33,12);
+habitat(forest,'3',22,17,32,27);
+habitat(forest,'thorncap',19,21,31,13);
+habitat(forest,'nettle',24,22);
+habitat(forest,'veiled',21,24);
+habitat(sea,'saw',11,20,20,30);
+habitat(sea,'moonray',31,41);
+habitat(sea,'deepghost',12,41);
+habitat(sea,'skate',15,22,28,33,24,46);
+habitat(sea,'1',21,23,16,27,19,46);
+habitat(sea,'moth',29,18,29,35);
+habitat(sea,'2',14,34);
+bindFauna();
+
 // All world art is drawn at the game's native pixel resolution.
 const board=document.getElementById('board'),view=board.getContext('2d'),bg=document.createElement('canvas');
 bg.width=544;bg.height=352;view.imageSmoothingEnabled=false;
@@ -2323,12 +2494,12 @@ function drawObject(k,x,y,time){
   if(k==='gild'||k==='frost'||k==='moth')glow(a,b,24,k==='gild'?gold:skyBlue,.55);
   if(s.spared[pos])ctx.globalAlpha=.5;
   if(k==='8')houndArt(things.get(pos),a,b,time);
-  else if(!sleepingCreature(k,a,b,time,things.get(pos)))idleCreature(k,a,b,time,boss);
+  else if(!sleepingCreature(k,a,b,time,things.get(pos)))alertCreature(things.get(pos),a,b,time,boss);
   ctx.globalAlpha=1;
   distantMark(things.get(pos),time,a,b);
   traitBadge(things.get(pos),time,a,b);
   if(s.spared[pos])star(a+9,b-10,skyBlue,2);
-  if(s.track===k){for(let j=-3;j<=3;j++)box(a+j,b-20+f-Math.abs(j),2,2,'#ff9ab5')}
+  if(s.track&&trackedSpecies()===things.get(pos).species){for(let j=-3;j<=3;j++)box(a+j,b-20+f-Math.abs(j),2,2,'#ff9ab5')}
  }else if(k==='a'||k==='d'){
   glow(a,b,17,k==='a'?'#ff374f':'#378bff',.62);sprite('gem',a,z-2,k==='a'?{l:'#ff6374',k:'#ce1f51',z:'#862349'}:{l:'#65ceff',k:'#2482fb',z:'#3441b4'});star(a-5,b-5+f,ice,1);
  }else if(k==='m'||k==='n'){
@@ -2786,7 +2957,7 @@ const itemLooks={
 };
 const dropColors=['#86e9c2','#ad95d8','#ef8186','#e2dfb8','#e57b56','#b7cfe8','#64e0de','#efa25c','#916dbe','#ddcb9a','#6ad4fc','#eb7658','#e1b663'];
 function littleArt(name){
- let [group,id]=name.split(':'),mob=enemies[id];
+ let [group,id]=name.split(':'),mob=bestiary[id]?.row;
  let [kind,color]=itemLooks[id]||[];
  if(group==='enemy'){kind=mob[5];color=null}
  if(group==='part'){kind='shard';color=dropColors[Object.keys(drops).indexOf(id)%dropColors.length]}
@@ -2872,7 +3043,7 @@ function borderArt(o,t,a,b){
 function distantMark(o,t,x,y){
  if(!o?.profile||o.k==='mimic'&&!s.seen[o.id]||s.spared[o.id])return;
  const high=farDrops.has(o.k);
- if(high||o.radius>39){
+ if(high){
   const c=high?'#ff8471':'#ffe2a4';
   for(let sign of [-1,1]){
    box(x+sign*14,y+9,2,4,c);box(x+sign*12,y+13,3,1,c);
@@ -2891,6 +3062,132 @@ function borderWeather(id,t){
   box(x,y,leaf?3:2,frost?2:1,ember?'#ffab4a':leaf?'#ddff99':'#ddf9ff')
  }
  ctx.globalAlpha=1
+}
+
+// One pixel matrix per creature for the map, field book, duels and final blow.
+// Hand-drawn additions are anchored to centre/top of the family sprite.
+// A negative layer is behind it. Mirrored pieces form e.g. two antlers.
+const wildDyes={
+ ochre:['#ffecac','#f8b446','#9f5428','#542d35','#8efcf5'],
+ blue:['#cadbff','#638fca','#304079','#201e4b','#ffbc53'],
+ chalk:['#fff5db','#e5cfb5','#9f8785','#544158','#ff765e'],
+ ice:['#eaffff','#7bdcfa','#408fc5','#324879','#d2ffe3'],
+ violet:['#e9cafa','#a46adc','#59366e','#351932','#ff7162'],
+ royal:['#fff5af','#ffba49','#a64d38','#6c2442','#70f5ec'],
+ moss:['#edffb4','#98c750','#44814d','#234544','#faae64'],
+ ember:['#ffe28a','#ff883b','#de433d','#642039','#fff5a2'],
+ silver:['#ffffef','#d2ecfd','#a599d2','#625984','#ffdc66'],
+ coral:['#ffdab2','#fe806a','#a53449','#592849','#ffc853'],
+ lilac:['#ffe0fb','#ce8ce9','#7455b8','#4b3978','#b6f69c'],
+ bark:['#ffe6ac','#c18b5b','#7f4c49','#432c3c','#c6e570'],
+ indigo:['#abc5ff','#7179c6','#373b7c','#211e51','#6ae5ed']
+};
+// Offset X, Y, pixel rows, mirror across centre, optional underlay.
+const details={
+ sprout:[[0,-5,'......xxx/xxx..xWPx/xWPxxPPx/.xQxQxx/..xxQx/...xQx']],
+ flame:[[0,-5,'....P/...PP/..PP..P/.PPWPPP/PPWWWPPQ/PPWWPPQQ']],
+ crystal:[[0,-6,'.....x/..x.xWx.x/.xWxWWPxPx/.xPWPPPxPx/xWPxPPQxQx/.xPQPQxQx/..xxQxx']],
+ jewel:[[0,-4,'..xxxxx/.xWPPWWx/xWPPPPPWx/.xWPQPPx/..xQQQx/...xxx'],[-8,3,'..P/.WP/PPP/.WP/..P',1]],
+ crown:[[0,-5,'x.....A.....x/xW...xWx...Wx/xPP.xPPPx.PPx/.xPPPPPPPPPx/.xQQQAQQQQQx/.xWWPPPPPWWx/..xxxxxxxxx'],[-7,5,'xx/xPx/xQx/xx',1]],
+ claws:[[-6,6,'...xx/..xWPx/.xWPx/xWPx/xWx/xPxx/.xxx',1,1]],
+ forktail:[[0,6,'...xQx/...xPx/..xPQPx/.xPx.xPx/xWx...xWx/xx.....xx',0,1],[-7,0,'xx/xQx/xPQx/xPPQx',1]],
+ lamp:[[0,6,'.xQx/.xPx/xxxxx/xAAAx/xAWAx/xAAAx/xxxxx/.xPx',0,1]],
+ needles:[[-4,-3,'x/xPx/.xWx/.xPPx/.xQPQx',1],[0,-4,'..x/.xWx/.xPx/xPPPx/xQQQx']],
+ veil:[[-6,3,'.xP/.xW/xPW/x.P/xWP/xPP/.xW/.xP/xWP/xP/xW/.x',1],[0,4,'WWP..PWW/.PPWWPP/..xPPx']],
+ log:[[0,-3,'...xxxxxxx/..xWWPPPPPx/.xPQQPWWPQQx/xQPWWPQQPPQQx/xQPWPPQPWPQQx/xQQPPWWPPQQQx/xxxxxxxxxxxxx'],[-5,6,'WPx/WQx/PQx/.PQ/.xQ/..x',1]],
+ lance:[[-7,-5,'..x/.xWx/.xWx/xWWPx/xPPPx/.xQx/.xAx/..Q/..Q/..Q/..Q/..Q/..Q/.xPx/.xQx/..Q/..Q/..x']],
+ scimitars:[[-8,2,'x/xW/xWP/xWP/.xWP/.xWP/..xWP/..xWP/.xxPPx/..xAx/...xQ',1]],
+ coffin:[[4,-3,'..xxxxx/.xWWPPPx/xWQQQQQQx/xPQAAQQQx/xPQQAQQQx/xPQQAQQQx/xPQQQQQQx/xPQQQQQQx/xPQQQQQQx/xPQQQQQQx/xPPPPPPPx/.xxxxxxx',0,1]],
+ antlers:[[-6,-6,'.x...x/xPx.xPx/xPx.xP/.xPPP/.xQPxxP/..xQPPx/...xQQP/....xQx',1]],
+ pavise:[[-5,5,'..xxxxx/xxWWPPPxx/xWPPQPPPx/xWPQAQPPx/xWQAAAQPx/xWPQAQPPx/xWPPQPPPx/.xPPQPPx/.xQQQQQx/..xPAQx/...xQx/....x']],
+ torch:[[-7,-4,'...A/..AA.A/.AAAPA/PAWAAAP/PAWWAAP/.PAAAP/.xxxxx/..xQx/..xPx/...Q/...Q/...Q/...Q/...Q/..xPx/..xQx/...Q']],
+ mitre:[[0,-4,'....x/...xWx/..xWPWx/.xWPAPWx/xWPAAAPPx/xWPPAPPPx/xWPPAPPPx/xQQQQQQQx/.xxxxxxx']],
+ column:[[-6,-4,'xxxxxxx/xWPPPQx/.xWPQx/.xWPQx/.xWPQx/.xWPQx/xPPPPPx/xxxxxxx',1,1]],
+ chimney:[[-5,-6,'.PPWP/.QQQQ/..xQx/..xQx/.xAAPx/.xPAQx/.xPPQx/.xQQQx',1],[0,7,'xxxxxxx/xAxAxAx/xAxAxAx/xxxxxxx']],
+ summit:[[0,-6,'......x/...x.xWx...x/..xWxWWWx.xWx/.xWWWWWWWxWWPx/xWWPWWPWWWWPPPx/xPPPPPQPPWPPQPQx/.xPPQQQQQQQQQQx',0,1]],
+ satchel:[[1,-3,'..xxx/..xPAx/..xQx/..xPx/.xPPPx/.xQQQx/..xxx'],[3,8,'xxxxxxx/xWWWWWx/xPWQWPx/xQPAPQx/xQQQQQx/xxxxxxx']],
+ candles:[[-6,4,'..A/.AWA/..P/.xWx/.xPx/.xPx/xPPPx/.xQx',1]],
+ hood:[[0,-3,'....xxx/...xPQPx/..xPPQPPx/.xPPQQQPPx/xPPQQQQQPPx/xPQxxxxxQPx/xQx.....xQx/Qx.......xQ'],[-5,5,'xQx/xQx/xPx/xQx/xPQ/.xP/..Q',1]],
+ halo:[[0,-4,'..PPWWWWPP/.WP......PW/.PP......PP/..QQPPPPQQ'],[-5,5,'xA/AQ/..A/AQ/.A',1]],
+ anchor:[[0,7,'...xPx/..xWPQx/...xPx/xx.xPx.xx/xPxxPxxPx/xWPQPQPPx/.xWPPPPx/..xxQxx/....x']],
+ mane:[[-6,4,'W/PWP/PQWP/WQPPW/.WPQP/.WQWP/..WPQ/...WP',1]],
+ chain:[[0,5,'PP.........PP/QAx.......xAQ/.xPPx...xPPx/...xPQxQPx/.....xPx/....xAAAx/....xAQAx/.....xxx']],
+ wings:[[-7,-4,'W/WP/.WP/WPPQ/WPPPQ/.WPPPQ/..WPPQ/...WPPQ/....WQx',1,1]],
+ rampart:[[0,-2,'xxx..xxx..xxx/xWx..xWx..xWx/xWxxxxWxxxxWx/xPPPPPPPPPPPx/xQPPQQAQQPPQx/.xxxxxxxxxxx'],[-6,5,'xxxxx/xWPQx/xWPQx/xWPQx/xWPQx/xQPQx/.xxx',1]],
+ halberd:[[-7,-5,'...x/..xWx/x.xPx..x/xWxPx.xP/xWWPPPPx/xPQPPQx/xx.xQx/...xP/...xQ/...xP/...xQ/...xP/...xQ/..xAQx/...xQ/...xP/...xQ/...xP']],
+ bough:[[-6,-4,'..AA.AA/AAAAAPAA/.APAPAA/.xQPQxx/..xPQx/...xPQx/....xQx',1]],
+ sails:[[-4,-5,'....x/...xW/..xWP/.xWPP/xWQPQ/xPQQQ/xPQ.Q',1,1]],
+ rivet:[[-6,1,'x./Wxx/PWQx/xQQx/.xx/xPPx/xWAx/xQQx/.xx',1],[0,1,'.xxx/xWWPx/xPAPx/xQQQx/.xxx']],
+ pincers:[[0,-6,'x.......x/xW.....Wx/xPPx.xPPx/.xWPxPQx/..xWPQx/..xQPQx/...xQx']],
+ tendrils:[[-7,-2,'..WPx/.xQ.Px/xQ..Qx/xP..x/.xQx/..xP/..xQ/.xQx/xAx',1]],
+ bloom:[[0,-4,'..xxx...xxx/.xWPQx.xWPQx/xWAAPQxQAAPPx/.xPPQQQQPPPx/..xxQPPPQxx/....xAAAx'],[-6,2,'xxxx/WAPQx/PAQQx/xPPQx/.xxx/PPPQ/AAxQ/PPQx',1]],
+ saw:[[0,-6,'..x/..W/.WP/..P/.WPW/..P/.WPW/..Q']],
+ moon:[[0,-5,'...AA./.AA...A/AA...../AA...../.AAA..A/..AAAA'],[-7,0,'WP/WPQ/.WPPQ/..WPPQ',1]]
+};
+function makeWildSprites(){
+ for(const {row,family,shape,palette} of Object.values(bestiary)){
+  if(!shape)continue;
+  const base=enemies[family][5],skin=row[5],body=sprites[base];
+  const [W,P,Q,Z,A]=wildDyes[palette];
+  swatches[skin]={...swatches[base],w:W,s:P,b:Q,z:Z,l:P,k:Q,u:Q,v:P,m:Z,r:P,o:Q,g:A,W,P,Q,A};
+  const cells=new Map();
+  const layer=([dx,dy,pattern,mirror])=>{
+   const rows=pattern.split('/'),width=Math.max(...rows.map(r=>r.length));
+   rows.forEach((r,y)=>[...r].forEach((p,i)=>{
+    if(p==='.')return;
+    const x=dx+i-Math.floor(width/2);
+    cells.set(x+','+(y+dy),p);if(mirror)cells.set(-x+','+(y+dy),p)
+   }))
+  };
+  const extras=details[shape];
+  for(const piece of extras)if(piece[4])layer(piece);
+  layer([0,0,body.join('/')]);
+  for(const piece of extras)if(!piece[4])layer(piece);
+  const points=[...cells.keys()].map(k=>k.split(',').map(Number));
+  const radius=Math.max(...points.map(([x])=>Math.abs(x))),y0=Math.min(...points.map(([,y])=>y)),y1=Math.max(...points.map(([,y])=>y));
+  sprites[skin]=Array.from({length:y1-y0+1},(_,i)=>Array.from({length:radius*2+1},(_,j)=>cells.get(j-radius+','+(y0+i))||'.').join(''))
+ }
+}
+makeWildSprites();
+
+// Read behaviour directly from the monster, never from a damage forecast.
+// Snails of the glass family compress, guards raise their shields, and
+// opening attackers tuck in before the pounce. Nothing advances the turn.
+function alertCreature(o,a,b,t,boss){
+ const [,,,,ability,skin]=o.profile;
+ const dx=s.x-o.x,dy=s.y-o.y,range=Math.abs(dx)+Math.abs(dy);
+ const near=range<=2&&!s.spared[o.id],look=Math.sign(dx);
+ const slime=o.k==='1'||o.k==='gild';
+ const windup=near&&ability==='先攻';
+ const braced=near&&['4','5','9','rime','Y','warden'].includes(o.k);
+ const breath=still?0:Math.sin(t/170),idle=still?0:Math.sin(t/470+o.id);
+ const recoil=near&&slime&&!windup&&o.species!=='regent';
+ const small=slime&&o.species!=='regent';
+ const tall=sprites[skin].length>18;
+ const size=o.species==='regent'?1.2:tall?.86:1;
+ const crouch=recoil?.65:windup?.8+.045*breath:braced?.92:1;
+ ctx.save();
+ ctx.translate(a+look*(windup?3:recoil?-3:braced?1:0),b+12);
+ ctx.scale(size*(recoil?1.13:1),size*crouch);ctx.translate(-a,-b-12);
+ idleCreature(o.k,a,b,t,boss,skin);
+ ctx.restore();
+ if(braced){
+  const side=look||-1,x=a+side*9,y=b-4+Math.round(idle);
+  disk(x,y,6,8,ink);disk(x,y,5,7,'#c39254');disk(x,y,4,6,'#344768');
+  box(x-4,y-1,9,2,'#d6b06a');box(x-1,y-6,2,12,honey);box(x-1,y-1,3,3,'#e98751')
+ }
+ if(windup){
+  for(let i=0;i<2;i++){
+   const off=(still?3:(t/42+i*5)%10);
+   box(a-(look||1)*(10+off),b+i*3-6,3,1,'#fae2b5')
+  }
+ }
+ if(o.species==='cinder'||o.species==='furnace'||o.species==='vigil'){
+  for(let i=0;i<3;i++)box(a+5*Math.sin(t/450+i*4),b-10-(t/64+7*i)%20,2,2,'#ffaf55')
+ }else if(o.species==='prism'||o.species==='quicksilver'){
+  star(a-6,b-7+Math.round(idle),ice,still||idle>.5?2:1)
+ }
+ if(!near&&!boss&&small&&o.species==='1'&&idle>.65)box(a+6,b+2,2,2,ice)
 }
 
 // Every room has a present and a remembered layer. Knowledge lives with the
@@ -3051,8 +3348,7 @@ function focusInfo(x,y){
  if(k==='keeper')return ['巡爐狸','牠沒有敵意，似乎想交換什麼。'];
  if(k==='crack'||k==='seal')return [k==='crack'?'龜裂的石壁':'金色封印','走近調查，這裡似乎藏著一條路。'];
  if(enemies[k]){
-  let d=duel(k,x,y);
-  return [d.name+(d.ability?' · '+d.ability:''),s.spared[o.id]?'已借道':fieldCard(d,true)]
+  return observation(o)
  }
  if(items[k])return items[k];
  if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
@@ -3114,7 +3410,18 @@ function fight(k,x,y,clicked,review=false){
  const d=duel(k,x,y),neutral=k==='keeper';
  if(k==='8'&&!review&&!d.pass){fx('warning');flash(x,y,'#fb8866')}
  let committed=false;
- const engage=()=>playClash(d,()=>settle('fight'));
+ // Always offer the same actions. A failed charge plays through the
+ // decisive hit, then falls back with no transfer of life or materials.
+ const mark=()=>{
+  if(!s.spared[id]&&!s.challenges?.[id]){(s.challenges??={})[id]=1;dirty=true}
+ };
+ const engage=()=>playClash(d,()=>{
+  if(!d.lethal)return settle('fight');
+  if(committed||s.taken[id]||keyAt(x,y)!==id)return;
+  committed=true;recordStudy(d);mark();closeDialog();flash(x,y,'#e3ad87');
+  toast(d.blocked?'劍刃彈開了，退回原地。':'腳步一晃，又回到了交手前。');
+  lockUntil=performance.now()+210;storeGame()
+ });
  const settle=action=>{
   if(committed)return;
   if(s.taken[id]||keyAt(x,y)!==id)return;
@@ -3146,7 +3453,7 @@ function fight(k,x,y,clicked,review=false){
   }
  };
  if(d.pass&&!review&&(!clicked||!s.spared[id])){settle('pass');return}
- if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&(insight(d)===2||!d.cost)&&d.cost<s.hp*.25){engage();return}
+ if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&insight(d)>0&&d.hits===1&&!d.first&&!d.cost){engage();return}
  const specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。':'';
  let msg=(specialText?paras(specialText):'')+fieldCard(d);
  if(getHaul().total[k])msg+='<p class="small">戰利品　'+drops[k]+' ×1</p>';
@@ -3156,14 +3463,11 @@ function fight(k,x,y,clicked,review=false){
   opts.push(['與牠交談',()=>openDialog('巡爐狸','尾巴裡的火種','<p>「拿一顆凝膠核心來，我就把炭給你。公道吧？」</p><p>牠說，礦山那頭蜥蜴吞過一整座熔爐。</p>',[['回到狸身旁',()=>fight(k,x,y,true,true)]])]);
   if(getHaul().free[1]>0)opts.push(['用凝膠 ×1 交換',()=>settle('trade')])
  }
- if(!s.spared[id]&&(d.lethal||d.cost>=s.hp*.25)){
-  if(!s.challenges?.[id]){(s.challenges??={})[id]=1;storeGame()}
- }
- if(!d.lethal)opts.push(['迎戰',engage]);
+ opts.push(['迎戰',engage]);
  opts.push(['模擬戰鬥',()=>trialClash(d,()=>fight(k,x,y,true,true))]);
  opts.push(['調整裝備',()=>forgeUI(s.crafted.length?'gear':'forge',null,'',null,{k,x,y})]);
- opts.push(['先離開',closeDialog]);
- openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(d.ability||'近戰'),d.name,msg,opts);paintIcons($('copy'))
+ opts.push(['先離開',()=>{mark();closeDialog();storeGame()}]);
+ openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(o.profile[4]||'近戰'),d.name,msg,opts);paintIcons($('copy'))
 }
 function remember(id,title,body){
  if(!s.read[id]){s.read[id]=[here(),title,body];dirty=true}
@@ -3427,9 +3731,9 @@ function drawAtlas(canvas,mini=false){
   if(o?.k==='g')badge(x,y,'#ffce59',mini?2:5,'square');
   if(o?.k==='camp'&&s.lit[o.id])badge(x,y,'#ffb044',mini?3:7,'diamond');
   if(o?.k==='smith')badge(x,y,'#ec995e',mini?3:6,'square');
-  if(s.track&&o?.k===s.track&&s.seen[o.id])badge(x,y,'#ff7c9d',mini?3:7);
+  if(o?.species&&s.track&&o.species===trackedSpecies()&&s.seen[o.id])badge(x,y,'#ff7c9d',mini?3:7);
   if(o?.k==='mirror')badge(x,y,'#8aebff',mini?3:6,'diamond');
-  if(o&&s.challenges?.[o.id]&&!s.spared[o.id]&&o.profile)badge(x,y,atFoe(o).lethal?'#ec716d':'#71f1c4',mini?3:6,'diamond');
+  if(o&&s.challenges?.[o.id]&&!s.spared[o.id]&&o.profile)badge(x,y,'#ceb3ee',mini?3:6,'diamond');
   if(pins[sheetId()+':'+keyAt(x,y)])badge(x,y,'#ff89b1',mini?3:6)
  }
  badge(s.x,s.y,'#fff6c1',mini?5:9,'diamond');badge(s.x,s.y,'#ff6360',mini?2:5,'diamond');
@@ -3446,10 +3750,10 @@ function backToFire(camp){
 }
 function retryDialog(){
  const list=challenges();
- let html='<p class="small">遠處按正面估算。已洞察的敵人可隨時試打。</p><div class="retryList">';
- for(const {o,d} of list){
+ let html='<p class="small">曾經折返的地方。可從附近的營火再出發。</p><div class="retryList">';
+ for(const o of list){
   let c=nearestCamp(o);
-  html+='<div class="retryItem">'+pix('enemy:'+o.k)+'<div><strong>'+d.name+'</strong><small>'+bearingLabel(o)+'　'+o.x+' · '+o.y+'</small><small class="'+(d.lethal?'loss':'safe')+'">'+forecast(d)+'</small></div><div class="retryTools">'+(insight(d)===2||hereFoe(d)?'<button data-sim="'+o.id+'">模擬戰鬥</button>':'')+(c?'<button data-go="'+c.id+'">'+icon('flame')+c.name+'</button>':'')+'</div></div>'
+  html+='<div class="retryItem">'+pix('enemy:'+o.species)+'<div><strong>'+o.profile[0]+'</strong><small>'+bearingLabel(o)+'　'+o.x+' · '+o.y+'</small></div><div class="retryTools">'+(insight(o)===2||hereFoe(o)?'<button data-sim="'+o.id+'">模擬戰鬥</button>':'')+(c?'<button data-go="'+c.id+'">'+icon('flame')+c.name+'</button>':'')+'</div></div>'
  }
  html+='</div>';
  openDialog('足跡地圖','再挑戰',html,[['回到地圖',mapDialog],['繼續探索',closeDialog]]);
@@ -3458,11 +3762,11 @@ function retryDialog(){
  for(let btn of $('copy').querySelectorAll('[data-go]'))btn.onclick=()=>backToFire(things.get(+btn.dataset.go))
 }
 function mapDialog(){
- const list=challenges(),ready=list.filter(e=>!e.d.lethal).length;
- let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span><span>● 標記與追蹤</span></div><p class="small">'+(s.track?'追蹤 '+enemies[s.track][0]+'　'+monsterRoute(s.track)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'再挑戰的菱形標記，紅色危險、綠色可擊敗。':'')+'選擇營火，回到火光所在的黃昏。</p><div class="campRow">';
+ const list=challenges(),tracking=trackedSpecies();
+ let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span><span>● 標記與追蹤</span></div><p class="small">'+(tracking?'追蹤 '+bestiary[tracking].row[0]+'　'+monsterRoute(tracking)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'淡紫菱形是曾經折返的地方。':'')+'選擇營火，回到火光所在的黃昏。</p><div class="campRow">';
  for(let o of [...camps].sort((a,b)=>Number(b.r===s.room)-Number(a.r===s.room)))if(s.lit[o.id])html+='<button class="option" data-camp="'+o.id+'">'+o.name+'</button>';
  html+='</div>';
- if(list.length)html='<button class="retryOpen" id="retryOpen">'+icon('sword')+' 再挑戰　'+ready+' / '+list.length+' 可擊敗</button>'+html;
+ if(list.length)html='<button class="retryOpen" id="retryOpen">'+icon('sword')+' 再挑戰　'+list.length+' 處</button>'+html;
  openDialog('足跡地圖　·　'+(s.phase?'昨日':'黃昏')+'　'+s.x+' · '+s.y,here(),html,[['返回',closeDialog]]);
  if(list.length)$('retryOpen').onclick=retryDialog;
  $('dialog').classList.add('chart');
@@ -3483,7 +3787,7 @@ function notesDialog(){
  openDialog('旅人手札','黃昏裡的筆記',openNotebook()+'<div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
 }
 function helpDialog(){
- openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>離村越遠，魔物通常越強。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。高代價的遭遇會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見只能估計危險。親自交手或在近處完成試打，圖鑑便能精算該個體的損血。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
+ openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>離村越遠，魔物通常越強。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。交戰失利或選擇先離開，足跡會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見留意外形和動作。交手或近處試打後，同種魔物的攻防會留在圖鑑，按 B 選「推演損血」可細算。迎戰失敗會退回原地，保留生命。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
 }
 function askRestart(){
  openDialog('新的旅程','重新出發？','<p>新的旅程會覆蓋自動存檔。手動存檔與看過的結局將保留。</p>',[['取消',closeDialog],['從頭開始',()=>begin(true)]])
@@ -3495,7 +3799,7 @@ function settingsDialog(){
   ['音量與提示','wave',mixerDialog],
   [still?'開啟動態':'減少動態','wave',()=>{still=!still;storeOptions();settingsDialog()}],
   ['戰鬥 · '+['標準','加速','直接結算'][playback],'claw',()=>{playback=(playback+1)%3;storeOptions();settingsDialog()}],
-  [confirmAll?'自動交戰':'每戰詢問','sword',()=>{confirmAll=!confirmAll;storeOptions();settingsDialog()}],
+  [confirmAll?'開啟熟敵一擊':'改為每戰詢問','sword',()=>{confirmAll=!confirmAll;storeOptions();settingsDialog()}],
   ['遊玩指南','book',helpDialog],
   ['下載離線版','download',offline],
  ];
@@ -3569,16 +3873,21 @@ function monsterRoute(k){
  return names.length?names.join('、'):'已知足跡中沒有尚可挑戰的個體。'
 }
 function forgeUI(start='forge',item=null,news='',at=null,foe=null){
- let instance=null;
+ let instance=null,estimate=null;
  let section=start,sel=item,notice=news,station=at,confirmBreak=false,wantSlot=null;
  let container=$('dialog'),panel=$('copy');
  function move(v,index=null,msg=''){
   const top=section===v?panel.querySelector('.ledgerList')?.scrollTop||0:0;
-  section=v;sel=index;notice=msg;confirmBreak=false;draw(top)
+  estimate=null;section=v;sel=index;notice=msg;confirmBreak=false;draw(top)
  }
  function draw(scroll=0){
-  const {free,total,victories}=getHaul(),plans=knownPlans();
-  const mobKeys=[...new Set([...[...Object.keys(s.seen),...Object.keys(atlas.passages||{})].map(n=>things.get(+n)?.k),...Object.keys(atlas.field||{})].filter(k=>enemies[k]))];
+  const {free,total}=getHaul(),plans=knownPlans();
+  const mobKeys=Object.keys(bestiary).filter(id=>fieldGuide(id).length);
+  const sourcesFor=k=>mobKeys.filter(id=>bestiary[id].family===k&&fieldGuide(id).some(o=>s.taken[o.id]));
+  function sources(k){
+   return sourcesFor(k).map(id=>'<button class="textLink" data-mob="'+id+'">'+bestiary[id].row[0]+'</button>').join('、')
+  }
+  const sourceNames=k=>sourcesFor(k).map(id=>bestiary[id].row[0]).join('、');
   let keys=section==='forge'?plans:section==='gear'?s.crafted:section==='book'?mobKeys:section==='parts'?Object.keys(total):s.bag;
   if(!keys.includes(sel))sel=section==='forge'?keys.find(recipeReady)||keys[0]:keys[0];
   const stationName=station!=null?smiths[station][0]+'　·　'+smiths[station][1]:'暮溪村　·　伊芙的爐印';
@@ -3590,14 +3899,19 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   let info=notice?'<div class="smithMsg" role="status">'+notice+'</div>':intro?'<div class="smithQuote">'+intro+'</div>':'';
   if(section==='gear')info+='<div class="fullKit">'+slotRow(true)+'</div>';
   if(foe){
-   const d=duel(foe.k,foe.x,foe.y);
-   info+='<div class="foeBar">'+pix('enemy:'+foe.k)+'<b>'+d.name+'</b>　<span class="'+(d.lethal?'loss':'safe')+'">'+forecast(d)+'</span></div>'
+   const o=things.get(keyAt(foe.x,foe.y));
+   info+='<div class="foeBar">'+pix('enemy:'+o.species)+'<b>'+o.profile[0]+'</b></div>'
   }
   let list='',detail='';
   for(const key of keys){
    let graphic,name,sub,badge='',good='';
-   if(section==='book'){graphic='enemy:'+key;name=enemies[key][0];sub=total[key]?drops[key]:'尚未取得素材';badge=victories[key]?'已清除 '+victories[key]:total[key]?'已交換':'目擊'}
-   else if(section==='parts'){graphic='part:'+key;name=drops[key];sub=enemies[key][0];badge='× '+(free[key]||0)}
+   if(section==='book'){
+    const {row,family}=bestiary[key],all=fieldGuide(key),slain=all.filter(o=>s.taken[o.id]&&!s.trades[o.id]).length;
+    graphic='enemy:'+key;name=row[0];
+    sub=slain?drops[family]:row[4]||'近戰';
+    badge=slain?'已清除 '+slain:all.some(o=>s.trades[o.id])?'已交換':all.some(o=>insight(o))?'辨識':'目擊'
+   }
+   else if(section==='parts'){graphic='part:'+key;name=drops[key];sub=sourceNames(key);badge='× '+(free[key]||0)}
    else if(section==='relics'){graphic='pixel:gem';name=relics[key][0];sub='永久生效'}
    else{
     let p=patterns[key],worn=s.gear.includes(key);
@@ -3618,8 +3932,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    if(curr.pierce!==after.pierce||curr.ratio!==after.ratio)diff+='<span>試裝穿透 '+after.pierce+' 點 + '+after.ratio+'%</span>';
    let html='<div class="preview">'+diff+'</div>';
    if(foe){
-    const base=duel(foe.k,foe.x,foe.y),test=duel(foe.k,foe.x,foe.y,kit);
-    html+=(insight(base)===2?matchTable(base,test):'')+'<div class="smithCommands">'+uiButton('test'+pos,'試裝模擬','primary')+'</div>'
+    html+='<div class="smithCommands">'+uiButton('test'+pos,'試裝模擬','primary')+'</div>'
    }
    return html
   }
@@ -3634,7 +3947,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
     detail+='<div class="ledgerRule">'+(own?'拆解可取回':'所需素材　·　持有 / 需求')+'</div>';
     for(let [k,n] of Object.entries(p.cost)){
      let count=free[k]||0;
-     detail+='<div class="costLine">'+pix('part:'+k)+'<span>'+drops[k]+(total[k]?' <button data-mob="'+k+'">'+enemies[k][0]+'</button>':'')+'</span><b class="'+(own||count>=n?'safe':'loss')+'">'+(own?'+'+n:count+' / '+n)+'</b></div>'
+     detail+='<div class="costLine">'+pix('part:'+k)+'<span>'+drops[k]+(total[k]?' '+sources(k):'')+'</span><b class="'+(own||count>=n?'safe':'loss')+'">'+(own?'+'+n:count+' / '+n)+'</b></div>'
     }
    }
    let actions='';
@@ -3651,20 +3964,32 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   }else if(sel&&section==='book'){
    const roster=fieldGuide(sel).sort((a,b)=>Number(!!s.taken[a.id])-Number(!!s.taken[b.id])||a.radius-b.radius);
    const selected=roster.find(o=>o.id===instance)||roster[0];instance=selected.id;
-   const plan=atFoe(selected),rank=insight(plan),{name,hp,atk,def,ability}=plan,study=studies[sel],note=study&&s.read[idAt(...study.slice(0,3))],rest=fieldGuide(sel).filter(o=>!s.taken[o.id]);
+   const {row,family,note:observation}=bestiary[sel];
+   const rank=insight(selected),[name,hp,atk,def,ability]=row,study=studies[family];
+   const note=study&&s.read[idAt(...study.slice(0,3))],rest=roster.filter(o=>!s.taken[o.id]);
+   const tracked=trackedSpecies()===sel;
    detail=hero('enemy:'+sel,name,(ability||'近戰')+'　·　'+['目擊','辨識','洞察'][rank]);
+   if(observation)detail+='<p class="wildNote">'+observation+'</p>';
    if(rank&&ability&&traitText[ability])detail+='<div class="traitRule">'+traitText[ability]+'</div>';
    if(rank)detail+='<div class="preview"><span>生命 '+hp+'</span><span>攻擊 '+atk+'</span><span>防禦 '+def+'</span></div>';
-   detail+=pastResult(plan,true)+wayBook(sel);
-   if(plan.boss&&rank===2)detail+=bossNote(plan);
-   if(!wayBook(sel)&&(atlas.passages?.[instance]||s.spared[instance]))detail+='<div class="tactic">曾讓路　'+(atlas.passages?.[instance]?.how||'')+'</div>';
-   detail+='<div class="ledgerRule">'+(s.taken[selected.id]?'殘影':hereFoe(plan)?'當前':'正面推演')+'　·　'+forecast(plan)+'</div><div class="specimens">'+roster.map(o=>'<button data-instance="'+o.id+'" aria-pressed="'+(o===selected)+'">'+bearingLabel(o)+' '+o.x+' · '+o.y+(s.taken[o.id]?'　已清除':s.spared[o.id]?'　已借道':'')+'</button>').join('')+'</div>';
-   detail+='<p><b>素材</b>　'+(total[sel]?drops[sel]+'　持有 '+free[sel]:'尚未取得')+'</p>';
-   detail+=note?'<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+seenAdvice(sel,study)+'</p>':'<p class="hint">相關的文獻還沒收錄到手札。</p>';
-   detail+='<div class="smithCommands">'+(rest.length||s.track===sel?uiButton('track',s.track===sel?'取消追蹤':'追蹤已見個體','primary'):'')+((rank===2||hereFoe(plan))?uiButton('simulate','模擬戰鬥'):'')+(total[sel]?uiButton('part','素材用途'):'')+'</div>'
+   detail+=pastResult(selected)+wayBook(family);
+   if(bosses[family]&&rank===2)detail+=bossNote(atFoe(selected));
+   if(!wayBook(family)&&(atlas.passages?.[instance]||s.spared[instance]))detail+='<div class="tactic">曾讓路　'+(atlas.passages?.[instance]?.how||'')+'</div>';
+   detail+='<div class="ledgerRule">已知足跡　'+roster.length+'</div><div class="specimens">'+roster.map(o=>'<button data-instance="'+o.id+'" aria-pressed="'+(o===selected)+'">'+bearingLabel(o)+' '+o.x+' · '+o.y+(s.taken[o.id]?'　已清除':s.spared[o.id]?'　已借道':'')+'</button>').join('')+'</div>';
+   const dropKnown=roster.some(o=>s.taken[o.id]);
+   detail+='<p><b>素材</b>　'+(dropKnown?drops[family]+'　持有 '+(free[family]||0):'尚未取得')+'</p>';
+   if(note)detail+='<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+seenAdvice(family,study)+'</p>';
+   if(estimate===instance&&rank){
+    const plan=atFoe(selected);
+    detail+='<div class="ledgerRule">'+(s.taken[instance]?'殘影':hereFoe(selected)?'目前站位':'正面交戰')+' · '+(s.phase?'昨日':'黃昏')+'</div>'+matchTable(plan)+'<div class="trialDiff">'+showLoss(plan,true)+'</div>'
+   }
+   detail+='<div class="smithCommands">'+(rank?uiButton('estimate',estimate===instance?'收起推演':'推演損血'):'')+
+    (rest.length||tracked?uiButton('track',tracked?'取消追蹤':'追蹤已見個體','primary'):'')+
+    (rank===2||hereFoe(selected)?uiButton('simulate','模擬戰鬥'):'')+
+    (dropKnown?uiButton('part','素材用途'):'')+'</div>'
   }else if(sel&&section==='parts'){
    detail=hero('part:'+sel,drops[sel],'可用 '+free[sel]+'　·　累計取得 '+total[sel]);
-   detail+='<p>來源　<button class="textLink" data-mob="'+sel+'">'+enemies[sel][0]+'</button></p><div class="ledgerRule">學會的配方</div>';
+   detail+='<p>來源　'+sources(sel)+'</p><div class="ledgerRule">學會的配方</div>';
    let matches=plans.filter(k=>patterns[k].cost[sel]);
    detail+=matches.length?matches.map(k=>'<button class="matchLine" data-plan="'+k+'">'+pix('gear:'+k)+patterns[k].name+'<small>需要 '+patterns[k].cost[sel]+' 份</small></button>').join(''):'<p class="hint">還沒找到相關圖紙。拜訪其他鐵匠，或留意散落的文獻。</p>'
   }else if(sel&&section==='relics'){
@@ -3695,6 +4020,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    }
    if(!cmd)return;
    let name=patterns[sel]?.name;
+   if(cmd==='estimate'){estimate=estimate===instance?null:instance;return draw(oldList.scrollTop)}
    if(cmd==='simulate'){
     const study=atFoe(things.get(instance));
     if(insight(study)===2||hereFoe(study))trialClash(study,()=>draw(oldList.scrollTop));
@@ -3705,9 +4031,9 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
     return trialClash(duel(foe.k,foe.x,foe.y,test),()=>draw(oldList.scrollTop),duel(foe.k,foe.x,foe.y),patterns[sel].name)
    }
    if(cmd==='toforge')return move('forge');
-   if(cmd==='part')return move('parts',sel);
+   if(cmd==='part')return move('parts',bestiary[sel].family);
    if(cmd==='plan')return move('forge',sel);
-   if(cmd==='track'){s.track=s.track===sel?null:sel;storeGame();update();return move(section,sel,s.track?'已標記足跡。按 M 查看當前地區的已知位置。':'已取消追蹤。')}
+   if(cmd==='track'){s.track=trackedSpecies()===sel?null:sel;storeGame();update();return move(section,sel,s.track?'已標記足跡。按 M 查看當前地區的已知位置。':'已取消追蹤。')}
    if(cmd.startsWith('slot')){wantSlot=Number(cmd.at(-1));return move(section,sel)}
    if(cmd==='scrap'){confirmBreak=true;notice='';draw(oldList.scrollTop);return}
    if(cmd==='cancel')return move(section,sel);
@@ -4098,15 +4424,17 @@ function buckler(x,y,c,factor){
 }
 function monster(b,x,y,t,pose){
  const {stride,swing,hurt,blink,defend,fade}=pose;
- const d=b.d,k=d.k,id=enemies[k][5],pic=sprites[id];
+ const d=b.d,k=d.k,id=d.ability==='蛻殼'&&b.hit>=0?enemies[k][5]:d.skin,pic=sprites[id];
  const light=b.accent,pal=tintPalette({...colors,...swatches[id]},blink);
  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.globalAlpha*=fade;
  let idle=still?0:Math.sin(t/145),phase=b.current?.phase||0;
  let scale=d.boss||k==='beast'?5:['wyrm','6','8','9'].includes(k)?5:4;
  if(k==='1'||k==='gild'){
   let squash=1-.24*stride+.17*swing-.21*hurt+idle*.032;
-  const jelly=stamp('jelly'+k+Number(!!blink),24,18,()=>paint(battleSlime,12,18,pal,1));
-  const width=Math.round(26/squash),height=Math.round(40*squash);
+  const body=id.startsWith('wild_')?pic:battleSlime;
+  const w=Math.max(...body.map(r=>r.length)),h=body.length;
+  const jelly=stamp('jelly'+id+Number(!!blink),w,h,()=>paint(body,w/2,h,pal,1));
+  const width=Math.round((body===battleSlime?26:w*2.1)/squash),height=Math.round((body===battleSlime?40:h*4.2)*squash);
   ctx.drawImage(jelly,-width,-height,width*2,height);
   if(k==='gild')star(4,-height*.74,honey,4);
   ctx.restore();return
@@ -4143,7 +4471,7 @@ function monster(b,x,y,t,pose){
   paint(pic.slice(7),0,0,pal,5,true);
   for(let h=0;h<2;h++){
    let bite=Number(!!b.active?.second)===h?stride:0;
-   paint(pic.slice(0,7).map(a=>a.slice(h?8:0,h?17:9)),-20+h*39-bite*20,-24-bite*6,pal,5,true)
+   paint(pic.slice(0,7).map(a=>{const m=Math.floor(a.length/2);return h?a.slice(m):a.slice(0,m+1)}),-20+h*39-bite*20,-24-bite*6,pal,5,true)
   }
  }else{
   const knight=['4','5','9','Y','warden','rime','winter'].includes(k);
@@ -4196,7 +4524,7 @@ function wardGlow(x,y,v,c){
  glow(0,0,38,c,.44*(1-v));ctx.restore()
 }
 function dissolve(b,v,X,Y){
- let id=enemies[b.d.k][5],pic=sprites[id],p={...colors,...swatches[id]};
+ let id=b.d.skin,pic=sprites[id],p={...colors,...swatches[id]};
  ctx.save();ctx.globalAlpha=within01((1-v)*1.6);
  for(let i=0;i<pic.length;i++)for(let j=0;j<pic[i].length;j++){
   const col=p[pic[i][j]];if(!col)continue;
@@ -4494,8 +4822,8 @@ function traveler(a,b,t,phase,step,cut){
   ctx.restore()
  }
 }
-function idleCreature(k,a,b,time,boss){
- const id=enemies[k][5],rows=sprites[id],pal={...colors,...swatches[id]};
+function idleCreature(k,a,b,time,boss,id=enemies[k][5]){
+ const rows=sprites[id],pal={...colors,...swatches[id]};
  const z=time+(salt(a,b)%1037),breath=still?0:Math.sin(z/315);
  if(k==='beast'){paint(rows,a,b+15+Math.round(breath*1.5),pal,3);return}
  if(still){paint(rows,a,b+12,pal);return}
@@ -4513,8 +4841,9 @@ function idleCreature(k,a,b,time,boss){
  }
  if(k==='1'||k==='gild'){
   const bob=Math.round(Math.sin(z/287)*1.45);
-  const pic=stamp('blob'+id,12,9,()=>paint(rows,6,9,pal,1));
-  ctx.drawImage(pic,a-12+bob,b-6-bob,24-bob*2,18+bob);return
+  const w=Math.max(...rows.map(r=>r.length)),h=rows.length;
+  const pic=stamp('blob'+id,w,h,()=>paint(rows,w/2,h,pal,1));
+  ctx.drawImage(pic,a-w+bob,b+12-h*2-bob,2*w-bob*2,h*2+bob);return
  }
  if(k==='3'||k==='nettle'||k==='mother')for(let i=0;i<3;i++)box(a+12*Math.sin(z/673+i*6.9),b-(z/51+i*11)%27,2,2,'#d1f9859e');
  const hover=k==='7'||k==='hollow'||k==='c'||k==='abyss';
@@ -4950,6 +5279,7 @@ function quietView(){
 // Small silhouettes match the combat ledger. The surface carries the
 // clue; a bright response only appears when the condition has changed.
 const traitGlyphs={
+ '蛻殼':['#ffb971','..xxx../.xx.xx./xx.xx.x/x.xx..x/x..xx.x/.xx.xx./..xxx..'],
  '先攻':['#ffdc73','...xx../..xx.../.xx..../xxxxxx./..xxx../..xx.../.x.....'],
  '連擊':['#ff9b7b','..xx..x/..xx..x/.xx..xx/.xx..xx/xx..xx./xx..xx./x...x..'],
  '穿甲':['#e3b0ff','.....xx/...xxxx/....xxx/...x.x./.xx..../.xx..../x......'],
@@ -4978,7 +5308,7 @@ function traitBadge(o,t,a,b){
  }
  if(!hot&&!cued&&!s.bag.includes('watch')&&Math.hypot(o.x-s.x,o.y-s.y)>4.5)return;
  const type=cued?'順勢':o.profile[4]||(k==='4'||k==='6'?'鐵壁':'');
- if(type)inkBadge(type,a+11,k==='8'?b-21:b-12);
+ if(type)inkBadge(type,a+12,b-(k==='8'?21:Math.max(12,sprites[o.profile[5]].length*2-11)));
 }
 function valveArt(o,a,b,t){
  const opened=s.dark[o.id],col=opened?'#84f7eb':'#f5b564';
@@ -5128,6 +5458,7 @@ const snout=[
  'xnoooojorx.','xxcccxjorx.','..xttxjorx.','...xxxjjx..','....xgggx..','....xoygx..'
 ];
 function houndArt(o,a,b,t){
+ const frost=o.species==='howler',chained=o.species==='chain';
  const e=listening(o.r,o.x,o.y),calm=s.spared[o.id];
  const dx=s.x-o.x,dy=s.y-o.y,front=!dy&&Math.abs(dx)<=3&&!e&&!calm;
  const breath=Math.round(Math.sin(t/320)),ears=calm?3:front?-2:0;
@@ -5140,7 +5471,9 @@ function houndArt(o,a,b,t){
   const vertical=e&&e.x===o.x,turn=e?Math.sign(e.x-o.x):side;
   const ex=a+side*8+(e?turn*2:watching?side*2:0),ey=b+5+ears+breath+(side===1?2:0)+(watching?-1:0);
   box(a+side*7-3,b+5,6,7,ink);box(a+side*7-2,b+7,4,4,'#bd7354');
-  paint(vertical?dogEars:snout,ex,ey,{x:ink,r:'#843940',o:'#ce7855',j:'#fed29d',e:watching?'#fff7ca':e?'#88faff':gold,c:'#4b222e',t:ice,n:'#36233c',g:'#d88644',y:honey},2,turn>0);
+  if(frost)for(let j=0;j<3;j++)beam(ex-2*side,b-4+j*3,ex-side*7,b-7+j*4,'#9be3fc',3);
+  if(chained)for(let j=0;j<4;j++)box(a+side*(j*3)-1,b+8-j*2,3,2,j%2?gold:'#e96642');
+  paint(vertical?dogEars:snout,ex,ey,{x:ink,r:frost?'#3c6095':chained?'#622139':'#843940',o:frost?'#659cc9':chained?'#df4036':'#ce7855',j:frost?'#deffff':'#fed29d',e:watching?'#fff7ca':e?'#88faff':gold,c:'#4b222e',t:ice,n:'#36233c',g:'#d88644',y:honey},2,turn>0);
   const eye=ex+turn*5;
   if(watching||e)glow(eye,ey-15,13,e?'#77e3ff':'#ff4426',.65);
   if(watching){
@@ -5736,10 +6069,10 @@ function twinSteps(d,t,start,lit){
 // Battle playback. A rehearsal never receives the encounter's settle closure.
 let film=null,mapCut=null;
 function playClash(d,done){
- if(film||d.lethal)return;
+ if(film)return;
  if(playback===2){done();return}
  // Slay trivial foes on the field, without interrupting travel.
- if(!d.boss&&d.hits===1&&d.beats[0].kind==='hero'&&!['beast','wyrm'].includes(d.k)){
+ if(!d.lethal&&!d.boss&&d.hits===1&&d.beats[0].kind==='hero'&&!['beast','wyrm'].includes(d.k)){
   const [dx,dy]=dirs[s.face];
   done();
   acoustic.strike(d,d.beats[0],dx*.38);
@@ -5754,7 +6087,7 @@ function fieldStrike(now){
  const {t,x,y,dx,dy,d}=mapCut,u=within01((now-t)/538);
  if(u===1||mapCut.room!==s.room||Math.hypot(s.x-x,s.y-y)>5){mapCut=null;return}
  const X=x*32+16,Y=y*32+14,heavy=d.beats[0].overkill;
- const id=enemies[d.k][5],pic=sprites[id],edge=itemLooks[d.kit[0]]?.[1]||skyBlue;
+ const id=d.skin,pic=sprites[id],edge=itemLooks[d.kit[0]]?.[1]||skyBlue;
  const q=within01((u-.17)/.75);
  if(u<.35){
   ctx.save();ctx.globalAlpha=(1-u/.35)*.88;
@@ -5867,6 +6200,7 @@ function impactLabel(b,e){
  if(e.kind==='heal')return [e.title,'擊殺回復 '+e.damage+' HP'];
  if(e.kind==='hero'){
   const tags=[];
+  if(e.shed)return ['蛻殼','外殼碎了'];
   if(!e.damage)return ['無法破防','攻擊需達 '+d.threshold];
   if(e.extra)tags.push((patterns[d.kit[0]]?.name||'雙牙')+'追加');
   if(e.twice)tags.push('靜默反制 ×2');
@@ -5900,7 +6234,7 @@ function impact(b,e,quiet){
  }
  if(e.kind==='hero'&&e.finish)b.lastHit=e;
  const player=e.kind!=='hero',el=$(player?'pHit':'mHit');
- const msg=e.kind==='heal'?'+'+e.damage:e.dodge?'閃避':!e.damage?player?'格擋':'彈開':(player?'−':'')+e.damage;
+ const msg=e.shed?'碎殼':e.kind==='heal'?'+'+e.damage:e.dodge?'閃避':!e.damage?player?'格擋':'彈開':(player?'−':'')+e.damage;
  const kind=e.kind==='heal'?'restore':e.dodge||!e.damage?'block':player?'loss':e.pierce||e.overkill?'crit':'';
  el.textContent=msg;el.className='hitText '+kind+(e.venom&&!e.dodge&&e.damage?' toxic':'');el.hidden=false;
  const tag=e.kind==='heal'?'回復':e.dodge||!e.damage?'':e.broken?'破防':e.extra?'追擊':e.twice?'反制':e.overkill?'碾壓':e.venom?'毒 +'+e.venom:e.piercing?'穿甲':e.second?'連擊':e.pierce?'穿透':'';
@@ -6151,7 +6485,7 @@ function toggleTrace(){
    const defense=e.f-e.pierce;
    detail='攻 '+e.attack+' − 防 '+defense;
    if(e.twice)detail='('+detail+') × 2';
-   detail=e.damage?detail+' = '+e.damage:'攻 '+e.attack+' 未超過防 '+defense;
+   detail=e.shed?'外殼擋住第一擊':e.damage?detail+' = '+e.damage:'攻 '+e.attack+' 未超過防 '+defense;
   }
   if(e.kind==='foe'&&!e.dodge){
    detail=e.piercing?'穿甲 '+e.a+(e.veil?' 減半':''):'攻 '+e.a+' − 防 '+e.beforeDef;
@@ -6529,7 +6863,7 @@ const score=(()=>{
 })();
 
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 水底的鐘</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 荒野圖鑑</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -6537,13 +6871,12 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V13'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V14'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
  const hover=target&&nowVisible(...target)?target:null;
- const near=neighbors(s.x,s.y).find(pt=>enemies[tile(...pt)]);
- const pt=hover&&focusInfo(...hover)?hover:near;
+ const pt=hover;
  if(!pt)return quietView();
  const k=tile(...pt),data=focusInfo(...pt);
  if(!data)return quietView();
@@ -6555,12 +6888,12 @@ function update(){
  let name=here();
  $('location').textContent=name;$('notice').textContent=s.phase?'昨日':'';
  if(lastArea!==name){lastArea=name;$('location').animate?.([{opacity:.25},{opacity:1}],{duration:still?0:670})}
- if(s.track)$('notice').textContent=enemies[s.track][0];
+ const tracking=trackedSpecies();if(tracking)$('notice').textContent=bestiary[tracking].row[0];
  drawAtlas($('mini'),true);
  updateGearBar();
  const retry=challenges(),mapBtn=$('retryCount');
- mapBtn.textContent=retry.filter(a=>!a.d.lethal).length||'';mapBtn.hidden=!mapBtn.textContent;
- mapBtn.parentElement.title=retry.length?'再挑戰 · '+(mapBtn.textContent||0)+' 隻可擊敗':'足跡地圖';
+ mapBtn.textContent=retry.length||'';mapBtn.hidden=!mapBtn.textContent;
+ mapBtn.parentElement.title=retry.length?'再挑戰 · '+(mapBtn.textContent||0)+' 處足跡':'足跡地圖';
 
  let values=stats();
  for(let k of ['hp','atk','def','keys']){

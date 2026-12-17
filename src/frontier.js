@@ -1,8 +1,8 @@
 // Fixed encounter profiles. Stable tile IDs preserve old progress and loot.
 const beyond={
- rime:['雪甲衛',265,49,38,'鐵壁','霜銀甲片'],
- scarab:['焦鐵蟲',137,33,14,'連擊','焦金殼'],
- nettle:['瘴花妖',125,23,13,'蝕毒','瘴花髓'],
+ rime:['雪甲衛',216,42,34,'鐵壁','霜銀甲片'],
+ scarab:['焦鐵蟲',126,31,14,'連擊','焦金殼'],
+ nettle:['瘴花妖',132,23,13,'蝕毒','瘴花髓'],
  skate:['逐浪鰩',62,16,7,'先攻','潮光翅'],
  winter:['極北的霜王',1520,115,97,'鐵壁','霜王鐵冠'],
  phoenix:['焚日不死鳥',1450,143,68,'先攻','不死火羽'],
@@ -35,35 +35,12 @@ Object.assign(patterns,{
  dragon:{name:'龍心墜',slot:2,cost:{sleeper:1,scarab:1},text:'防禦 +10，所有傷害降低 20%，可與其他減傷相乘。',def:10,find:'sleeper'},
  forever:{name:'第八日',slot:2,atk:23,def:23,cost:{hollow:1},text:'攻擊、防禦各 +23。鐘錶背面刻著她的生日。',find:'hollow'}
 });
-const radiusSteps=[[10,23,9,3],[15,47,15,6],[20,78,20,10],[26,126,28,15],[32,185,39,21],[40,310,54,28],[48,505,72,38],[58,835,93,54],[68,1390,122,73],[80,2460,157,99]];
-function radialCurve(radius){
- const i=radiusSteps.findIndex(t=>radius<=t[0]);
- if(i===0)return radiusSteps[0].slice(1);
- if(i<0)return radiusSteps.at(-1).slice(1);
- const a=radiusSteps[i-1],b=radiusSteps[i],v=(radius-a[0])/(b[0]-a[0]);
- return [a[1]*Math.pow(b[1]/a[1],v),a[2]+(b[2]-a[2])*v,a[3]+(b[3]-a[3])*v]
-}
 function radiusOf({x,y,r}){
  if(!r)return Math.hypot(x-60,y-60);
  if(r===1)return Math.min(29+Math.hypot(x-60,y-40)*.52,24+Math.hypot(x-38,y-44)*.57,36+Math.hypot(x-16,y-10)*.45);
  if(r===5)return 42+(33-y)*.47;
  const a=rooms[r].axis;
  return a?a.start+Math.hypot(x-a.x,y-a.y)*a.slope:42
-}
-const breeds={
- 1:[1,1,1],2:[.88,1.05,.92],3:[1.16,1.02,.97],4:[1,1,1.12],5:[1.13,1.07,1.15],
- 6:[1.27,1,1.23],7:[.74,.46,.98],8:[.96,.86,.97],9:[1.6,1.35,1.48],
- gild:[1,1,1],frost:[.92,1,.96],mimic:[.85,.89,.88],moth:[.91,.44,.91],
- rime:[1.04,.96,1.34],scarab:[.88,1.06,.78],nettle:[1.26,.88,1],skate:[.83,1.06,.93]
-};
-function bindRanks(){
- for(const o of things.values()){
-  const mon=enemies[o.k];if(!mon)continue;
-  o.radius=radiusOf(o);
-  const f=breeds[o.k],curve=radialCurve(o.radius);
-  const vals=o.fixed||(f&&o.radius>10?curve.map((n,i)=>Math.max(mon[i+1],Math.round(n*f[i]))):mon.slice(1,4));
-  o.profile=[mon[0],...vals,...mon.slice(4)]
- }
 }
 function specimen(k,x,y,r=s.room){
  const o=Number.isInteger(x)&&Number.isInteger(y)?things.get(idAt(r,x,y)):null;
@@ -74,8 +51,7 @@ function treasure(r,x,y,key,name,a,d,h,extra=''){
  const reward=[a?'攻擊 +'+a:'',d?'防禦 +'+d:'',h?'生命上限與目前生命 +'+h:'',extra].filter(Boolean).join('，');
  relics[key]=[name,reward,a,d,h];loot(r,x,y,key)
 }
-function guard(r,x,y,k,...fixed){return put(r,x,y,k,fixed.length?{fixed}:{})}
-function setGuard(r,x,y,...fixed){things.get(idAt(r.id,x,y)).fixed=fixed}
+function guard(r,x,y,k){return put(r,x,y,k)}
 function supply(r,x,y,n){put(r,x,y,'spring',{amount:n,name:'泉水瓶'})}
 function frontierGate(x,y,r,u,v,dx,dy){
  const gate=door(L,x,y,'border',r,u,v);
@@ -92,13 +68,11 @@ treasure(L,61,39,'pauldron','舊軍團肩甲',0,4,0);
 treasure(L,87,57,'lance','貫岩槍',5,0,0);
 treasure(L,31,58,'plum','長青果',0,0,80,'擊殺後回復 3 HP');
 supply(L,61,58,65);
-for(const g of [[60,43,78,21,13],[74,60,46,15,6],[35,66,108,24,14],[60,28,390,61,40],[60,21,735,82,50],[29,28,515,73,40],[17,19,800,87,49],[36,51,427,71,37],[99,54,492,66,34],[46,28,905,94,59],[79,62,66,19,10],[33,60,140,32,18]])setGuard(L,...g);
-setGuard(ash,17,9,805,87,49);
 for(let y of [55,56,57,59,60,61,62,63,65,66])if(!things.has(idAt(0,83,y)))rect(L,83,y,1,1,'#',2);
 rect(L,83,58,1,1,'+',2);path(L,'.',0,[81,64,85,64,85,65],2);
-guard(L,83,58,'scarab',126,31,14);guard(L,83,64,'6',153,28,21);
+guard(L,83,58,'scarab');guard(L,83,64,'6');
 for(let y of [57,60,61,62,63,64,65,67])rect(L,37,y,1,1,'#',0);
-guard(L,36,58,'nettle',132,23,13);guard(L,37,66,'4',116,27,17);
+guard(L,36,58,'nettle');guard(L,37,66,'4');
 rect(L,37,59,1,1,'.',0);barrier(L,'#',36,59,36,57);
 tale(L,40,59,'sign','藥師的木牌','花苞，完整，可入藥。\n開花後，勿碰。\n\n木牌上印著一隻紫色的手。');
 tale(L,78,58,'m','沾灰的包裹','蟲顎上兩道斷口，一道新，一道舊。包布沾過水的地方，只咬破了一層。');
@@ -137,8 +111,8 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  tale(r,21,39,'sign','長城輪值表','破不開雪甲，就往東尋赤鐵、往南尋鰩翅。\n\n西塔的木橋還在，東塔下卻只剩淺水。');
  tale(r,27,31,'grave','鑲在城垛的玻璃','鐵匠洛恩曾用谷底的風箱熔化王的冰甲。有人問他怎麼還留著一塊冰，他說是要拿去滅火的。');
  tale(r,9,19,'m','無星夜哨','凌晨之前，地下船塢西北的礦道常傳出第零聲鐘響。送貨的孩子說，他在紫晶裡找到了通往那裡的階梯。');
- guard(r,19,32,'rime',216,42,34);guard(r,8,26,'8',228,44,22);guard(r,30,24,'frost',248,51,26);
- guard(r,19,23,'rime');guard(r,13,15,'6');guard(r,25,15,'rime');guard(r,19,12,'9',724,94,65);guard(r,19,9,'winter');
+ guard(r,19,32,'rime');guard(r,8,26,'8');guard(r,30,24,'frost');
+ guard(r,19,23,'rime');guard(r,13,15,'6');guard(r,25,15,'rime');guard(r,19,12,'9');guard(r,19,9,'winter');
  treasure(r,9,31,'visor','雪盔',0,4,0);treasure(r,16,29,'rivets','寒鐵扣',0,5,0);
  treasure(r,13,13,'aegis','城門大盾',0,8,25);treasure(r,25,13,'frostglass','霜玻璃',0,6,25);
  treasure(r,19,5,'starhelm','星紋甲',2,10,60);
@@ -161,8 +135,8 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  tale(r,8,16,'m','礦車班次','北線的爐門熔死了，要用斷界之斧。南線鬧鬼，中線正在餵蟲。三班都停開。');
  tale(r,23,15,'sign','餵鳥須知','北邊城牆東塔的霜玻璃，能讓火鳥的羽毛結冰。牠飛得比影子還快。');
  tale(r,10,29,'grave','技師的墓誌','當年替他下葬時，有人聽見礦井最深處又傳來了推車聲。');
- put(r,14,8,'seal');guard(r,19,18,'scarab');guard(r,9,25,'7',305,39,31);
- guard(r,19,26,'6',498,65,41);guard(r,33,11,'scarab');guard(r,29,29,'wyrm',705,84,53);
+ put(r,14,8,'seal');guard(r,19,18,'scarab');guard(r,9,25,'7');
+ guard(r,19,26,'6');guard(r,33,11,'scarab');guard(r,29,29,'wyrm');
  guard(r,31,17,'scarab');guard(r,35,17,'phoenix');
  treasure(r,8,6,'flux','紅銅砥石',4,0,0);treasure(r,16,28,'crucible','迷你坩堝',5,0,0);
  treasure(r,22,6,'spark','爐心鑰',6,0,0);treasure(r,37,7,'bellows','矮人的風箱',8,0,0);
@@ -187,8 +161,8 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  tale(r,39,18,'sign','迷路的藥師','向北採藥，向南取水。如果方向全忘了，找找成雙的白花，撥開它們中間的藤就好。');
  tale(r,22,22,'m','藥師的處方','這裡的毒無視鐵甲。把千葉衣披好，或把沉月群島上的鹽薔薇別在胸前，花母就傷不了你的肺。');
  tale(r,12,7,'grave','鯨鳴','樹皮捲起來，把尖端貼在耳朵上。連鯨魚都唱不穿百年杉。');
- guard(r,40,14,'nettle',365,53,30);guard(r,27,10,'nettle');guard(r,40,26,'8',388,58,34);
- guard(r,23,29,'beast',714,85,46);guard(r,17,12,'nettle');
+ guard(r,40,14,'nettle');guard(r,27,10,'nettle');guard(r,40,26,'8');
+ guard(r,23,29,'beast');guard(r,17,12,'nettle');
  guard(r,16,26,'4');guard(r,14,20,'nettle');guard(r,12,20,'mother');
  treasure(r,30,16,'ginseng','人參精',0,0,85);treasure(r,33,7,'acorn','老樹果實',0,0,95);
  treasure(r,33,31,'fruitline','藥師的圍巾',0,2,65,'每次擊殺後回復 7 HP');
@@ -210,8 +184,8 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  tale(r,20,6,'sign','三艘渡船','西船運鰩翅，東船運鹽，外海的船只在白花開時回來。小心，鰩總比你先動一步。');
  tale(r,12,13,'m','船員的耳環','一片潮光翅配兩顆凝膠，做成能穿過甲片的耳環。北方的士兵從來不讓我們把它帶進城。');
  tale(r,22,23,'grave','港口的葬歌','老船夫彎腰拾起漂浮的花。把鹽薔薇帶到西方，換一卷能遮住鯨鳴的樹皮。');
- guard(r,18,11,'skate',62,16,7);guard(r,28,7,'7',75,12,10);
- guard(r,11,20,'skate',145,34,19);guard(r,31,21,'8',190,35,19);
+ guard(r,18,11,'skate');guard(r,28,7,'7');
+ guard(r,11,20,'skate');guard(r,31,21,'8');
  guard(r,20,30,'skate');guard(r,12,41,'7');guard(r,31,41,'skate');guard(r,22,49,'abyss');
  treasure(r,10,12,'wave','白浪叉',2,0,0,'無視 2 點防禦');treasure(r,33,13,'silk','帆布護帶',0,2,30);
  treasure(r,20,22,'wind','順風貝',0,0,35,'每場戰鬥閃過一次攻擊');
@@ -228,7 +202,7 @@ fire(vaultSky,10,20,'零時廳');guard(vaultSky,12,12,'hollow');
 for(const [x,y] of [[7,17],[17,17],[9,8],[15,8],[11,6],[13,6]])put(vaultSky,x,y,'!');
 tale(vaultSky,14,20,'grave','磨掉的刻度','「四方的材料可以鑄成兩種截然不同的命運。別忘了，拆解時鐵匠會退還所有材料。」\n\n石板上有一個小小的日晷凹痕。');
 treasure(vaultSky,12,6,'tomorrow','明日的發條',0,0,100,'帶回暮鐘塔，還給她');
-treasure(L,55,46,'sunhour','折疊日晷',0,0,30);supply(vaultSky,16,18,320);bindRanks();
+treasure(L,55,46,'sunhour','折疊日晷',0,0,30);supply(vaultSky,16,18,320);
 Object.assign(places,{'霜冠長城':'兩側的箭塔早已空了。寒風從橋下的碎冰間吹上來。','赤砂爐谷':'紅光從岩縫透出來。三條礦軌都通向東側爐心。','萬根樹海':'腳下的樹根彼此交疊，白花在陰影裡成對開放。','沉月群島':'群島之間有長長的棧橋，水下還有一條漁船的影子。','第零鐘樓':'牆上每一根秒針都往回走。'});
 Object.assign(studies,{
  rime:[9,21,39,'城牆斑駁，甲片上卻還留著新雪。','用南方的鹽晶耳環、碎星戒來穿透厚甲。'],
@@ -244,7 +218,8 @@ Object.assign(studies,{
 });
 const bearingLabel=o=>label(rooms[o.r],o.x,o.y);
 function challenges(){
- return Object.keys(s.challenges||{}).map(id=>things.get(+id)).filter(o=>o?.profile&&!s.taken[o.id]&&!s.spared[o.id]).map(o=>({o,d:atFoe(o)})).sort((a,b)=>Number(a.d.lethal)-Number(b.d.lethal)||a.d.cost-b.d.cost)
+ return Object.keys(s.challenges||{}).map(id=>things.get(+id)).filter(o=>o?.profile&&!s.taken[o.id]&&!s.spared[o.id])
+ .sort((a,b)=>Number(b.r===s.room)-Number(a.r===s.room)||a.r-b.r||a.y-b.y||a.x-b.x)
 }
 function nearestCamp(o){
  const dist=p=>Math.hypot(o.x-p.x,o.y-p.y);

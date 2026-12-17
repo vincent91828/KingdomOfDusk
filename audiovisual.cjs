@@ -39,12 +39,17 @@ const test=()=>{
  const shut=()=>{stopFilm(false);assert.equal(film,null);assert.equal(drawDepth(),0)};
  const modes=new Set(),phases=new Set(),clips=new Set();
  // Sample every monster at charge, contact, hit stop and resolution.
- for(const k in enemies){
-  const o=[...things.values()].find(m=>m.k===k);assert.ok(o,k);
+ const images=new Set();
+ for(const [species,roster] of Object.entries(habitats)){
+  const o=roster[0],k=o.k;assert.equal(o.species,species);
+  const skin=o.profile[5],pic=sprites[skin],pal={...colors,...swatches[skin]};
+  assert.ok(pic.length&&pic.every(row=>[...row].every(i=>i==='.'||pal[i])),skin);
+  images.add(JSON.stringify([pic,pal]));littleArt('enemy:'+species);
   s=newState();s.room=o.r;s.x=o.x;s.y=o.y;s.hp=9000;s.max=9400;
   s.atk=o.profile[3]+Math.max(4,Math.ceil(o.profile[1]/6));s.def=8;
   const id=['hammer','axe','sprout','bone','fang','dawn','eclipse','gale','mute','scale'][modes.size%10];
   s.gear=[id,null,'soul','time'];modes.add(id);
+  reveal();paintGame(advance(130));assert.equal(drawDepth(),0);
   const original=JSON.stringify(s);
   const d=atFoe(o);fight(d);
   for(const f of film.frames){
@@ -62,7 +67,8 @@ const test=()=>{
  }
  assert.deepEqual([...clips].sort(),['foe','heal','hero','shift']);
  assert.equal(phases.size,Object.keys(bosses).length);
- console.log('Rendered',Object.keys(enemies).length,'monsters,',phases.size,'bosses and',modes.size,'loadouts');
+ assert.equal(images.size,Object.keys(bestiary).length);
+ console.log('Rendered',images.size,'monsters,',phases.size,'bosses and',modes.size,'loadouts');
  s=newState();s.hp=132;s.gear[0]='sprout';
  const d=duel('2',58,56);assert.equal(d.cost,28);
  for(const low of [false,true]){

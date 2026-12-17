@@ -124,9 +124,9 @@ function drawAtlas(canvas,mini=false){
   if(o?.k==='g')badge(x,y,'#ffce59',mini?2:5,'square');
   if(o?.k==='camp'&&s.lit[o.id])badge(x,y,'#ffb044',mini?3:7,'diamond');
   if(o?.k==='smith')badge(x,y,'#ec995e',mini?3:6,'square');
-  if(s.track&&o?.k===s.track&&s.seen[o.id])badge(x,y,'#ff7c9d',mini?3:7);
+  if(o?.species&&s.track&&o.species===trackedSpecies()&&s.seen[o.id])badge(x,y,'#ff7c9d',mini?3:7);
   if(o?.k==='mirror')badge(x,y,'#8aebff',mini?3:6,'diamond');
-  if(o&&s.challenges?.[o.id]&&!s.spared[o.id]&&o.profile)badge(x,y,atFoe(o).lethal?'#ec716d':'#71f1c4',mini?3:6,'diamond');
+  if(o&&s.challenges?.[o.id]&&!s.spared[o.id]&&o.profile)badge(x,y,'#ceb3ee',mini?3:6,'diamond');
   if(pins[sheetId()+':'+keyAt(x,y)])badge(x,y,'#ff89b1',mini?3:6)
  }
  badge(s.x,s.y,'#fff6c1',mini?5:9,'diamond');badge(s.x,s.y,'#ff6360',mini?2:5,'diamond');
@@ -143,10 +143,10 @@ function backToFire(camp){
 }
 function retryDialog(){
  const list=challenges();
- let html='<p class="small">遠處按正面估算。已洞察的敵人可隨時試打。</p><div class="retryList">';
- for(const {o,d} of list){
+ let html='<p class="small">曾經折返的地方。可從附近的營火再出發。</p><div class="retryList">';
+ for(const o of list){
   let c=nearestCamp(o);
-  html+='<div class="retryItem">'+pix('enemy:'+o.k)+'<div><strong>'+d.name+'</strong><small>'+bearingLabel(o)+'　'+o.x+' · '+o.y+'</small><small class="'+(d.lethal?'loss':'safe')+'">'+forecast(d)+'</small></div><div class="retryTools">'+(insight(d)===2||hereFoe(d)?'<button data-sim="'+o.id+'">模擬戰鬥</button>':'')+(c?'<button data-go="'+c.id+'">'+icon('flame')+c.name+'</button>':'')+'</div></div>'
+  html+='<div class="retryItem">'+pix('enemy:'+o.species)+'<div><strong>'+o.profile[0]+'</strong><small>'+bearingLabel(o)+'　'+o.x+' · '+o.y+'</small></div><div class="retryTools">'+(insight(o)===2||hereFoe(o)?'<button data-sim="'+o.id+'">模擬戰鬥</button>':'')+(c?'<button data-go="'+c.id+'">'+icon('flame')+c.name+'</button>':'')+'</div></div>'
  }
  html+='</div>';
  openDialog('足跡地圖','再挑戰',html,[['回到地圖',mapDialog],['繼續探索',closeDialog]]);
@@ -155,11 +155,11 @@ function retryDialog(){
  for(let btn of $('copy').querySelectorAll('[data-go]'))btn.onclick=()=>backToFire(things.get(+btn.dataset.go))
 }
 function mapDialog(){
- const list=challenges(),ready=list.filter(e=>!e.d.lethal).length;
- let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span><span>● 標記與追蹤</span></div><p class="small">'+(s.track?'追蹤 '+enemies[s.track][0]+'　'+monsterRoute(s.track)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'再挑戰的菱形標記，紅色危險、綠色可擊敗。':'')+'選擇營火，回到火光所在的黃昏。</p><div class="campRow">';
+ const list=challenges(),tracking=trackedSpecies();
+ let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span><span>● 標記與追蹤</span></div><p class="small">'+(tracking?'追蹤 '+bestiary[tracking].row[0]+'　'+monsterRoute(tracking)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'淡紫菱形是曾經折返的地方。':'')+'選擇營火，回到火光所在的黃昏。</p><div class="campRow">';
  for(let o of [...camps].sort((a,b)=>Number(b.r===s.room)-Number(a.r===s.room)))if(s.lit[o.id])html+='<button class="option" data-camp="'+o.id+'">'+o.name+'</button>';
  html+='</div>';
- if(list.length)html='<button class="retryOpen" id="retryOpen">'+icon('sword')+' 再挑戰　'+ready+' / '+list.length+' 可擊敗</button>'+html;
+ if(list.length)html='<button class="retryOpen" id="retryOpen">'+icon('sword')+' 再挑戰　'+list.length+' 處</button>'+html;
  openDialog('足跡地圖　·　'+(s.phase?'昨日':'黃昏')+'　'+s.x+' · '+s.y,here(),html,[['返回',closeDialog]]);
  if(list.length)$('retryOpen').onclick=retryDialog;
  $('dialog').classList.add('chart');
@@ -180,7 +180,7 @@ function notesDialog(){
  openDialog('旅人手札','黃昏裡的筆記',openNotebook()+'<div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
 }
 function helpDialog(){
- openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>離村越遠，魔物通常越強。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。高代價的遭遇會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見只能估計危險。親自交手或在近處完成試打，圖鑑便能精算該個體的損血。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
+ openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>離村越遠，魔物通常越強。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。交戰失利或選擇先離開，足跡會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>初見留意外形和動作。交手或近處試打後，同種魔物的攻防會留在圖鑑，按 B 選「推演損血」可細算。迎戰失敗會退回原地，保留生命。按 Z 回溯時保留觀察。紅晶加攻，藍晶加防，遺物效果永久生效。</p><p><b>試刀與觀戰</b><br>碰面時選「模擬戰鬥」，或按 B 選擇已洞察的魔物。模擬不消耗生命，也不會取得素材。按住空白鍵加速，P 暫停，方向鍵右逐擊觀看，Esc 略過演出。設定可切換戰鬥速度。</p><p><b>委託鐵匠</b><br>擊敗魔物必得素材。按 F 在任何地方委託鍛造、拆解。按 I 換裝，G 翻看素材或遺物，B 追蹤目擊過的魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
 }
 function askRestart(){
  openDialog('新的旅程','重新出發？','<p>新的旅程會覆蓋自動存檔。手動存檔與看過的結局將保留。</p>',[['取消',closeDialog],['從頭開始',()=>begin(true)]])
@@ -192,7 +192,7 @@ function settingsDialog(){
   ['音量與提示','wave',mixerDialog],
   [still?'開啟動態':'減少動態','wave',()=>{still=!still;storeOptions();settingsDialog()}],
   ['戰鬥 · '+['標準','加速','直接結算'][playback],'claw',()=>{playback=(playback+1)%3;storeOptions();settingsDialog()}],
-  [confirmAll?'自動交戰':'每戰詢問','sword',()=>{confirmAll=!confirmAll;storeOptions();settingsDialog()}],
+  [confirmAll?'開啟熟敵一擊':'改為每戰詢問','sword',()=>{confirmAll=!confirmAll;storeOptions();settingsDialog()}],
   ['遊玩指南','book',helpDialog],
   ['下載離線版','download',offline],
  ];

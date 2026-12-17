@@ -77,11 +77,12 @@ function duel(k,x,y,kit=s.gear,r=s.room){
   const pair=(kit.includes('fang')||kit.includes('dawn'))&&turns%3===0||kit.includes('gale')&&turns%4===0;
   for(let i=0;i<(pair?2:1)&&foe>0;i++){
    const {f}=pose(),m=power(),pierce=penetration(m,f);
-   const damage=Math.max(0,m.atk-f+pierce)*(twice?2:1);
+   const shed=ability==='蛻殼'&&hits===0;
+   const damage=shed?0:Math.max(0,m.atk-f+pierce)*(twice?2:1);
    const broken=!!pierce&&m.atk<=f&&damage>0;
    foe=Math.max(0,foe-damage);hits++;
-   record({kind:'hero',damage,pierce,broken,twice,pair,extra:i===1,finish:!foe,overkill:!foe&&damage>=hp*2});
-   if(!damage){threshold=f-pierce+1;blocked=true;break}
+   record({kind:'hero',shed,damage,pierce,broken,twice,pair,extra:i===1,finish:!foe,overkill:!foe&&damage>=hp*2});
+   if(!damage&&!shed){threshold=f-pierce+1;blocked=true;break}
    if(boss&&foe>0){
     const next=foe*10<=hp*3?2:foe*10<=hp*6?1:0;
     if(next>phase){
@@ -100,7 +101,7 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  if(heal){life+=heal;record({kind:'heal',damage:heal,title:drains.map(t=>t[0]).join('、')})}
  const strike=beats.find(t=>t.kind==='hero')?.damage??0;
  turns=Math.max(turns,beats.at(-1).round);
- return {k,x,y,r,field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
+ return {k,x,y,r,species:speciesAt(k,x,y,r),skin:entry[5],field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
 }
 function showLoss(d,challenge=false){
  if(d.pass&&!challenge&&(s.spared[entryId(d)]||atlas.passages?.[entryId(d)]))return '可借道 · 不消耗生命';

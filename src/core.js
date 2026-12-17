@@ -156,8 +156,7 @@ function focusInfo(x,y){
  if(k==='keeper')return ['巡爐狸','牠沒有敵意，似乎想交換什麼。'];
  if(k==='crack'||k==='seal')return [k==='crack'?'龜裂的石壁':'金色封印','走近調查，這裡似乎藏著一條路。'];
  if(enemies[k]){
-  let d=duel(k,x,y);
-  return [d.name+(d.ability?' · '+d.ability:''),s.spared[o.id]?'已借道':fieldCard(d,true)]
+  return observation(o)
  }
  if(items[k])return items[k];
  if(k==='cat')return ['曬太陽的貓','牠的一隻耳朵轉向了你。'];
@@ -219,7 +218,18 @@ function fight(k,x,y,clicked,review=false){
  const d=duel(k,x,y),neutral=k==='keeper';
  if(k==='8'&&!review&&!d.pass){fx('warning');flash(x,y,'#fb8866')}
  let committed=false;
- const engage=()=>playClash(d,()=>settle('fight'));
+ // Always offer the same actions. A failed charge plays through the
+ // decisive hit, then falls back with no transfer of life or materials.
+ const mark=()=>{
+  if(!s.spared[id]&&!s.challenges?.[id]){(s.challenges??={})[id]=1;dirty=true}
+ };
+ const engage=()=>playClash(d,()=>{
+  if(!d.lethal)return settle('fight');
+  if(committed||s.taken[id]||keyAt(x,y)!==id)return;
+  committed=true;recordStudy(d);mark();closeDialog();flash(x,y,'#e3ad87');
+  toast(d.blocked?'劍刃彈開了，退回原地。':'腳步一晃，又回到了交手前。');
+  lockUntil=performance.now()+210;storeGame()
+ });
  const settle=action=>{
   if(committed)return;
   if(s.taken[id]||keyAt(x,y)!==id)return;
@@ -251,7 +261,7 @@ function fight(k,x,y,clicked,review=false){
   }
  };
  if(d.pass&&!review&&(!clicked||!s.spared[id])){settle('pass');return}
- if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&(insight(d)===2||!d.cost)&&d.cost<s.hp*.25){engage();return}
+ if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&!bosses[k]&&!['Y','beast','wyrm','warden'].includes(k)&&insight(d)>0&&d.hits===1&&!d.first&&!d.cost){engage();return}
  const specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。':'';
  let msg=(specialText?paras(specialText):'')+fieldCard(d);
  if(getHaul().total[k])msg+='<p class="small">戰利品　'+drops[k]+' ×1</p>';
@@ -261,14 +271,11 @@ function fight(k,x,y,clicked,review=false){
   opts.push(['與牠交談',()=>openDialog('巡爐狸','尾巴裡的火種','<p>「拿一顆凝膠核心來，我就把炭給你。公道吧？」</p><p>牠說，礦山那頭蜥蜴吞過一整座熔爐。</p>',[['回到狸身旁',()=>fight(k,x,y,true,true)]])]);
   if(getHaul().free[1]>0)opts.push(['用凝膠 ×1 交換',()=>settle('trade')])
  }
- if(!s.spared[id]&&(d.lethal||d.cost>=s.hp*.25)){
-  if(!s.challenges?.[id]){(s.challenges??={})[id]=1;storeGame()}
- }
- if(!d.lethal)opts.push(['迎戰',engage]);
+ opts.push(['迎戰',engage]);
  opts.push(['模擬戰鬥',()=>trialClash(d,()=>fight(k,x,y,true,true))]);
  opts.push(['調整裝備',()=>forgeUI(s.crafted.length?'gear':'forge',null,'',null,{k,x,y})]);
- opts.push(['先離開',closeDialog]);
- openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(d.ability||'近戰'),d.name,msg,opts);paintIcons($('copy'))
+ opts.push(['先離開',()=>{mark();closeDialog();storeGame()}]);
+ openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'遭遇　·　'+(o.profile[4]||'近戰'),d.name,msg,opts);paintIcons($('copy'))
 }
 function remember(id,title,body){
  if(!s.read[id]){s.read[id]=[here(),title,body];dirty=true}

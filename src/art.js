@@ -110,12 +110,12 @@ function drawObject(k,x,y,time){
   if(k==='gild'||k==='frost'||k==='moth')glow(a,b,24,k==='gild'?gold:skyBlue,.55);
   if(s.spared[pos])ctx.globalAlpha=.5;
   if(k==='8')houndArt(things.get(pos),a,b,time);
-  else if(!sleepingCreature(k,a,b,time,things.get(pos)))idleCreature(k,a,b,time,boss);
+  else if(!sleepingCreature(k,a,b,time,things.get(pos)))alertCreature(things.get(pos),a,b,time,boss);
   ctx.globalAlpha=1;
   distantMark(things.get(pos),time,a,b);
   traitBadge(things.get(pos),time,a,b);
   if(s.spared[pos])star(a+9,b-10,skyBlue,2);
-  if(s.track===k){for(let j=-3;j<=3;j++)box(a+j,b-20+f-Math.abs(j),2,2,'#ff9ab5')}
+  if(s.track&&trackedSpecies()===things.get(pos).species){for(let j=-3;j<=3;j++)box(a+j,b-20+f-Math.abs(j),2,2,'#ff9ab5')}
  }else if(k==='a'||k==='d'){
   glow(a,b,17,k==='a'?'#ff374f':'#378bff',.62);sprite('gem',a,z-2,k==='a'?{l:'#ff6374',k:'#ce1f51',z:'#862349'}:{l:'#65ceff',k:'#2482fb',z:'#3441b4'});star(a-5,b-5+f,ice,1);
  }else if(k==='m'||k==='n'){
@@ -573,7 +573,7 @@ const itemLooks={
 };
 const dropColors=['#86e9c2','#ad95d8','#ef8186','#e2dfb8','#e57b56','#b7cfe8','#64e0de','#efa25c','#916dbe','#ddcb9a','#6ad4fc','#eb7658','#e1b663'];
 function littleArt(name){
- let [group,id]=name.split(':'),mob=enemies[id];
+ let [group,id]=name.split(':'),mob=bestiary[id]?.row;
  let [kind,color]=itemLooks[id]||[];
  if(group==='enemy'){kind=mob[5];color=null}
  if(group==='part'){kind='shard';color=dropColors[Object.keys(drops).indexOf(id)%dropColors.length]}

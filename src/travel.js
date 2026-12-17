@@ -79,8 +79,8 @@ function traveler(a,b,t,phase,step,cut){
   ctx.restore()
  }
 }
-function idleCreature(k,a,b,time,boss){
- const id=enemies[k][5],rows=sprites[id],pal={...colors,...swatches[id]};
+function idleCreature(k,a,b,time,boss,id=enemies[k][5]){
+ const rows=sprites[id],pal={...colors,...swatches[id]};
  const z=time+(salt(a,b)%1037),breath=still?0:Math.sin(z/315);
  if(k==='beast'){paint(rows,a,b+15+Math.round(breath*1.5),pal,3);return}
  if(still){paint(rows,a,b+12,pal);return}
@@ -98,8 +98,9 @@ function idleCreature(k,a,b,time,boss){
  }
  if(k==='1'||k==='gild'){
   const bob=Math.round(Math.sin(z/287)*1.45);
-  const pic=stamp('blob'+id,12,9,()=>paint(rows,6,9,pal,1));
-  ctx.drawImage(pic,a-12+bob,b-6-bob,24-bob*2,18+bob);return
+  const w=Math.max(...rows.map(r=>r.length)),h=rows.length;
+  const pic=stamp('blob'+id,w,h,()=>paint(rows,w/2,h,pal,1));
+  ctx.drawImage(pic,a-w+bob,b+12-h*2-bob,2*w-bob*2,h*2+bob);return
  }
  if(k==='3'||k==='nettle'||k==='mother')for(let i=0;i<3;i++)box(a+12*Math.sin(z/673+i*6.9),b-(z/51+i*11)%27,2,2,'#d1f9859e');
  const hover=k==='7'||k==='hollow'||k==='c'||k==='abyss';
