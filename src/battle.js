@@ -1,10 +1,9 @@
-// Battle playback. A rehearsal never receives the encounter's settle closure.
+// The same settlement closure handles both the arena and familiar no-loss victories.
 let film=null,mapCut=null;
 function playClash(d,done){
  if(film)return;
- if(playback===2){done();return}
  // Slay trivial foes on the field, without interrupting travel.
- if(!d.lethal&&!d.boss&&d.hits===1&&d.beats[0].kind==='hero'&&!['beast','wyrm'].includes(d.k)){
+ if(!d.spar&&!d.lethal&&!d.boss&&d.hits===1&&d.beats[0].kind==='hero'&&!['beast','wyrm'].includes(d.k)){
   const [dx,dy]=dirs[s.face];
   done();
   acoustic.strike(d,d.beats[0],dx*.38);
@@ -12,7 +11,7 @@ function playClash(d,done){
   if(!modal&&!still)mapCut={x:s.x,y:s.y,room:s.room,t:performance.now(),dx,dy,d};
   return
  }
- startFilm(d,{done,trial:false})
+ startFilm(d,{done})
 }
 function fieldStrike(now){
  if(!mapCut)return;
@@ -41,25 +40,18 @@ function fieldStrike(now){
  ctx.fillStyle=heavy?gold:ice;const tag=(heavy?'碾壓 ':'一擊 ')+d.strike+(d.heal?'　+'+d.heal:'');
  ctx.strokeText(tag,X,Y-16-19*u);ctx.fillText(tag,X,Y-16-19*u);ctx.restore()
 }
-function trialClash(d,back,other=null,name=''){
- if(film)return;
- if(!other&&d.kit.some(Boolean))other=duel(d.k,d.x,d.y,[...gearSlots],d.r);
- const choices=[d,other],labels=name?['試裝 · '+name,'目前裝備']:['目前裝備','卸裝對照'];
- startFilm(d,{trial:true,back,choices,labels,index:0})
-}
-function schedule(d,trial){
+function schedule(d){
  const kind=weaponClass(d.kit[0]),boss=!!d.boss;
- const intro=boss?1250:trial?540:230;
+ const intro=boss?1250:230;
  const events=d.beats.map(e=>{
   const mine=e.kind==='hero',next=e.extra||e.second;
   const style=mine?kind:'foe';
   const heavy=mine?['hammer','axe'].includes(style):boss||['6','beast','wyrm'].includes(d.k);
   let span=next?270:heavy?561:mine&&style==='knife'?310:mine&&style==='pair'?351:401;
-  if(trial)span=Math.round(span*1.21);
   return {event:e,span,heavy,style,next}
  });
  const span=events.reduce((v,f)=>v+(['hero','foe'].includes(f.event.kind)?f.span:0),0);
- const pace=Math.min(1,(boss?11800:trial?8900:4400)/Math.max(1,span));
+ const pace=Math.min(1,(boss?11800:4400)/Math.max(1,span));
  let t=intro;
  const frames=events.map(({event:e,span,heavy,style,next})=>{
   const stop=e.finish?(boss?131:78):!e.damage?44:heavy||e.broken?67:next?30:47;
@@ -69,44 +61,38 @@ function schedule(d,trial){
   const part={event:e,at:t,length,impact,release,heavy,style};
   t+=length;return part
  });
- return {frames,intro,end:t,total:t+(trial?405:boss?752:419)}
+ return {frames,intro,end:t,total:t+(boss?752:419)}
 }
 function weaponClass(id){
  return ({sprout:'knife',hammer:'hammer',axe:'axe',fang:'pair',gale:'pair',dawn:'pair',mute:'rune',eclipse:'rune',emberblade:'rune'})[id]||'sword'
 }
 function startFilm(d,options){
  acoustic.clear('combat');
- const {trial,index,labels}=options;
  stopWalk();modal=true;
  $('veil').hidden=true;$('game').inert=true;
  $('clash').hidden=false;$('clash').classList.toggle('stationary',still);
  const biome=battleBiome(d);
  const b=film={...options,d,biome,backdrop:backdrop(biome),edge:itemLooks[d.kit[0]]?.[1]||'#a4e2ff',
   accent:bossColors[d.k]||({b:'#a1ffa2',c:'#79d7ff',y:'#fd9754','7':'#85fff2','3':'#c7ff57',moth:'#a689ff',frost:'#7bdfff','1':'#73edd0'})[d.k]||'#ffac69',
-  ...schedule(d,trial),time:0,last:0,hit:-1,paused:false,rush:false,speed:trial?1:playback===1?2:1,finished:false};
- $('battleMode').textContent=trial?'模擬戰鬥':d.boss?'首領戰':'交鋒';
- $('zoneName').textContent=trial?labels[index]:here();
- $('battleTag').textContent=trial?'不消耗生命':d.ability||'近戰';
+  ...schedule(d),time:0,last:0,hit:-1,paused:false,rush:false,speed:preferredSpeed(),skippable:canFinishQuickly(d)};
+ $('battleMode').textContent=d.spar?'叩盾切磋':d.boss?'首領戰':'交鋒';
+ $('zoneName').textContent=here();
+ $('battleTag').textContent=d.ability||'近戰';
  $('monsterTitle').textContent=d.name;
  $('playerMax').textContent=' / '+d.maximum;$('foeMax').textContent=' / '+d.hp;
  $('armName').textContent=patterns[d.kit[0]]?.name||'旅人之劍';
  $('pHit').hidden=$('mHit').hidden=$('phaseTitle').hidden=true;
- $('impactNote').textContent=foundField(d.k,d.field)?d.field.detail:(d.ward?d.boss.gift:trial?'模擬戰鬥':d.first?'敵方搶先出手':'旅人先手');
- $('compareClash').hidden=!trial||!options.choices[1];
- if(trial)$('compareClash').textContent=labels[1-index].replace('試裝 · ','試裝 ');
- $('backClash').hidden=!trial;
- $('againClash').hidden=$('traceClash').hidden=$('battleRecord').hidden=true;
- $('traceClash').textContent='逐擊明細';
- $('stepClash').hidden=$('skipClash').hidden=$('holdClash').hidden=$('speedClash').hidden=false;
- $('skipClash').textContent=trial?'看結果':'略過';
+ $('impactNote').textContent=foundField(d.k,d.field)?d.field.detail:(d.ward?d.boss.gift:d.first?'敵方搶先出手':'旅人先手');
+ $('skipClash').hidden=!b.skippable;
+ $('speedClash').title='按住空白鍵暫時加速至 '+(highSpeed()?4:2)+' 倍';
  $('battleDur').firstElementChild.style.width='0%';
- $('holdClash').textContent='暫停';$('speedClash').textContent=b.speed===2?'原速':'加速';
+ $('holdClash').textContent='暫停';$('speedClash').textContent='速度 ×'+b.speed;
  $('clash').style.setProperty('--accent',b.accent);
  $('arena').classList.toggle('bossDuel',!!d.boss);
  $('introName').textContent=d.name;
  $('introRank').textContent=d.boss?.titles[0]||'';
  $('arrival').hidden=!d.boss;
- if(d.boss&&!options.seeking)acoustic.phase(d,0);
+ if(d.boss)acoustic.phase(d,0);
  updateMeters(b,null);
  $('holdClash').focus({preventScroll:true});
  paintClash(b)
@@ -177,22 +163,7 @@ function impact(b,e,quiet){
 function stopFilm(finish){
  const b=film;if(!b)return;
  acoustic.clear('combat');film=null;$('clash').hidden=true;
- if(b.trial){b.back();return}
  if(finish)b.done()
-}
-function endTrial(b){
- b.finished=true;b.paused=true;
- const d=b.d,other=b.choices[1-b.index];
- if(d.kit.every((id,i)=>id===s.gear[i]))recordStudy(d,true);
- let bonus='';
- if(other&&!d.lethal&&!other.lethal){
-  const delta=other.cost-d.cost;
-  const label=b.labels[1-b.index].replace('卸裝對照','卸裝').replace('試裝 · ','');
-  bonus='　·　'+(delta===0?'損血相同':'比'+label+(delta>0?'少損 ':'多損 ')+Math.abs(delta)+' HP')
- }
- $('impactNote').innerHTML='<strong>'+showLoss(d,true)+'</strong><span>'+combatFindings(d)+bonus+'</span>';
- $('stepClash').hidden=$('skipClash').hidden=$('holdClash').hidden=$('speedClash').hidden=true;
- $('againClash').hidden=$('traceClash').hidden=false;$('backClash').focus({preventScroll:true});
 }
 function advanceFilm(b,ms,quiet=false){
  b.time=Math.min(b.total,ms);
@@ -218,35 +189,35 @@ function advanceFilm(b,ms,quiet=false){
  }
  $('battleDur').firstElementChild.style.width=b.time/b.total*100+'%';
  paintClash(b);
- if(b.time>=b.total){if(b.trial)endTrial(b);else stopFilm(true)}
+ if(b.time>=b.total)stopFilm(true)
 }
 function runClash(t){
  const b=film,elapsed=b.last?Math.max(0,Math.min(180,t-b.last)):0;
- b.last=t;if(!b.paused)advanceFilm(b,b.time+elapsed*(b.rush?4:b.speed))
+ b.last=t;if(!b.paused)advanceFilm(b,b.time+elapsed*(b.rush?(highSpeed()?4:2):b.speed))
 }
 function pauseFilm(){
- if(!film||film.finished)return;
+ if(!film)return;
  film.paused=!film.paused;if(film.paused)acoustic.clear('combat');$('holdClash').textContent=film.paused?'繼續':'暫停'
 }
 function stepFilm(){
- const b=film;if(!b||b.finished)return;
+ const b=film;if(!b)return;
  if(!b.paused)pauseFilm();
  const part=b.frames[b.hit+1];advanceFilm(b,part?part.impact+part.length*.105:b.total)
 }
 function fastFilm(){
- if(!film||film.finished)return;
- film.speed=film.speed===1?2:1;
- $('speedClash').textContent=film.speed===1?'加速':'原速'
+ if(!film)return;
+ cycleSpeed();
+ film.speed=preferredSpeed();
+ $('speedClash').textContent='速度 ×'+film.speed
 }
-function replayFilm(other=false){
- const b=film;if(!b?.trial)return;
- const {back,choices,labels}=b,index=other?1-b.index:b.index;
- if(choices[index])startFilm(choices[index],{back,choices,labels,index,trial:true})
+function preferredSpeed(){
+ return playback===4&&highSpeed()?4:playback?2:1
+}
+function cycleSpeed(){
+ const n=preferredSpeed();playback=n===1?1:n===2&&highSpeed()?4:0;storeOptions()
 }
 function skipFilm(){
- if(!film)return;
- acoustic.clear('combat');if(!film.trial)stopFilm(true);
- else if(!film.finished)advanceFilm(film,film.total,true)
+ if(film?.skippable)stopFilm(true)
 }
 function battleKeys(ev,k){
  const b=film;
@@ -254,14 +225,12 @@ function battleKeys(ev,k){
  ev.preventDefault();
  if(k===' '){b.rush=true;return}
  if(ev.repeat)return;
- if(k==='escape'){if(!$('battleRecord').hidden)toggleTrace();else if(b.trial)stopFilm(false);else skipFilm()}
+ if(k==='escape')skipFilm();
  if(k==='p')pauseFilm();
  if(k==='arrowright')stepFilm()
 }
 $('holdClash').onclick=pauseFilm;$('stepClash').onclick=stepFilm;$('speedClash').onclick=fastFilm;
-$('skipClash').onclick=skipFilm;$('againClash').onclick=()=>replayFilm();$('compareClash').onclick=()=>replayFilm(true);
-$('backClash').onclick=()=>stopFilm(false);
-
+$('skipClash').onclick=skipFilm;
 
 // Draw from the playback clock, including hit stop and boss reveals.
 function paintClash(b){
@@ -279,7 +248,7 @@ function drawExchange(b){
  const t=b.time,d=b.d,e=b.active,u=b.u||0,now=still?0:t,k=d.k;
  const boss=d.boss,hit=e&&['foe','hero'].includes(e.kind),mine=e?.kind==='hero',foe=e?.kind==='foe';
  const a=actionPose(b),stage=b.current?.phase||0,phase=e?.kind==='shift';
- const finish=b.frames.find(f=>f.event.finish),dead=finish&&t>=finish.impact;
+ const finish=b.frames.find(f=>f.event.finish),dead=!d.spar&&finish&&t>=finish.impact;
  const death=dead?within01((t-finish.impact)/(boss?647:327)):0,failed=b.current?.life===0;
  const load=still?0:a.load,run=still?0:a.reach,swing=still?0:a.swing;
  const retreat=hit&&!e.damage&&!e.dodge;
@@ -388,53 +357,16 @@ function drawExchange(b){
   }
   glow(hx,floorY-29,50,'#00eeac',.64*Math.sin(u*Math.PI))
  }
- if(dead&&!b.trial){
+ if(dead){
   const q=within01((t-b.end)/(b.total-b.end)),v=still?0:ramp(q);
   const x=ex-(ex-hx)*v,y=floorY-21-64*Math.sin(Math.PI*v);
   ctx.save();ctx.globalAlpha=ramp((death-.24)*2)*(1-v**5);
   glow(x,y,30,gold,.58*ctx.globalAlpha);ctx.drawImage(littleArt('part:'+k),x-24,y-24);ctx.restore()
  }
- if(t>=b.end&&!b.trial&&dead&&!b.reward){
+ if(t>=b.end&&dead&&!b.reward){
   b.reward=true;
   $('impactNote').innerHTML='<strong>'+drops[k]+' ×1</strong><span>'+showLoss(d,true)+' · '+combatFindings(d)+'</span>'
  }
  ctx.restore()
 }
 function sandColor(b){return valley[b.biome][9]}
-
-// A player can scrub back to an exact hit without touching the real save.
-function toggleTrace(){
- const b=film,log=$('battleRecord');
- if(!b?.trial||!b.finished)return;
- log.hidden=!log.hidden;
- $('traceClash').textContent=log.hidden?'逐擊明細':'收起明細';
- if(log.hidden)return;
- log.innerHTML='<div>選擇一筆，從這一擊繼續看</div>';
- b.d.beats.forEach((e,i)=>{
-  const [name,result]=impactLabel(b,e),button=document.createElement('button');
-  let detail=result;
-  if(e.kind==='hero'){
-   const defense=e.f-e.pierce;
-   detail='攻 '+e.attack+' − 防 '+defense;
-   if(e.twice)detail='('+detail+') × 2';
-   detail=e.shed?'外殼擋住第一擊':e.damage?detail+' = '+e.damage:'攻 '+e.attack+' 未超過防 '+defense;
-  }
-  if(e.kind==='foe'&&!e.dodge){
-   detail=e.piercing?'穿甲 '+e.a+(e.veil?' 減半':''):'攻 '+e.a+' − 防 '+e.beforeDef;
-   if(e.venom)detail='基礎 '+Math.max(0,e.a-e.beforeDef)+' + 毒 '+e.venom;
-   if(e.saved)detail+=' − '+e.saved;
-   if(e.absorb+e.sewn)detail+=' − '+(e.absorb+e.sewn);
-   detail=e.raw===0?'完全格擋':detail+' = '+e.damage
-  }
-  button.innerHTML='<em>'+e.round+'</em><span>'+name+'<small>'+detail+'</small></span><b class="'+(e.kind==='foe'?'loss':'safe')+'">'+(e.kind==='hero'?'敵 '+e.foe:e.kind==='shift'?'轉階':'我 '+e.life)+'</b>';
-  button.onclick=()=>{
-   const {back,choices,labels,index}=b;
-   startFilm(b.d,{trial:true,back,choices,labels,index,seeking:true});
-   pauseFilm();
-   const frame=film.frames[i];advanceFilm(film,frame.impact+frame.length*.105,true)
-  };
-  log.append(button)
- });
- log.scrollTop=0
-}
-$('traceClash').onclick=toggleTrace;

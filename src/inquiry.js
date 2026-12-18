@@ -1,11 +1,10 @@
 // The atlas remembers things the player learned, including after a rewind.
-// HP, spoils and physical changes belong to s instead. An interrupted trial
-// records nothing. Looking at a menu must never unlock an observation.
+// HP, spoils and physical changes belong to s instead. Legacy training
+// entries stay readable, but new entries require a real encounter.
 const folio=tale(inn,9,10,'m','獵人的拓印冊','皮革上有一排剪下來的足印。把交過手的魔物印在旁邊，同族的傷勢就能逐一比對。');
 
 const traitText={'蛻殼':'外殼能完全擋下第一擊，之後碎裂。','先攻':'比你先出手。','穿甲':'傷害越過防禦。','連擊':'每輪反擊兩次。','蝕毒':'毒傷會逐輪加深。','鐵壁':'厚甲擋下力道不足的攻擊。','古龍':'醒來後吐息變強。','逆時':'每次時針倒退，攻勢都會改變。'};
 const entryId=d=>idAt(d.r,d.x,d.y);
-const hereFoe=d=>d.r===s.room&&Math.abs(d.x-s.x)+Math.abs(d.y-s.y)===1&&!s.taken[entryId(d)];
 // Records in old saves are keyed by material family and tile. Compare
 // the species *at that tile* before sharing stats with another encounter.
 function insight(d){
@@ -15,16 +14,15 @@ function insight(d){
  if(!known)return 0;
  return s.read[folio.id]||note&&s.read[idAt(...note.slice(0,3))]?2:1
 }
-function recordStudy(d,trial=false){
+function recordStudy(d){
  const id=entryId(d);
- if(things.get(id)?.k!==d.k||trial&&!hereFoe(d))return;
+ if(things.get(id)?.k!==d.k)return;
  atlas.lastEncounter=id;
- if(!trial)learnField(d);
+ learnField(d);
  const byKind=(atlas.field??={})[d.k]??={};
  const log=byKind[id]??={};
- log[trial?'trial':'last']={species:d.species,loss:d.blocked?null:Math.min(d.start,d.cost),dead:d.lethal,heal:d.heal,phase:s.phase,
+ log.last={species:d.species,loss:d.blocked?null:Math.min(d.start,d.cost),dead:d.lethal,heal:d.heal,phase:s.phase,
   summary:combatFindings(d),effect:foundField(d.k,d.field)?d.field.name:'',atk:d.initial.atk,def:d.initial.def};
- if(trial)storeGame()
 }
 function combatFindings(d){
  const foes=d.beats.filter(e=>e.kind==='foe'),hero=d.beats.filter(e=>e.kind==='hero');
@@ -59,22 +57,27 @@ function baseNumbers(o){
  const [,hp,atk,def]=o.profile;return '血 '+hp+'　攻 '+atk+'　防 '+def
 }
 function observation(o){
- const [name,,,,trait]=o.profile;
- return [name+(trait?' · '+trait:''),s.spared[o.id]?'已借道':insight(o)?baseNumbers(o):'']
+ const [name]=o.profile;
+ return [name,s.spared[o.id]?'已借道':insight(o)?baseNumbers(o):'']
 }
 function fieldCard(d){
  const level=insight(d),o=things.get(entryId(d));
  const stats=level&&o?baseNumbers(o):'初見';
  const tactic=foundField(d.k,d.field)?'<div class="tactic">'+d.field.detail+'</div>':'';
  const note=bestiary[d.species]?.note;
- return '<div class="encounterBand">'+pix('enemy:'+d.species)+'<div><span>'+stats+'</span>'+
+ const ability=o?.profile[4]||'近戰';
+ const stamp=ability==='近戰'?'':pix('trait:'+ability);
+ const effect=ability!==d.ability?'已化解':traitText[ability]||'';
+ return '<div class="encounterBand">'+pix('enemy:'+d.species)+'<div><span>'+stats+'</span><div class="abilitySeal">'+stamp+'<b>'+ability+'</b> '+effect+'</div>'+
   (note?'<small>'+note+'</small>':'')+'</div></div>'+tactic+(level&&o?bossNote(d):'')
 }
-// A single plan is shared by simulation, combat and every preview.
+// Combat and the encounter panel share a single plan.
 // Direction-only actions require actual adjacency; travel time never
 // advances while someone browses equipment.
 function passReason(d){
  if(inLine(d.k,d.x,d.y,d.r))return '和郵差排成一列';
+ if(d.k==='8'&&hasRelic('whistle'))return '雙孔骨哨';
+ if(d.k==='5'&&hasRelic('orders')&&!s.phase)return '退役軍令';
  if(d.k==='8')return '從南面靠近';
  if(d.k==='5')return '昨日的軍禮';
  if(d.k==='7'&&s.bag.includes('lantern'))return '引魂燈';

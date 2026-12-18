@@ -35,8 +35,8 @@ class AudioContext{
 const runtime=js.slice(0,js.indexOf('let lastFrame='));
 const test=()=>{
  initFX();playing=true;loaded=true;
- const fight=(d)=>{trialClash(d,()=>{modal=false});assert.ok(film)};
- const shut=()=>{stopFilm(false);assert.equal(film,null);assert.equal(drawDepth(),0)};
+ const fight=(d)=>{startFilm(d,{done:()=>{modal=false}});assert.ok(film);return film};
+ const shut=()=>{assert.equal(film,null);assert.equal(drawDepth(),0)};
  const modes=new Set(),phases=new Set(),clips=new Set();
  // Sample every monster at charge, contact, hit stop and resolution.
  const images=new Set();
@@ -51,7 +51,7 @@ const test=()=>{
   s.gear=[id,null,'soul','time'];modes.add(id);
   reveal();paintGame(advance(130));assert.equal(drawDepth(),0);
   const original=JSON.stringify(s);
-  const d=atFoe(o);fight(d);
+  const d=atFoe(o),clip=fight(d);
   for(const f of film.frames){
    assert.ok(f.at<f.impact&&f.impact<f.release&&f.release<f.at+f.length);
    for(const t of [(f.at+f.impact)/2,f.impact,f.release-.1,f.release+(f.at+f.length-f.release)*.57]){
@@ -61,8 +61,7 @@ const test=()=>{
    clips.add(f.event.kind)
   }
   advanceFilm(film,film.total);
-  assert.ok(film.finished&&!$('againClash').hidden);
-  assert.equal(film.current.life,d.after);
+  assert.equal(clip.current.life,d.after);
   assert.equal(JSON.stringify(s),original);shut()
  }
  assert.deepEqual([...clips].sort(),['foe','heal','hero','shift']);
@@ -72,18 +71,21 @@ const test=()=>{
  s=newState();s.hp=132;s.gear[0]='sprout';
  const d=duel('2',58,56);assert.equal(d.cost,28);
  for(const low of [false,true]){
-  still=low;fight(d);pauseFilm();stepFilm();stepFilm();assert.equal(film.hit,1);fastFilm();pauseFilm();
-  for(let i=0;i<160&&!film.finished;i++)runClash(advance(16.67));
-  assert.ok(film.finished&&!$('againClash').hidden&&!$('traceClash').hidden);
-  assert.equal(film.current.life,104);
-  replayFilm();assert.equal(film.hit,-1);skipFilm();assert.ok(film.finished);
-  replayFilm(true);assert.equal(film.d.cost,35);skipFilm();shut();assert.equal(s.hp,132);
-  let committed=0;playClash(d,()=>committed++);skipFilm();skipFilm();assert.equal(committed,1);
+  still=low;playback=0;const clip=fight(d);pauseFilm();stepFilm();stepFilm();assert.equal(film.hit,1);
+  fastFilm();assert.equal(film.speed,2);skipFilm();assert.equal(film,clip);pauseFilm();
+  for(let i=0;i<240&&film;i++)runClash(advance(16.67));
+  shut();assert.equal(clip.current.life,104);assert.equal(s.hp,132);
+  grantRelic('pin');grantRelic('fang');s.taken[keyAt(55,61)]=1;s.def=20;
+  const other=habitats['1'].find(o=>!s.taken[o.id]);
+  let committed=0;playClash(atFoe(other),()=>committed++);fastFilm();
+  assert.equal(film.speed,4);skipFilm();skipFilm();assert.equal(committed,1);
   playClash(d,()=>committed++);film.rush=true;
   while(film)runClash(advance(22));
   assert.equal(committed,2)
  }
- console.log('Pause, step, 2x, 4x, replay, compare, skip, reduced motion and single settlement passed');
+ const icons=Object.keys(relics).map(id=>{littleArt('relic:'+id);return JSON.stringify(drawHeirloom(id))});
+ assert.equal(new Set(icons).size,icons.length);
+ console.log('Pause, step, 2x, 4x, quick settlement, reduced motion and relics passed');
  still=false;
  for(const o of camps){
   s=newState();s.room=o.r;s.x=o.x;s.y=o.y;s.hp=9;reveal();acoustic.world(advance(9000));

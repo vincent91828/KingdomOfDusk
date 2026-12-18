@@ -162,6 +162,14 @@ function monster(b,x,y,t,pose){
  const d=b.d,k=d.k,id=d.ability==='蛻殼'&&b.hit>=0?enemies[k][5]:d.skin,pic=sprites[id];
  const light=b.accent,pal=tintPalette({...colors,...swatches[id]},blink);
  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.globalAlpha*=fade;
+ if(d.spar){
+  ctx.scale(2.15,2.15);ctx.rotate(.12*hurt-.1*stride);
+  personArt(d.spar,0,-12,t);
+  const u=-7-swing*13;
+  beam(-5,-10,u,-24+swing*16,ink,4);beam(-5,-10,u,-24+swing*16,honey,2);
+  if(blink)glow(0,-16,18,ice,.55);
+  ctx.restore();return
+ }
  let idle=still?0:Math.sin(t/145),phase=b.current?.phase||0;
  let scale=d.boss||k==='beast'?5:['wyrm','6','8','9'].includes(k)?5:4;
  if(k==='1'||k==='gild'){

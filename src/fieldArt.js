@@ -16,10 +16,10 @@ function inkBadge(type,a,b){
  disk(a,b,7,7,ink);disk(a,b,6,6,stamp[0]);disk(a,b,5,5,'#192133');
  stamp[1].split('/').forEach((row,j)=>{for(let i=0;i<7;i++)if(row[i]==='x')box(a-3+i,b-3+j,1,1,stamp[0])})
 }
-function traitBadge(o,t,a,b){
+function fieldResponse(o,t,a,b){
  if(!o?.profile||s.spared[o.id])return;
  if(['2','nettle','scarab'].includes(o.k)&&hiddenWay(o.k,o.x,o.y,o.r))return;
- const k=o.k,hot=Math.abs(o.x-s.x)+Math.abs(o.y-s.y)===1||target&&o.x===target[0]&&o.y===target[1];
+ const k=o.k;
  const field=battlefield(k,o.x,o.y,o.r,s.gear),cued=foundField(k,field);
  if(k==='Y'&&s.phase){
   for(let i=0;i<8;i++)box(a-11+i*3,b+13,2,2,i===s.steps%8?honey:i<2?'#72f8eb':bronze)
@@ -27,12 +27,6 @@ function traitBadge(o,t,a,b){
  if(cued){
   glow(a,b,20,'#7cf8ec',.27);
   for(const j of [-1,1])box(a+j*10-2,b+10+Math.sin(t/300),5,1,'#a4ffea')
- }
- if(!hot&&!cued&&!s.bag.includes('watch')&&Math.hypot(o.x-s.x,o.y-s.y)>4.5)return;
- const type=cued?'順勢':o.profile[4];
- if(type){
-  const above=s.x===o.x&&s.y===o.y-1;
-  inkBadge(type,a+(s.x===o.x+1&&s.y===o.y?-13:13),above?b+9:b-(k==='8'?21:Math.min(21,Math.max(12,sprites[o.profile[5]].length*2-11))))
  }
 }
 function valveArt(o,a,b,t){

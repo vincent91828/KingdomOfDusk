@@ -34,14 +34,14 @@ function focusSpecies(){
 }
 function forgeUI(start='forge',item=null,news='',at=null,foe=null){
  const focus=foe?things.get(keyAt(foe.x,foe.y)):focusSpecies();
- let instance=focus?.id??null,estimate=null;
+ let instance=focus?.id??null;
  if(start==='book'&&!item)item=focus?.species||trackedSpecies();
  let section=start,sel=item,notice=news,station=at,confirmBreak=false,wantSlot=null;
  let container=$('dialog'),panel=$('copy');
  function move(v,index=null,msg=''){
   const top=section===v?panel.querySelector('.ledgerList')?.scrollTop||0:0;
   if(v==='book'&&!index){index=focus?.species||trackedSpecies();instance=focus?.id??null}
-  estimate=null;section=v;sel=index;notice=msg;confirmBreak=false;draw(top)
+  section=v;sel=index;notice=msg;confirmBreak=false;draw(top)
  }
  function draw(scroll=0){
   const {free,total}=getHaul(),plans=knownPlans();
@@ -51,14 +51,15 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    return sourcesFor(k).map(id=>'<button class="textLink" data-mob="'+id+'">'+bestiary[id].row[0]+'</button>').join('、')
   }
   const sourceNames=k=>sourcesFor(k).map(id=>bestiary[id].row[0]).join('、');
-  let keys=section==='forge'?plans:section==='gear'?s.crafted:section==='book'?mobKeys:section==='parts'?Object.keys(total):s.bag;
+  let keys=section==='forge'?plans:section==='gear'?s.crafted:section==='book'?mobKeys:section==='parts'?Object.keys(total):s.bag.slice().reverse();
   if(!keys.includes(sel))sel=section==='forge'?keys.find(recipeReady)||keys[0]:keys[0];
-  const stationName=station!=null?smiths[station][0]+'　·　'+smiths[station][1]:'暮溪村　·　伊芙的爐印';
-  let title=({forge:'鍛造委託',gear:'旅人裝備',parts:'素材袋',book:'魔物圖鑑',relics:'永久遺物'})[section];
+  const smith=station??nearbyStation(),available=canForge();
+  const stationName=smith>=0?smiths[smith][0]+'　·　'+smiths[smith][1]:travelForge()?'隨身鍛造':byFire()?'營火鍛造':'鐵匠的手札';
+  let title=({forge:available?'鍛造委託':'鍛造配方',gear:'旅人裝備',parts:'素材袋',book:'魔物圖鑑',relics:'永久遺物'})[section];
   let banner=section==='forge'?stationName:({gear:'行裝',parts:'行囊',book:'野外觀察',relics:'沿途拾得'})[section];
   const curr=stats();
-  let controls='<div class="ledgerTabs">'+Object.entries(tabs).map(([key,name])=>'<button data-page="'+key+'" aria-pressed="'+(key===section)+'">'+icon(tabIcon[key])+name+'</button>').join('')+'</div>';
-  let intro=section==='forge'?(station!=null?smiths[station][2]:'可隨時委託鍛造，拆解會退回全部素材。收集材料、尋找圖紙或拜訪鐵匠都能學到新配方。'):'';
+  let controls='<div class="ledgerTabs">'+Object.entries(tabs).map(([key,name])=>'<button data-page="'+key+'" aria-pressed="'+(key===section)+'">'+icon(tabIcon[key])+(key==='forge'&&!available?'配方':name)+'</button>').join('')+'</div>';
+  let intro=section==='forge'?(station!=null?smiths[station][2]:available?'拆解會退回全部素材。':'靠近鐵匠或爐臺'+(hasRelic('file')?'、已點亮的營火':'')+'，就能鍛造與拆解。暮溪村的爐火在旅店南邊。'):'';
   let info=notice?'<div class="smithMsg" role="status">'+notice+'</div>':intro?'<div class="smithQuote">'+intro+'</div>':'';
   if(section==='gear')info+='<div class="fullKit">'+slotRow(true)+'</div>';
   if(foe&&section!=='book'){
@@ -75,7 +76,11 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
     badge=slain?'已清除 '+slain:all.some(o=>s.trades[o.id])?'已交換':all.some(o=>insight(o))?'已記錄':'目擊'
    }
    else if(section==='parts'){graphic='part:'+key;name=drops[key];sub=sourceNames(key);badge='× '+(free[key]||0)}
-   else if(section==='relics'){graphic='pixel:gem';name=relics[key][0];sub='永久生效'}
+   else if(section==='relics'){
+    const title=relics[key][0]+(relicPowers[key]?' · '+relicPowers[key][0]:'');
+    list+='<button class="ledgerEntry '+(key===s.bag.at(-1)?'latest':'')+'" data-sel="'+key+'" aria-label="'+title+'" title="'+title+'" aria-pressed="'+(sel===key)+'">'+pix('relic:'+key)+'</button>';
+    continue
+   }
    else{
     let p=patterns[key],worn=s.gear.includes(key);
     graphic='gear:'+key;name=p.name;sub=slots[p.slot];
@@ -94,9 +99,6 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
 
    if(curr.pierce!==after.pierce||curr.ratio!==after.ratio)diff+='<span>試裝穿透 '+after.pierce+' 點 + '+after.ratio+'%</span>';
    let html='<div class="preview">'+diff+'</div>';
-   if(foe){
-    html+='<div class="smithCommands">'+uiButton('test'+pos,'試裝模擬','primary')+'</div>'
-   }
    return html
   }
   if(sel&&(section==='forge'||section==='gear')){
@@ -114,14 +116,16 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
     }
    }
    let actions='';
-   if(!own){
+   if(!own&&!available){
+    actions=recipeReady(sel)?'<span class="safe">素材已齊，等待開爐</span>':''
+   }else if(!own){
     actions=uiButton('make'+dest,'鍛造並裝備','primary',!recipeReady(sel))+uiButton('make','只鍛造','',!recipeReady(sel))
    }else if(confirmBreak){
     detail+='<p class="warning">拆解後會卸下這件裝備，所有材料全數退回。</p>';
     actions=uiButton('confirm','確定拆解','danger')+uiButton('cancel','取消')
    }else{
     actions=pos!==-1?uiButton('off'+pos,'卸下','primary'):uiButton('wear'+dest,s.gear[dest]?'替換'+patterns[s.gear[dest]].name:'穿戴裝備','primary');
-    actions+=section==='forge'?uiButton('scrap','拆解'):uiButton('plan','查看配方')
+    actions+=section==='forge'?(available?uiButton('scrap','拆解'):''):uiButton('plan','查看配方')
    }
    detail+='<div class="smithCommands">'+actions+'</div>'
   }else if(sel&&section==='book'){
@@ -142,14 +146,8 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    const dropKnown=roster.some(o=>s.taken[o.id]);
    detail+='<p><b>素材</b>　'+(dropKnown?drops[family]+'　持有 '+(free[family]||0):'尚未取得')+'</p>';
    if(note)detail+='<div class="ledgerRule">'+note[1]+'</div><p>'+study[3]+seenAdvice(family,study)+'</p>';
-   if(estimate===instance&&rank){
-    const plan=atFoe(selected);
-    const outcome=plan.lethal?showLoss(plan,true):'戰後 '+plan.after+' HP'+(plan.heal?'　含回復 '+plan.heal:'');
-    detail+='<div class="ledgerRule" data-estimate>'+(s.taken[instance]?'殘影':hereFoe(selected)?'目前站位':'正面交戰')+' · '+(s.phase?'昨日':'黃昏')+'</div>'+matchTable(plan)+'<div class="trialDiff">'+outcome+'</div>'
-   }
-   detail+='<div class="smithCommands">'+(rank?uiButton('estimate',estimate===instance?'收起推演':'推演損血'):'')+
+   detail+='<div class="smithCommands">'+
     (rest.length||tracked?uiButton('track',tracked?'取消追蹤':'追蹤已見個體','primary'):'')+
-    (rank===2||hereFoe(selected)?uiButton('simulate','模擬戰鬥'):'')+
     (dropKnown?uiButton('part','素材用途'):'')+'</div>'
   }else if(sel&&section==='parts'){
    detail=hero('part:'+sel,drops[sel],'可用 '+free[sel]+'　·　累計取得 '+total[sel]);
@@ -157,13 +155,14 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    let matches=plans.filter(k=>patterns[k].cost[sel]);
    detail+=matches.length?matches.map(k=>'<button class="matchLine" data-plan="'+k+'">'+pix('gear:'+k)+patterns[k].name+'<small>需要 '+patterns[k].cost[sel]+' 份</small></button>').join(''):'<p class="hint">還沒找到相關圖紙。拜訪其他鐵匠，或留意散落的文獻。</p>'
   }else if(sel&&section==='relics'){
-   detail=hero('pixel:gem',relics[sel][0],'永久生效');detail+='<p>'+relics[sel][1]+'</p><p class="hint">不佔裝備欄，繼續旅程時仍然有效。</p>'
+   detail=hero('relic:'+sel,relics[sel][0],relicSource(sel)+'　·　永久生效')+relicDescription(sel);
+   detail+='<div class="smithCommands">'+uiButton('replay','重看取得演出')+'</div>'
   }
   const empty=({gear:'還沒鍛造裝備，先看看伊芙的配方。',parts:'擊敗魔物後，素材會自動收進袋裡。',book:'走近魔物，圖鑑就會記下牠的樣子。',relics:'打開藏在各地的寶箱，尋找永久遺物。'})[section];
-  let html=controls+info+(keys.length?'<div class="ledgerBody"><div class="ledgerList">'+list+'</div><div class="ledgerDetail">'+detail+'</div></div>':'<div class="emptyLedger">'+pix(section==='book'?'enemy:1':'pixel:chest')+'<span>'+empty+'</span>'+uiButton('toforge','查看鍛造')+'</div>');
+  let html=controls+info+(keys.length?'<div class="ledgerBody"><div class="ledgerList">'+list+'</div><div class="ledgerDetail">'+detail+'</div></div>':'<div class="emptyLedger">'+pix(section==='book'?'enemy:1':'pixel:chest')+'<span>'+empty+'</span>'+uiButton('toforge',available?'查看鍛造':'查看配方')+'</div>');
   if(section==='relics'&&s.marks.length)html+='<div class="smithQuote">王國印記　'+s.marks.join('、')+'</div>';
   openDialog(banner,title,html,foe?[['回到交戰',()=>fight(foe.k,foe.x,foe.y,true,true)],['離開',closeDialog]]:[]);
-  container.classList.add('ledger');paintIcons(panel);
+  container.classList.add('ledger');container.classList.toggle('relicShelf',section==='relics');paintIcons(panel);
   const oldList=panel.querySelector('.ledgerList'),active=panel.querySelector('.ledgerEntry[aria-pressed=true]');
   if(oldList&&active){
    oldList.scrollTop=scroll;
@@ -184,16 +183,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    }
    if(!cmd)return;
    let name=patterns[sel]?.name;
-   if(cmd==='estimate'){estimate=estimate===instance?null:instance;return draw(oldList.scrollTop)}
-   if(cmd==='simulate'){
-    const study=atFoe(things.get(instance));
-    if(insight(study)===2||hereFoe(study))trialClash(study,()=>draw(oldList.scrollTop));
-    return
-   }
-   if(cmd.startsWith('test')&&foe){
-    const test=wornWith(sel,Number(cmd.at(-1)));
-    return trialClash(duel(foe.k,foe.x,foe.y,test),()=>draw(oldList.scrollTop),duel(foe.k,foe.x,foe.y),patterns[sel].name)
-   }
+   if(cmd==='replay')return showRelic(sel,'遺物回憶',()=>draw(oldList.scrollTop));
    if(cmd==='toforge')return move('forge');
    if(cmd==='part')return move('parts',bestiary[sel].family);
    if(cmd==='plan')return move('forge',sel);
@@ -209,8 +199,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    if(cmd.startsWith('wear')&&commitGear('equip',sel,+cmd.at(-1)))return move(section,sel,'已裝備 '+name+'。');
    if(cmd.startsWith('off')&&commitGear('remove',sel,+cmd.at(-1)))return move(section,sel,'已卸下 '+name+'。')
   }
-  if(estimate!==null)panel.querySelector('[data-estimate]')?.scrollIntoView({block:'nearest'});
-  let focusButton=estimate!==null?panel.querySelector('[data-do=estimate]'):active||panel.querySelector('[data-page][aria-pressed=true]');focusButton?.focus({preventScroll:true})
+  let focusButton=active||panel.querySelector('[data-page][aria-pressed=true]');focusButton?.focus({preventScroll:true})
  }
  draw()
 }

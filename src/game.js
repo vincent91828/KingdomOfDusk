@@ -1,5 +1,5 @@
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 荒野圖鑑</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 遺物與權能</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -7,7 +7,7 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V14'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V15'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
@@ -38,6 +38,9 @@ function update(){
  }
  $('max').textContent='/ '+s.max;$('life').style.width=s.hp/s.max*100+'%';
  document.querySelector('[data-act="undo"]').disabled=undoStack.length===0;
+ const watch=document.querySelector('[data-act="rewind"]');
+ watch.hidden=!hasRelic('watch');watch.disabled=!undoStack.length;
+ $('forgeAction').textContent=canForge()?'鍛造':'配方';
  updateLook()
 }
 function titleState(){
@@ -63,7 +66,7 @@ function nav(action){
  if(modal)return;
  if(!playing&&!['sound','full','settings','help'].includes(action))return;
  stopWalk();
- ({map:mapDialog,notes:notesDialog,bag:bagDialog,forge:()=>forgeUI(),gear:()=>forgeUI('gear'),book:()=>forgeUI('book'),undo,settings:settingsDialog,help:helpDialog,sound:soundToggle,full:()=>{try{(document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen())?.catch(()=>{if(playing)toast('這個視窗無法切換全螢幕')})}catch{}}})[action]?.()
+ ({map:mapDialog,notes:notesDialog,bag:bagDialog,relics:()=>forgeUI('relics'),forge:()=>forgeUI(),gear:()=>forgeUI('gear'),book:()=>forgeUI('book'),undo,rewind:rewindMenu,settings:settingsDialog,help:helpDialog,sound:soundToggle,full:()=>{try{(document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen())?.catch(()=>{if(playing)toast('這個視窗無法切換全螢幕')})}catch{}}})[action]?.()
 }
 function dismissRide(){
  if(passage?.kind!=='cable')return false;
@@ -124,7 +127,7 @@ document.addEventListener('keydown',ev=>{
   if(ev.repeat&&(k==='enter'||k===' ')){ev.preventDefault();return}
   if(k==='escape'){ev.preventDefault();closeDialog();return}
   if(!ev.repeat&&$('dialog').classList.contains('ledger')){
-   const other=({f:'forge',i:'gear',b:'book',g:'parts'})[k];
+   const other=({f:'forge',i:'gear',b:'book',g:'parts',l:'relics'})[k];
    if(other){ev.preventDefault();$('copy').querySelector('[data-page="'+other+'"]')?.click();return}
   }
   if(dirKeys[k]&&k.startsWith('arrow')){
@@ -151,7 +154,7 @@ document.addEventListener('keydown',ev=>{
   if(document.activeElement.tagName==='BUTTON'&&k!=='e')return;
   ev.preventDefault();if(!pullBell(k,performance.now())){stopWalk();investigate()}return
  }
- let act=({z:'undo',m:'map',j:'notes',i:'gear',b:'book',g:'bag',f:'forge',escape:'settings','?':'help'})[k];
+ let act=({z:'undo',r:'rewind',m:'map',j:'notes',i:'gear',b:'book',g:'bag',l:'relics',f:'forge',escape:'settings','?':'help'})[k];
  if(act){ev.preventDefault();nav(act)}
 });
 document.addEventListener('keyup',e=>{releaseBell(e.key.toLowerCase());if(e.key===' '&&film)film.rush=false;if(dirKeys[e.key.toLowerCase()]===held)held=''});

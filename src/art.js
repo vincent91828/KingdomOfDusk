@@ -113,7 +113,7 @@ function drawObject(k,x,y,time){
   else if(!sleepingCreature(k,a,b,time,things.get(pos)))alertCreature(things.get(pos),a,b,time,boss);
   ctx.globalAlpha=1;
   distantMark(things.get(pos),time,a,b);
-  traitBadge(things.get(pos),time,a,b);
+  fieldResponse(things.get(pos),time,a,b);
   if(s.spared[pos])star(a+9,b-10,skyBlue,2);
   if(s.track&&trackedSpecies()===things.get(pos).species){for(let j=-3;j<=3;j++)box(a+j,b-20+f-Math.abs(j),2,2,'#ff9ab5')}
  }else if(k==='a'||k==='d'){
@@ -399,7 +399,11 @@ function special(o,t){
   }
   case 'grave':case 'tomb':
    disk(a,b-5,8,8,'#777e91');box(a-8,b-6,17,16,'#777e91');box(a-6,b-9,3,18,'#b0b3ab');
-   box(a-11,b+8,23,5,'#484f66');box(a-10,b+8,21,1,'#9ca49e');box(a-1,b-7,2,11,'#4e5261');box(a-4,b-3,8,2,'#4e5261');if(k==='grave')flowers(a,b+7,'#f6daba',4);break;
+   box(a-11,b+8,23,5,'#484f66');box(a-10,b+8,21,1,'#9ca49e');box(a-1,b-7,2,11,'#4e5261');box(a-4,b-3,8,2,'#4e5261');if(k==='grave')flowers(a,b+7,'#f6daba',4);
+   else if(hasRelic('lantern')&&Math.hypot(x-s.x,y-s.y)<4){
+    glow(a,b-6,16,'#8cf3ee',.28);star(a,b-14+f,'#b7fff6',2)
+   }
+   break;
   case 'sign':
    box(a-2,b,5,12,'#543037');box(a-1,b,2,10,'#b7814a');
    box(a-12,b-12,25,15,'#422d35');box(a-11,b-11,23,12,'#ba7b4e');box(a-10,b-10,21,2,'#ecca80');
@@ -576,6 +580,9 @@ const dropColors=['#86e9c2','#ad95d8','#ef8186','#e2dfb8','#e57b56','#b7cfe8','#
 function littleArt(name){
  let [group,id]=name.split(':'),mob=bestiary[id]?.row;
  let [kind,color]=itemLooks[id]||[];
+ if(group==='relic')return relicArt(id);
+ if(group==='trait')return stamp(name,48,48,()=>{ctx.scale(3,3);inkBadge(id,8,8)});
+ if(group==='witness')return stamp(name,48,48,()=>personArt({role:id,x:0},24,28,0));
  if(group==='enemy'){kind=mob[5];color=null}
  if(group==='part'){kind='shard';color=dropColors[Object.keys(drops).indexOf(id)%dropColors.length]}
  if(group==='pixel'){kind=id;color=null}

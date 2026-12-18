@@ -89,7 +89,13 @@ function visitPerson(o){
    openDialog(o.place,'紙上有一點鹽','<div class="foldedBird" aria-hidden="true"></div>'+paras(s.read.post[2]),[['把第一個角摺好',closeDialog]])
   }])
  }
- openDialog(s.phase?'昨日':here(),name,paras(line),buttons)
+ let after='';
+ if(inviteMatch(o)){
+  const c=contenders[o.role];
+  if(hasRelic(c.reward))after=paras(c.won);
+  else buttons.unshift(['叩盾邀戰',()=>offerMatch(o)])
+ }
+ openDialog(s.phase?'昨日':here(),name,paras(line)+after,buttons)
 }
 function openNotebook(){
  const pieces=girlSpots.map((p,i)=>s.meet?.[i]?'<span title="'+p[3]+'">◆</span>':'<span class="dim">◇</span>');

@@ -26,13 +26,13 @@ function stance(k,phase,rage,ward,entry=enemies[k]){
  }
  return {a,f,combo,piercing}
 }
-function duel(k,x,y,kit=s.gear,r=s.room){
- const field=battlefield(k,x,y,r,kit),entry=[...specimen(k,x,y,r)];
+function duel(k,x,y,kit=s.gear,r=s.room,opponent=null){
+ const field=battlefield(k,x,y,r,kit),entry=[...(opponent||specimen(k,x,y,r))];
  entry[2]=Math.max(0,entry[2]-field.attack);
  entry[3]=Math.max(0,entry[3]-field.armor);
  if(field.quiet||field.slow&&entry[4]==='連擊')entry[4]='';
  const [name,hp,atk,def,ability]=entry,boss=bosses[k],ward=!!boss&&s.bag.includes(boss.relic);
- const pass=inLine(k,x,y,r)||!!s.spared[keyAt(x,y,r)]||k==='5'&&s.phase===1||!!hiddenWay(k,x,y,r)||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
+ const pass=inLine(k,x,y,r)||!!s.spared[keyAt(x,y,r)]||k==='5'&&(s.phase===1||s.bag.includes('orders'))||k==='8'&&s.bag.includes('whistle')||!!hiddenWay(k,x,y,r)||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
  const initial=stats(kit),first=ability==='先攻'||kit.includes('basalt');
  const dodges=[s.bag.includes('wind')?'順風貝':'',s.bag.includes('feather')?'風羽披肩':'',kit.includes('time')?'時蝕懷錶':''].filter(Boolean);
  let amber=kit.includes('amber')?7:0,thread=s.bag.includes('thread')?12:0;
@@ -97,25 +97,17 @@ function duel(k,x,y,kit=s.gear,r=s.room){
  }
  const lethal=blocked||life<=0,cost=blocked?Infinity:s.hp-life;
  const drains=[['返魂指環',kit.includes('ashRing')&&60],['長青果',s.bag.includes('plum')&&3],['藥師的圍巾',s.bag.includes('fruitline')&&7],['琥珀獠牙',s.bag.includes('fang')&&6],['凝膠護符',kit.includes('dew')&&5],['暖爐手甲',kit.includes('coal')&&3],['噬魂戒指',kit.includes('soul')&&Math.floor(hp*.08)]].filter(p=>p[1]);
- const heal=lethal?0:Math.min(s.max-life,drains.reduce((v,p)=>v+p[1],0));
+ const heal=lethal||opponent?0:Math.min(s.max-life,drains.reduce((v,p)=>v+p[1],0));
  if(heal){life+=heal;record({kind:'heal',damage:heal,title:drains.map(t=>t[0]).join('、')})}
  const strike=beats.find(t=>t.kind==='hero')?.damage??0;
  turns=Math.max(turns,beats.at(-1).round);
- return {k,x,y,r,species:speciesAt(k,x,y,r),skin:entry[5],field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
+ return {k,x,y,r,spar:opponent?things.get(idAt(r,x,y)):null,species:speciesAt(k,x,y,r),skin:entry[5],field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
 }
 function showLoss(d,challenge=false){
  if(d.pass&&!challenge&&(s.spared[entryId(d)]||atlas.passages?.[entryId(d)]))return '可借道 · 不消耗生命';
  if(d.blocked)return (d.turns>1?'轉階後無法破防':'無法破防')+' · 攻擊需達 '+d.threshold;
  if(d.lethal)return '無法承受 · 第 '+d.beats.at(-1).round+' 回合倒下';
  return (d.cost?'損失 '+d.cost+' HP':d.hits===1?'一擊擊敗':'無傷擊敗')+(d.heal?'，回復 '+d.heal:'')
-}
-function summaryStats(d){
- return [d.strike,d.blocked?'—':d.turns,d.counters,d.lethal?'敗北':d.cost]
-}
-function matchTable(d,other=null){
- const row=(test,label)=>'<div><span>'+label+'</span>'+summaryStats(test).map((n,i)=>'<b class="'+(i===3?test.lethal?'loss':'safe':'')+'">'+n+'</b>').join('')+'</div>';
- const delta=other&&!(other.lethal||d.lethal)?d.cost-other.cost:0;
- return '<div class="matchStats"><div><span></span><span>首擊</span><span>回合</span><span>受擊</span><span>損血</span></div>'+row(d,'目前')+(other?row(other,'試裝'):'')+'</div>'+(delta?'<div class="trialDiff '+(delta>0?'safe':'loss')+'">試裝後'+(delta>0?'少損失 ':'多損失 ')+Math.abs(delta)+' HP</div>':'')
 }
 function bossNote(d){
  if(!d.boss)return '';

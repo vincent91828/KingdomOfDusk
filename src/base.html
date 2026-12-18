@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>暮鐘之國 · 荒野圖鑑</title>
+<title>暮鐘之國 · 遺物與權能</title>
 <style id="visuals">
 /*CSS*/
 </style>
@@ -23,7 +23,7 @@
 </svg>
 <h1>暮鐘之國</h1>
 <div class="subtitle">Kingdom of Dusk</div>
-<div class="chapter">荒野圖鑑</div>
+<div class="chapter">遺物與權能</div>
 <nav id="mainNav">
 <button id="play" class="ornate"><span id="playtext">開始旅程</span></button>
 <button id="newTitle" hidden>新的旅程</button>
@@ -61,13 +61,14 @@
 <div id="kit" aria-label="已裝備"></div>
 <div id="look" aria-live="polite"></div>
 <div class="actions">
-<button data-act="forge"><i data-icon="hammer"></i>鍛造<kbd>F</kbd></button>
+<button data-act="forge"><i data-icon="hammer"></i><span id="forgeAction">配方</span><kbd>F</kbd></button>
 <button data-act="gear"><i data-icon="sword"></i>裝備<kbd>I</kbd></button>
 <button data-act="book"><i data-icon="claw"></i>圖鑑<kbd>B</kbd></button>
 <button data-act="bag"><i data-icon="bag"></i>行囊<kbd>G</kbd></button>
 <button data-act="map"><i data-icon="map"></i>地圖<small aria-hidden="true" id="retryCount" hidden></small><kbd>M</kbd></button>
 <button data-act="notes"><i data-icon="book"></i>手札<kbd>J</kbd></button>
-<button data-act="undo"><i data-icon="undo"></i>回溯上次事件<kbd>Z</kbd></button>
+<button data-act="undo"><i data-icon="undo"></i>回溯<kbd>Z</kbd></button>
+<button data-act="rewind" hidden><i data-icon="undo"></i>懷錶<kbd>R</kbd></button>
 </div>
 </aside>
 </div>
@@ -110,14 +111,13 @@
   <div id="pHit" class="hitText" hidden></div><div id="mHit" class="hitText" hidden></div>
   <div id="arrival" hidden><span id="introRank"></span><strong id="introName"></strong></div>
   <div id="phaseTitle" hidden></div>
-  <div id="battleRecord" hidden aria-label="逐擊明細"></div>
+
  </div>
  <div id="impactNote" role="status"></div>
  <div id="battleDur"><div></div></div>
  <div id="fightControls">
   <button id="holdClash" title="P 暫停或繼續">暫停</button><button id="stepClash" title="方向鍵右逐擊觀看">下一擊</button><button id="speedClash" title="按住空白鍵可暫時加速">加速</button>
-  <button id="skipClash">略過</button><button id="againClash">重播</button><button id="traceClash" hidden>逐擊明細</button><button id="compareClash">卸裝對照</button>
-  <button id="backClash">返回</button>
+  <button id="skipClash">略過</button>
  </div>
 </section>
 </div>

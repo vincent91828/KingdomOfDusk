@@ -3,7 +3,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const source=fs.readFileSync('dist/index.html','utf8').match(/<script>([\s\S]*)<\/script>/)[1];new Function(source);
 const part=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
-const rules=part("'use strict';","// All world art")+part('const packedJourney=',"const icons=")+part("const endStory","// Only the area")+part("function backToFire","function bagDialog")+part("function schedule(d,trial)","function startFilm(d,options)");
+const rules=part("'use strict';","// All world art")+part('const packedJourney=',"const icons=")+part("const endStory","// Only the area")+part("function backToFire","function bagDialog")+part("function schedule(d)","function startFilm(d,options)");
 const test=()=>{
  let d,stepAnim,burst,gold='gold',lastToast,backing={};
  const localStorage={setItem:(k,v)=>backing[k]=v,getItem:k=>backing[k]??null};
@@ -15,6 +15,7 @@ const test=()=>{
  function closeDialog(){modal=false;d=null}
  function playClash(plan,done){assert.ok(plan.beats.length);done()}
  function fx(){}
+ function showRelic(id){openDialog('遺物',relics[id][0],'',[['收下',closeDialog]])}
  function rewardEffects(){}
  function sceneryEvent(){}
  function toast(n){lastToast=n}
@@ -60,6 +61,35 @@ const test=()=>{
  function trip(...route){for(let i=0;i<route.length;i+=2)go(route[i],route[i+1])}
  function status(n){console.log(n,JSON.stringify({room:s.room,phase:s.phase,hp:s.hp,max:s.max,atk:s.atk,def:s.def,relics:s.bag.length,marks:s.marks.length,kills:s.kills,steps:s.steps}))}
  function start(){s=newState();modal=false;d=null;playing=true;loaded=true;undoStack=[];atlas={};pins={};reveal()}
+ // V15. Only the learned powers may change the rules, never a menu visit.
+ start();s.taken[keyAt(55,61)]=1;
+ assert.ok(!canForge()&&!commitGear('craft','sprout'));assert.ok(!highSpeed());
+ checkpoint();grantRelic('pin');assert.ok(highSpeed());undo();assert.ok(!highSpeed());
+ s.x=57;s.y=63;assert.ok(canForge()&&commitGear('craft','sprout'));
+ s.x=58;s.y=60;assert.ok(!commitGear('break','sprout'));grantRelic('file');
+ assert.ok(byFire()&&commitGear('break','sprout'));s.x=70;assert.ok(!canForge());
+ grantRelic('pick');assert.ok(canForge());
+ s.atk=120;s.def=85;
+ const second=atFoe(habitats['1'].find(o=>!s.taken[o.id]));
+ assert.ok(!canFinishQuickly(second));grantRelic('fang');
+ assert.ok(canFinishQuickly(second));assert.ok(!canFinishQuickly(atFoe(habitats.moss[0])));
+ start();s.atk=120;s.def=60;
+ for(const [r,x,y,role] of witnesses){
+  const o=things.get(idAt(r,x,y)),match=contenders[role];if(!match)continue;
+  s.room=r;s.x=x;s.y=y+1;s.phase=+(role==='hunter');
+  assert.ok(!inviteMatch(o));grantRelic('buckler');visitPerson(o);choose('叩盾邀戰');choose('切磋');
+  assert.ok(hasRelic(match.reward)&&!s.taken[o.id]&&!s.kills);closeDialog();
+  undo();assert.ok(!hasRelic(match.reward));s.bag=[]
+ }
+ const previous=copy(s);delete previous.powerVersion;
+ assert.ok(migrate(previous).oldPowers&&!newState().oldPowers);
+ start();
+ for(const id of Object.keys(relics)){
+  assert.ok(grantRelic(id)&&!grantRelic(id));assert.ok(relicSource(id))
+ }
+ assert.equal(s.bag.length,57);
+ console.log('V15: powers, forging, challenges, rewards, undo and migration passed');
+ if(relicsOnly)return;
  // V14. Every individual must share its species row with its neighbours,
  // even on a return trip at the other end of the world.
  start();
@@ -129,7 +159,7 @@ const test=()=>{
  for(const o of habitats['1'])assert.ok(insight(o)>0&&observation(o)[1].includes('血 23'));
  assert.equal(insight(duel('1',45,61)),0);assert.ok(!concealed.test(fieldCard(duel('1',55,61))));
  assert.equal(duel('1',55,61).hp,duel('1',16,18,s.gear,9).hp);
- s.atk=100;s.hp=s.max;interact(55,61);assert.equal(s.kills,1);assert.equal(s.hp,s.max);
+ s.atk=100;s.hp=s.max;interact(55,61);choose('迎戰');assert.equal(s.kills,1);assert.equal(s.hp,s.max);
  s.x=45;s.y=60;reveal();go(45,61);assert.equal(getHaul().total[1],2);
  assert.ok(fieldGuide('moss').some(o=>o.x===45));
  undo();assert.equal(getHaul().total[1],1);assert.ok(insight(duel('1',45,61)));
@@ -149,7 +179,7 @@ const test=()=>{
  trip(70,53,72,53,72,52);
  const hound=()=>atFoe(keeperDog);
  assert.ok(hound().pass&&!fieldCard(hound(),true).includes('盲側'));
- recordStudy(hound(),true);assert.equal(foundField('8',hound().field),false);
+ assert.equal(foundField('8',hound().field),false);
  interact(72,51,true);assert.ok(!modal&&atlas.ways.tail);assert.equal(s.x,72);assert.equal(s.y,51);
  assert.equal(s.kills,0);assert.ok(!getHaul().total[8]);
  go(75,51);assert.equal(s.room,ridge.id);interact(7,16,true);assert.equal(s.room,0);
@@ -205,7 +235,7 @@ const test=()=>{
  start();s.x=55;s.y=60;reveal();
  const slime=()=>duel('1',55,61);
  assert.equal(insight(slime()),0);assert.ok(!fieldCard(slime()).includes('12 HP'));
- recordStudy(slime(),true);assert.equal(insight(slime()),2);
+ recordStudy(slime());assert.equal(insight(slime()),2);
  assert.equal(s.hp,160);assert.equal(s.kills,0);assert.equal(insight(duel('1',50,60)),1);
  interact(55,61,true);choose('迎戰');assert.equal(s.hp,148);assert.ok(atlas.field[1][keyAt(55,61)].last);
  undo();assert.equal(s.hp,160);assert.equal(s.kills,0);assert.equal(getHaul().total[1],undefined);
@@ -287,10 +317,10 @@ const test=()=>{
  s.y=20;s.phase=1;s.dark[idAt(0,58,34)]=1;s.dark[idAt(0,62,34)]=1;
  assert.equal(checkKing().cost,414);
  start();s.x=55;s.y=60;reveal();const locked=slime();
- assert.ok(!fieldCard(locked).includes('23'));recordStudy(locked,true);
+ assert.ok(!fieldCard(locked).includes('23'));recordStudy(locked);
  assert.ok(fieldCard(locked).includes('血 23')&&!fieldCard(locked).includes('12 HP'));
  assert.ok(showLoss(locked,true).includes('12 HP'));
- s.atk+=2;assert.ok(!fieldCard(slime()).includes('上次試打'));assert.ok(pastResult(slime()).includes('上次試打'));
+ s.atk+=2;assert.ok(!fieldCard(slime()).includes('上次交手'));assert.ok(pastResult(slime()).includes('上次交手'));
  console.log('Three lethal routes overturned and cost display verified');
  // A gate is an object on ordinary ground. Every open gate costs exactly
  // one key, survives a reload and disappears in both time layers.
@@ -323,8 +353,8 @@ const test=()=>{
  retryDialog();assert.ok(!d.body.includes('data-sim='));closeDialog();
  s.read[folio.id]=['','冊',''];s.read[idAt(0,54,58)]=['','頁',''];
  retryDialog();assert.ok(!d.body.includes('data-sim='));closeDialog();
- s.x=55;s.y=60;reveal();recordStudy(slime(),true);
- retryDialog();assert.ok(d.body.includes('data-sim="'+first+'"')&&d.body.includes('data-go='));closeDialog();
+ s.x=55;s.y=60;reveal();recordStudy(slime());
+ retryDialog();assert.ok(!d.body.includes('data-sim="'+first+'"')&&d.body.includes('data-go='));closeDialog();
  s.taken[first]=1;mapDialog();assert.ok(!d.body.includes('retryOpen'));closeDialog();
  console.log('Map, retry state and camp shortcuts passed.');
  start();assert.equal(duel('2').loss,35);assert.ok(!known(30,57));assert.equal(route(43,51),null);
@@ -352,6 +382,8 @@ const test=()=>{
  function homeFire(){fireAt(58,59)}
  function basics(mirror=false){
   start();
+  // These V14 route fixtures continue an existing journey with its forge.
+  delete s.powerVersion;migrate(s);
   trip(52,61,53,58,55,65,58,52,71,59,72,58,62,50,58,70,56,73,51,71);
   trip(55,61,55,63,61,66,50,60,69,60,45,61,47,60,44,59,41,66,37,58);
   create('sprout');create('dew');homeFire();trip(61,58);
@@ -428,7 +460,7 @@ const test=()=>{
  homeFire();trip(60,77);assert.equal(tile(61,77),'mist');
  trip(61,77);scrap('lamp');assert.equal(tile(61,77),'mist');create('lamp',3);
  hunt(68,82);trip(68,84);scrap('lamp');
- assert.equal(s.bag.length,Object.keys(relics).length);
+ assert.deepEqual(new Set(s.bag),new Set(relicSite.keys()));
  for(const p of Object.keys(patterns))testplan(p);
  console.log('All plans earned, forged and reclaimed',knownPlans().length);
  const expected=copy(s);storeGame();s=newState();loadStore();assert.deepEqual(s,expected);
@@ -436,7 +468,7 @@ const test=()=>{
 // Check old automatic, manual and undo slots, then reload and reclaim a drop.
  start();
  assert.equal(duel('1',55,61).cost,12);
- const old=copy(s);
+ const old=copy(s);delete old.powerVersion;
  for(const name of Object.keys(journalState()))delete old[name];
  for(const pt of [[50,60],[60,28],[52,61]])old.taken[idAt(0,...pt)]=1;
  old.kills=1;
@@ -508,8 +540,8 @@ const test=()=>{
   }
   assert.equal(d.after,me);assert.equal(d.lethal,me===0||enemy>0);
   if(!d.lethal)assert.equal(d.after,s.hp-d.cost+d.heal);
-  for(const trial of [false,true]){
-   const events=schedule(d,trial);
+  {
+   const events=schedule(d);
    assert.ok(events.total>0&&Number.isFinite(events.total));
    assert.equal(events.frames.length,d.beats.length);
    assert.ok(events.frames.every(v=>v.impact>v.at&&v.impact<v.at+v.length));
@@ -551,4 +583,4 @@ const test=()=>{
 
  console.log('All tests passed.')
 };
-new Function('assert',rules+'\n'+test.toString().slice(5,-1))(assert)
+new Function('assert','relicsOnly',rules+'\n'+test.toString().slice(5,-1))(assert,process.argv.includes('--relics'))

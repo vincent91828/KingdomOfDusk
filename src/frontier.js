@@ -58,7 +58,7 @@ function frontierGate(x,y,r,u,v,dx,dy){
  gate.name=r.title;gate.bearing=r.axis.bearing;
  door(r,u-dx,v-dy,'out',L,x-dx,y-dy)
 }
-things.get(idAt(0,62,59)).story='北橋的雪甲擋得住爪子。東礦的赤鐵割得開硬殼。西邊有救命的果子，南邊有穿得透盔甲的潮針。\n\n四個送信的孩子分頭去，黃昏前總會在火旁重逢。';
+things.get(idAt(0,62,59)).story='往北的孩子，出門時敲了三下圓盾。往東的孩子，只帶了一柄銼刀，說是有火就夠了。\n\n西邊的獵人用一顆琥珀牙記住獵物。南邊的船夫說，潮針轉起來，時間也會跟著跑。\n\n四個送信的孩子分頭去，黃昏前總會在火旁重逢。';
 things.get(idAt(0,60,78)).story='東邊那段棧橋在霧裡。往西走到繫船的石柱，腳下的船會把你帶到沉月群島。';
 treasure(L,62,50,'buckler','北關圓盾',0,2,0);
 treasure(L,72,58,'file','礦工的銼刀',2,0,0);

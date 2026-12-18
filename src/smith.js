@@ -41,7 +41,7 @@ const patterns={
  banner:{name:'曙光披風',slot:1,def:7,cost:{warden:1,2:1},text:'防禦 +7。敵人的連擊只會命中一次。',find:'warden'}
 };
 const smiths=[
- ['暮溪村','伊芙','「帶一顆凝膠核心來，我替你做把小刀。走遠了，按 F 翻開爐印簿就能委託我。拆掉裝備，料也全還你。」'],
+ ['暮溪村','伊芙','「帶一顆凝膠核心來，我替你做把小刀。按 F 翻配方，拆掉裝備，料也全還你。東邊那群人，連營火都能拿來打鐵。」'],
  ['東礦口','洛恩','「礦車鑿不穿的地方，你試試用岩心。村西有一堵裂開的牆，以前常聽見裡頭傳出刮擦聲。」'],
  ['地下船塢','芙蕾','「過去的船夫常說，真正的航道只有把燈點黑了才看得見。你可以去村南的棧橋試試。」']
 ];
@@ -116,7 +116,9 @@ function journalState(){
  return {crafted:[],gear:[...gearSlots],seen:{},spared:{},smiths:{},trades:{},discoveries:{},track:null}
 }
 function migrate(z){
- if(!z||z.gear)return z;
+ if(!z)return z;
+ if(!z.powerVersion){z.oldPowers=true;z.powerVersion=15}
+ if(z.gear)return z;
  Object.assign(z,journalState());
  // Prior saves stored both peaceful and defeated encounters as "taken".
  // Credit each cleared tile once without replaying the encounter.
@@ -174,6 +176,7 @@ function wornWith(id,pos,kit=s.gear){
  let out=kit.map(x=>x===id?null:x);out[pos]=id;return out
 }
 function commitGear(op,id,pos){
+ if((op==='craft'||op==='break')&&!canForge())return false;
  let kit;
  if(op==='craft'){
   if(!recipeReady(id))return false;
