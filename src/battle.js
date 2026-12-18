@@ -10,7 +10,6 @@ function quickCut(d){
  const [dx,dy]=dirs[s.face],hit=d.beats.find(e=>e.finish);
  acoustic.strike(d,hit,dx*.38);
  if(d.heal)acoustic.play('drain',.24,dx*.45,1,'combat',.091,-dx*.24);
- if(still)return;
  const t=performance.now();
  mapCut={x:s.x,y:s.y,room:s.room,t,dx,dy,d,hit};
  fieldLoot.push({t,x:d.x*32+16+dx*11,y:d.y*32+4+dy*9,k:d.k,side:dx||dy})
@@ -102,7 +101,7 @@ function startFilm(d,options){
  acoustic.clear('combat');
  stopWalk();modal=true;
  $('veil').hidden=true;$('game').inert=true;
- $('clash').hidden=false;$('clash').classList.toggle('stationary',still);
+ $('clash').hidden=false;
  const biome=battleBiome(d);
  const b=film={...options,d,biome,backdrop:backdrop(biome),edge:itemLooks[d.kit[0]]?.[1]||'#a4e2ff',
   accent:bossColors[d.k]||({b:'#a1ffa2',c:'#79d7ff',y:'#fd9754','7':'#85fff2','3':'#c7ff57',moth:'#a689ff',frost:'#7bdfff','1':'#73edd0'})[d.k]||'#ffac69',
@@ -219,18 +218,16 @@ function advanceFilm(b,ms,quiet=false){
   const power=(frame.speed-1)/(fullTide()?2.5:.8);
   $('clash').classList.toggle('geared',frame.speed>1.8);
   $('clash').style.setProperty('--tide-glow',String(power));
-  if(!still){
-   const clock=frame.event.round-1+frame.progress;
-   const turn=clock+(frame.step||0)*b.u;
-   $('clash').style.setProperty('--tide-angle',(turn*90)+'deg')
-  }
+  const clock=frame.event.round-1+frame.progress;
+  const turn=clock+(frame.step||0)*b.u;
+  $('clash').style.setProperty('--tide-angle',(turn*90)+'deg')
  }
  for(let el of [$('pHit'),$('mHit')]){
   if(el.hidden)continue;
   const life=Math.max(212,535/Math.sqrt(b.frames[Number(el.dataset.index)].speed));
   const t=within01((b.time-Number(el.dataset.time))/life);
   el.style.opacity=t<.68?1:(1-t)/.32;
-  el.style.transform=still?'translate(-50%,0)':'translate(-50%,'+(-t*68)+'%) scale('+(1+.36*Math.max(0,1-t*4))+')';
+  el.style.transform='translate(-50%,'+(-t*68)+'%) scale('+(1+.36*Math.max(0,1-t*4))+')';
   if(t===1)el.hidden=true
  }
  $('battleDur').firstElementChild.style.width=b.time/b.total*100+'%';
@@ -273,7 +270,7 @@ function paintClash(b){
  if(b.d.boss){
   const u=b.time/b.intro;
   $('arrival').hidden=u>=1;
-  if(u<1){$('arrival').style.opacity=still?1:ramp(u*6)*(1-ramp((u-.74)*4));$('arrival').style.letterSpacing=(still?.2:.12+.16*u)+'em'}
+  if(u<1){$('arrival').style.opacity=ramp(u*6)*(1-ramp((u-.74)*4));$('arrival').style.letterSpacing=(.12+.16*u)+'em'}
  }
  try{
   const last=b.frames.at(-1),defeat=b.d.lethal&&b.time>=last.impact;
@@ -284,44 +281,44 @@ function paintClash(b){
  }finally{ctx.restore();ctx=prev}
 }
 function drawExchange(b){
- const t=b.time,d=b.d,e=b.active,u=b.u||0,now=still?0:t,k=d.k;
+ const t=b.time,d=b.d,e=b.active,u=b.u||0,now=t,k=d.k;
  const boss=d.boss,hit=e&&['foe','hero'].includes(e.kind),mine=e?.kind==='hero',foe=e?.kind==='foe';
  const a=actionPose(b),stage=b.current?.phase||0,phase=e?.kind==='shift';
  const finish=b.frames.find(f=>f.event.finish),dead=!d.spar&&finish&&t>=finish.impact;
  const death=dead?within01((t-finish.impact)/(boss?647:327)):0,failed=b.current?.life===0;
- const load=still?0:a.load,run=still?0:a.reach,swing=still?0:a.swing;
+ const load=a.load,run=a.reach,swing=a.swing;
  const retreat=hit&&!e.damage&&!e.dodge;
- const kick=still||!a.contact||e.dodge?0:a.kick;
+ const kick=!a.contact||e.dodge?0:a.kick;
  const recoil=retreat?0:kick,evade=foe&&e.dodge?run:0;
- const flash=a.stop&&!still&&e.damage>0&&!(d.lethal&&e===d.beats.at(-1));
- const enter=still?1:ramp(t/(boss?600:210));
+ const flash=a.stop&&e.damage>0&&!(d.lethal&&e===d.beats.at(-1));
+ const enter=ramp(t/(boss?600:210));
  const focus=phase?Math.sin(Math.PI*u):0;
  const accent=mine?b.edge:b.accent;
  const heavy=b.frame?.heavy;
- const shake=still||!a.contact||!e.damage||d.lethal&&e===d.beats.at(-1)?0:Math.round((e.finish?5:heavy?3:1.6)*Math.sin(t*.27)*(1-a.hit)**3);
- const zoom=still?1:1.02+(boss?.105*(1-ramp(t/b.intro)):0)+focus*.057+(dead&&boss?.094*Math.sin(death*Math.PI):0)+load*(heavy?.024:.009);
+ const shake=!a.contact||!e.damage||d.lethal&&e===d.beats.at(-1)?0:Math.round((e.finish?5:heavy?3:1.6)*Math.sin(t*.27)*(1-a.hit)**3);
+ const zoom=1.02+(boss?.105*(1-ramp(t/b.intro)):0)+focus*.057+(dead&&boss?.094*Math.sin(death*Math.PI):0)+load*(heavy?.024:.009);
  ctx.save();ctx.translate(BW/2+shake,BH/2+Math.round(Math.abs(shake)*.5));ctx.scale(zoom,zoom);ctx.translate(-BW/2,-BH/2);
  ctx.drawImage(b.backdrop,0,0);skyMotion(b,now+40);
  const hover=['2','frost','moth','7','c','skate','phoenix'].includes(k);
  const small=['1','gild'].includes(k),magic=['b','c','y','3','nettle','hollow','mother','phoenix','abyss','sleeper'].includes(k);
  const ghost=k==='7',hands=k==='6';
- const gap=still?0:34*ramp(t/(boss?900:325));
+ const gap=34*ramp(t/(boss?900:325));
  const hx=126+gap-(1-enter)*25,ex=354-gap+(1-enter)*25;
  const style=b.frame?.style,stagger=retreat?kick*23:0;
  const rise=mine?(style==='hammer'?22:style==='axe'?12:style==='knife'?1:4):0;
- const drift=still?0:death*(b.lastHit?.overkill?46:16);
+ const drift=death*(b.lastHit?.overkill?46:16);
  const playerX=hx+(mine?(ex-hx-(boss?77:style==='knife'?64:69))*run-load*(heavy?15:9)-stagger:0)-evade*37-(foe?recoil*16:0);
  const foeX=ex-(foe?(magic?12:ex-hx-(ghost?-25:50))*run-load*11-stagger:0)+(mine?recoil*13:0)+drift;
  const playerY=floorY-rise*Math.sin(run*Math.PI)-(evade?Math.sin(evade*Math.PI)*8:0)-(mine&&hover?run*19:0);
- const foeY=floorY-(hover?35+Math.sin(now/145)*4:0)+(foe&&hover?run*8:0)-(foe&&small?Math.sin(run*2.45)*24:0)-(still?0:death*20);
+ const foeY=floorY-(hover?35+Math.sin(now/145)*4:0)+(foe&&hover?run*8:0)-(foe&&small?Math.sin(run*2.45)*24:0)-(death*20);
  const high=small?19:boss?43:hover?21:29;
- if(boss&&!dead)domain(b,now,foeX,foeY-high,stage,still?0:focus);
+ if(boss&&!dead)domain(b,now,foeX,foeY-high,stage,focus);
  if(phase||foe&&e.dodge==='時蝕懷錶')box(0,0,BW,BH,phase?'#19051c44':'#15274d86');
- if(dead&&boss&&!still)box(0,0,BW,BH,'rgba(6,12,32,'+.48*Math.sin(death*Math.PI)+')');
+ if(dead&&boss)box(0,0,BW,BH,'rgba(6,12,32,'+.48*Math.sin(death*Math.PI)+')');
  if(!failed)disk(playerX,floorY+1,29,5,'#07122899');
  if(!dead)disk(foeX,floorY+1,boss?42:27,hover?3:5,'#0712288c');
- if(dead&&!still&&death<1)dissolve(b,death,ex+drift,foeY);
- if(!still&&hit){
+ if(dead&&death<1)dissolve(b,death,ex+drift,foeY);
+ if(hit){
   if(load>.1){
    const base=mine?hx:ex,dir=mine?-1:1;
    for(let j=0;j<5;j++)box(base+dir*(11+j*9*load),floorY-1-load*(j%3)*4,2+j,2,'#e3d5bb8c');
@@ -369,7 +366,7 @@ function drawExchange(b){
   }
  }
  if(foe&&e.sweepLight){
-  const width=still?19:4+38*run,lightY=foeY-41;
+  const width=4+38*run,lightY=foeY-41;
   ctx.save();ctx.globalAlpha=.18+.35*run;
   polygon('#ffe8a6',foeX,lightY,playerX-38,lightY-width,playerX-38,lightY+width);
   beam(foeX,lightY,playerX-38,lightY,honey,1);ctx.restore()
@@ -377,8 +374,8 @@ function drawExchange(b){
  if(mobPose.fade>0)monster(b,foeX,foeY,now,mobPose);
  if(boss&&!dead)bossWard(b,foeX,foeY-high,now,stage,foe?load:0);
  swordsman(b,playerX,playerY,now,heroPose);
- if(phase&&!still)phaseWave(b,ex,foeY-high,u);
- if(a.contact&&!still&&!e.dodge){
+ if(phase)phaseWave(b,ex,foeY-high,u);
+ if(a.contact&&!e.dodge){
   const x=mine?ex:hx,y=mine?foeY-high:playerY-32,v=a.hit;
   if(e.damage){
    if(mine)slash(b,x,y,v);
@@ -393,7 +390,7 @@ function drawExchange(b){
   if(e.absorb||e.sewn||!e.damage||e.stopCombo)shieldRipple(x,y,v,e.absorb?gold:skyBlue,mine);
   sparks(x,y,v,e.pierce||!e.damage?gold:accent,e.finish||e.broken||heavy)
  }
- if(e?.kind==='heal'&&!still){
+ if(e?.kind==='heal'){
   const drain=d.kit.includes('soul')||d.kit.includes('ashRing');
   for(let j=0;j<13;j++){
    const q=within01(u*1.66-j*.037),x=ex+(hx-ex)*q,y=floorY-28-(18+j*5)*Math.sin(q*Math.PI);
@@ -403,7 +400,7 @@ function drawExchange(b){
   glow(hx,floorY-29,50,'#00eeac',.64*Math.sin(u*Math.PI))
  }
  if(dead){
-  const q=within01((t-b.end)/(b.total-b.end)),v=still?0:ramp(q);
+  const q=within01((t-b.end)/(b.total-b.end)),v=ramp(q);
   const x=ex-(ex-hx)*v,y=floorY-21-64*Math.sin(Math.PI*v);
   ctx.save();ctx.globalAlpha=ramp((death-.24)*2)*(1-v**5);
   glow(x,y,30,gold,.58*ctx.globalAlpha);ctx.drawImage(littleArt('part:'+k),x-24,y-24);ctx.restore()

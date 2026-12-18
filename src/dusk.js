@@ -121,7 +121,7 @@ function greatBell(x,y,t){
   box(-3,-75+j*5,6,4,bronze);box(-2,-75+j*5,2,4,honey)
  }
  glow(0,-25,48,'#ffd683',.31+.47*v);
- ctx.save();ctx.translate(0,-48);ctx.rotate((still?0:Math.sin(t/1228))*(.023+.13*v));
+ ctx.save();ctx.translate(0,-48);ctx.rotate((Math.sin(t/1228))*(.023+.13*v));
  disk(0,42,5,6,bronze);disk(0,42,3,4,gold);
  disk(0,13,16,14,ink);
  polygon(ink,-16,13,16,13,18,31,25,40,24,44,-24,44,-25,40,-18,31);
@@ -132,7 +132,7 @@ function greatBell(x,y,t){
  for(let j of [12,16,32,39]){let w=j>=39?23:j>=32?17:15;box(-w,j,w*2,2,bronze);box(-w,j-1,w*2,1,honey)}
  star(0,24,honey,5);box(-1,18,3,3,gold);box(-1,28,3,2,gold);
  ctx.restore();
- const d=(still?0:3*Math.sin(t/790))*(1-v);
+ const d=3*Math.sin(t/790)*(1-v);
  beam(0,-3,d,11+pull,bronze,2);beam(0,-3,d,11+pull,honey);
  disk(d,11+pull,3,3,red);box(d-2,13+pull,5,3,'#a73642');box(d-2,12+pull,5,1,gold);
  ctx.restore()

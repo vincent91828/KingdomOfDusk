@@ -96,7 +96,7 @@ function alertCreature(o,a,b,t,boss){
  const slime=o.k==='1'||o.k==='gild';
  const windup=near&&ability==='先攻';
  const braced=near&&['4','5','9','rime','Y','warden'].includes(o.k);
- const breath=still?0:Math.sin(t/170),idle=still?0:Math.sin(t/470+o.id);
+ const breath=Math.sin(t/170),idle=Math.sin(t/470+o.id);
  const recoil=near&&slime&&!windup&&o.species!=='regent';
  const tall=sprites[skin].length>18;
  const size=o.species==='regent'?1.1:tall?.86:1;
@@ -113,14 +113,14 @@ function alertCreature(o,a,b,t,boss){
  }
  if(windup){
   for(let i=0;i<2;i++){
-   const off=(still?3:(t/42+i*5)%10);
+   const off=((t/42+i*5)%10);
    box(a-(look||1)*(10+off),b+i*3-6,3,1,'#fae2b5')
   }
  }
  if(o.species==='cinder'||o.species==='furnace'||o.species==='vigil'){
   for(let i=0;i<3;i++)box(a+5*Math.sin(t/450+i*4),b-10-(t/64+7*i)%20,2,2,'#ffaf55')
  }else if(o.species==='prism'||o.species==='quicksilver'){
-  star(a-6,b-7+Math.round(idle),ice,still||idle>.5?2:1)
+  star(a-6,b-7+Math.round(idle),ice,idle>.5?2:1)
  }
  if(!near&&!boss&&o.species==='1'&&idle>.65)box(a+6,b+2,2,2,ice)
 }
@@ -131,7 +131,7 @@ function meadowWings(x,y,u,v,t,n){
  if(![0,1,3,11].includes(biome))return;
  const id=keyAt(x,y);
  if(n%(rookeries.has(id)?5:28)||quietGrove(id))return;
- const j=t/840+n%407,flap=still?2:Math.round(1+Math.sin(t/98+n));
+ const j=t/840+n%407,flap=Math.round(1+Math.sin(t/98+n));
  const a=u+16+Math.sin(j)*7,b=v+11+Math.sin(2*j)*4;
  const c=s.phase?'#ffb79e':'#aee4ce';
  box(a,b,1,3,'#333359');
@@ -153,7 +153,7 @@ function groveFloor(x,y,u,v,t,o){
   }
  }
  if(o?.k==='forage'){
-  const lift=still?0:Math.round(Math.sin(t/280+x));
+  const lift=Math.round(Math.sin(t/280+x));
   disk(a,b+9,10,4,'#17243788');glow(a,b,20,'#d58dff',.39);
   for(let j of [-1,1,0]){
    const h=a+j*6,w=b+Math.abs(j)*5+lift;
@@ -174,7 +174,6 @@ function groveFloor(x,y,u,v,t,o){
    }
   }
  }
- if(still)return;
  for(const creature of groveFolk){
   const step=groveMotion.get(creature.id);
   if(!step||s.taken[creature.id])continue;
@@ -205,7 +204,7 @@ function grovePose(o,anim,t){
 }
 function drawRoamer(o,t){
  const anim=groveMotion.get(o.id);
- if(still||!anim?.from||t>=anim.arrive||s.spared[o.id])return special(o,t);
+ if(!anim?.from||t>=anim.arrive||s.spared[o.id])return special(o,t);
  const [px,py,lift,jump,q]=grovePose(o,anim,t),march=o.roving==='patrol';
  const a=o.x*32+16,b=o.y*32+16;
  ctx.save();ctx.translate(px-a,py+Math.round(lift)-b);

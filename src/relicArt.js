@@ -403,8 +403,8 @@ function liftRelic(id,caption,origin,back){
  $('game').inert=true;$('veil').hidden=true;
  const dx=back?0:stepAnim?.dx||0,dy=back?0:stepAnim?.dy||0;
  stepAnim=null;
- relicLift={id,caption,back,...spec,x:origin.x*32+16,y:origin.y*32+16+relicMotion(id,still?0:now).dy,
-  dx,dy,age:0,last:now,duration:still?390:[1110,1440,1840][spec.grade]}
+ relicLift={id,caption,back,...spec,x:origin.x*32+16,y:origin.y*32+16+relicMotion(id,now).dy,
+  dx,dy,age:0,last:now,duration:[1110,1440,1840][spec.grade]}
 }
 function relicCrest(id,x,y,p,color,age){
  ctx.save();ctx.translate(x,y);ctx.globalAlpha=p*.89;
@@ -438,10 +438,10 @@ function paintRelicLift(now,ax,ay){
  const lift=relicLift,{id,caption,grade,color,duration}=lift;
  if(!document.hidden)lift.age+=Math.min(64,Math.max(0,now-lift.last));
  lift.last=now;
- const age=lift.age,u=within01(age/duration),up=still?1:ramp((u-.06)/.52),light=still?1:ramp((u-.20)/.55);
+ const age=lift.age,u=within01(age/duration),up=ramp((u-.06)/.52),light=ramp((u-.20)/.55);
  const x0=lift.x-camX,y0=lift.y-camY;
  const x=Math.round(x0+(ax-x0)*up),y=Math.round(y0+(Math.max(38,ay-60)-y0)*up-13*Math.sin(up*Math.PI));
- const shade=still?1:ramp(u/.53);
+ const shade=ramp(u/.53);
  ctx.save();
  const veil=ctx.createRadialGradient(ax,ay-27,14,ax,ay-27,135);
  veil.addColorStop(0,'#06112a18');veil.addColorStop(1,'#04081ad9');
@@ -453,8 +453,8 @@ function paintRelicLift(now,ax,ay){
   ctx.globalAlpha=light;polygon(beamLight,ax-12,0,ax+12,0,ax+37,ay+16,ax-37,ay+16);
   ctx.save();ctx.translate(ax,ay+11);ctx.scale(1,.22);arc(0,0,15+light*13,0,6.29,color,1.5);ctx.restore();
   if(!lift.sounded){lift.sounded=true;fx('loot')}
-  if(grade===1)halo(x,y,21+light*8,color,still?0:age,8);
-  if(grade===2)relicCrest(id,x,y,light,color,still?0:age);
+  if(grade===1)halo(x,y,21+light*8,color,age,8);
+  if(grade===2)relicCrest(id,x,y,light,color,age);
   const count=10+grade*6;
   for(let i=0;i<count;i++){
    const angle=i*2.4+light*.48,r=(20+grade*7)+(i%5+1)*light*5;
@@ -469,7 +469,7 @@ function paintRelicLift(now,ax,ay){
  if(u>=1){
   relicLift=null;
   showRelic(id,caption,lift.back);
-  relicReadUntil=performance.now()+(still?130:360)
+  relicReadUntil=performance.now()+360
  }
 }
 function showRelic(id,caption='',back=null,origin=null){
@@ -484,6 +484,6 @@ function showRelic(id,caption='',back=null,origin=null){
  openDialog(caption||['遺物取得','遺物甦醒','傳世遺物'][rank],relics[id][0],main,
   back?[['回到收藏',back]]:[['收下',closeDialog],['查看收藏',()=>forgeUI('relics',id)]]);
  const el=$('dialog');
- el.classList.add('reliquary');el.classList.toggle('acquired',!back);el.classList.toggle('quiet',!!still);
+ el.classList.add('reliquary');el.classList.toggle('acquired',!back);
  paintIcons($('copy'))
 }

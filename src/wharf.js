@@ -46,7 +46,7 @@ function leadLight(x,y,u,v,t,o,k){
  if(!(k==='i'||k==='v'||hiddenDoor(o)||waterStep(x,y)))return;
  const d=Math.hypot(s.x-x,s.y-y);
  if(d>4.6)return;
- const f=still?.5:.5+.5*Math.sin(t/340+y-x),power=(1-d/5)*(.6+f*.4);
+ const f=.5+.5*Math.sin(t/340+y-x),power=(1-d/5)*(.6+f*.4);
  const a=u+16,b=v+11+f*4;
  glow(a,b,21,'#ffbb54',power);
  ctx.save();ctx.globalAlpha=power;

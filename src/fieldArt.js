@@ -47,7 +47,7 @@ function fieldTraces(x,y,u,v,t,o,k){
    const a=u+6+i*9,b=v+13+(x*3+i*7)%9;
    box(a,b,3,2,'#f3bb83');box(a+1,b-1,2,1,'#ffe4b9')
   }
-  if(!still&&Math.sin(t/390-x*1.2-y)>.86)star(u+15,v+13,honey,1)
+  if(Math.sin(t/390-x*1.2-y)>.86)star(u+15,v+13,honey,1)
  }
  const a=u+16,b=v+16;
  if(o?.k==='camp'&&s.read.dial&&!hasRelic('watch')&&watchFires.includes(o)){

@@ -45,7 +45,7 @@ function numberFX(x,y,n){
  let el=$('damage'),[cx,cy]=focusTile(s.x,s.y);el.textContent='−'+n;el.style.left=(8.5+x-cx)/17*100+'%';el.style.top=(5.18+y-cy)/11*100+'%';el.style.animation='none';void el.offsetWidth;el.style.animation='rise .86s ease-out'
 }
 function openDialog(tag,title,html,options=[]){
- panorama=null;$('dialog').classList.remove('chart','ledger','panorama','reliquary','acquired','quiet','relicShelf');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
+ panorama=null;$('dialog').classList.remove('chart','ledger','panorama','reliquary','acquired','relicShelf');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
  $('copy').innerHTML=html;$('choices').replaceChildren();
  for(let [label,action] of options){
   let btn=document.createElement('button');btn.textContent=label;btn.onclick=action;$('choices').append(btn)

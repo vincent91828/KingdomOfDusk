@@ -146,7 +146,7 @@ function lockedDoor(a,b,t){
  glow(a,b,18,gold,.23);arc(a,b-2,4,Math.PI,Math.PI*2,ink,5);arc(a,b-2,4,Math.PI,Math.PI*2,honey,2);
  box(a-7,b-2,14,12,ink);box(a-6,b-1,12,10,'#f39325');box(a-5,b-1,10,8,gold);
  box(a-5,b-1,10,2,honey);disk(a,b+3,2,2,ink);box(a-1,b+4,3,3,ink);
- if(!still&&t%2850<367)star(a+5,b,ice,2)
+ if(t%2850<367)star(a+5,b,ice,2)
 }
 function corners(x,y,c){
  for(let i of [-1,1])for(let j of [-1,1]){let u=x*32+16+i*14,v=y*32+16+j*14;box(u-(i>0?6:0),v,7,1,c);box(u,v-(j>0?6:0),1,7,c)}
@@ -434,7 +434,7 @@ function special(o,t){
 }
 function camera(t){
  let phase=1;
- if(stepAnim&&!still){phase=Math.min(1,Math.max(0,(t-stepAnim.time)/100));if(phase>=1)stepAnim=null}
+ if(stepAnim){phase=Math.min(1,Math.max(0,(t-stepAnim.time)/100));if(phase>=1)stepAnim=null}
  // Keep the last approach tile in view while the relic leaves its pedestal.
  const offset=relicLift||(phase<1?stepAnim:null),fraction=relicLift?1:1-phase;
  const a=(s.x-(offset?.dx||0)*fraction)*32+16,b=(s.y-(offset?.dy||0)*fraction)*32+16;
@@ -455,7 +455,7 @@ function drawFog(){
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(mist,(s.x-11)*32,(s.y-8)*32,736,544);ctx.restore();
 }
 function paintGame(now){
- const t=still?0:now,[a,b,phase]=camera(now);
+ const t=now,[a,b,phase]=camera(now);
  if(terrain!==tileset()||Math.abs(camX/32-patchX-4)>3.5||Math.abs(camY/32-patchY-4)>3.5)makeWorld();
  ctx.save();ctx.translate(-camX,-camY);ctx.drawImage(bg,patchX*32,patchY*32);
  for(let [x,y,c,r] of lightFX)glow(x,y,r,c,.57);
@@ -539,10 +539,10 @@ function paintGame(now){
  }
  drawTravelerEcho(a,b,now,t,phase);
  if(s.bag.includes('letter')&&!s.discoveries.post)paperBird(a-11,b-15+Math.sin(t/410)*2,ice,Math.sin(t/215)*2);
- if(mapCut&&!still)fieldStrike(now);
- if(fieldLoot.length&&!still)drawFieldLoot(now,a,b);
+ if(mapCut)fieldStrike(now);
+ if(fieldLoot.length)drawFieldLoot(now,a,b);
  if(phase===1){box(a-5,b+17,11,1,'#ffe8a1');box(a-2,b+18,5,1,'#ffe8a1')}
- if(burst&&now-burst.t<390&&!still){
+ if(burst&&now-burst.t<390){
   let q=(now-burst.t)/390;
   if(q<.45)glow(burst.x,burst.y,38,burst.c,.8);
   for(let i=0;i<12;i++){let dx=Math.cos(i*6.28/12),dy=Math.sin(i*6.28/12);box(burst.x+dx*q*26,burst.y+dy*q*24-q*8,Math.ceil(3-3*q),2,burst.c)}

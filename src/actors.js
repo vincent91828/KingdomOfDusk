@@ -97,7 +97,7 @@ function swordsman(b,x,y,t,motion){
  const d=b.d,armor=d.kit[1],trim=itemLooks[armor]?.[1]||'#7797be';
  const head=tintPalette(colors,blink),kit=tintPalette({...colors,b:trim,s:armor?trim:colors.s},blink);
  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.globalAlpha*=fade;
- const bob=still?0:Math.round(Math.sin(t/170)*1.1),lean=Math.round(stride*8-hurt*6-load*6);
+ const bob=Math.round(Math.sin(t/170)*1.1),lean=Math.round(stride*8-hurt*6-load*6);
  for(let side of [-1,1]){
   const foot=Math.round(side*(9+stride*8+load*3)),knee=foot+(side===1?3:2);
   beam(side*4,-19,knee,-11,ink,8);beam(knee,-11,foot,-5,ink,8);
@@ -107,7 +107,7 @@ function swordsman(b,x,y,t,motion){
  ctx.translate(lean,Math.round(bob+stride*4+defend*2+load*3));
  // Fluttering split tails with a contrasting gold hem
  for(let i=0;i<37;i++){
-  const u=i/36,dy=still?0:Math.sin(t/130-u*6)*4*u;
+  const u=i/36,dy=Math.sin(t/130-u*6)*4*u;
   let v=-37+u*11+dy-stride*17*u,x0=-9-i;
   box(x0,v,2,10-u*5,ink);box(x0,v+1,2,6-u*3,red);
   box(x0,v+6,1,2,'#8f2246');if(i===31||i===32)box(x0,v+1,2,5,gold)
@@ -137,7 +137,7 @@ function swordsman(b,x,y,t,motion){
   for(let i=0;i<rage*19;i++)box(9+(i*13)%24,-8-((t/19+i*7)%25),2,3,i%3?red:gold)
  }
  weapon(b,angle);
- if(!still&&['rune','pair'].includes(style)){
+ if(['rune','pair'].includes(style)){
   const points=d.kit[0]==='dawn'?9:4;
   for(let i=0;i<points;i++){
    const q=(i/points+t/1260)%1;
@@ -170,7 +170,7 @@ function monster(b,x,y,t,pose){
   if(blink)glow(0,-16,18,ice,.55);
   ctx.restore();return
  }
- let idle=still?0:Math.sin(t/145),phase=b.current?.phase||0;
+ let idle=Math.sin(t/145),phase=b.current?.phase||0;
  let scale=d.boss||k==='beast'?5:['wyrm','6','8','9'].includes(k)?5:4;
  if(k==='1'||k==='gild'){
   let squash=1-.24*stride+.17*swing-.21*hurt+idle*.032;
@@ -183,7 +183,7 @@ function monster(b,x,y,t,pose){
   ctx.restore();return
  }
  if(['2','frost','moth'].includes(k)){
-  const flap=still?0:Math.sin(t/48)*.5;
+  const flap=Math.sin(t/48)*.5;
   for(let z of [-1,1]){
    ctx.save();ctx.scale(z,1);ctx.rotate(flap+.66*stride);
    polygon(ink,1,-1,17,-17,23,-16,38,-28,45,-3,34,-6,26,3,18,-1,11,7);
@@ -227,7 +227,7 @@ function monster(b,x,y,t,pose){
    const w=Math.max(...pic.map(r=>r.length)),h=pic.length;
    const frame=stamp('mobSide'+id+Number(!!blink),w,h,()=>paint(pic,w/2,h,pal,1,true));
    const width=Math.round(w*scale*(1+hurt*.05)),height=Math.round(h*scale*(1-hurt*.1+idle*.015));
-   if((k==='phoenix'||k==='skate')&&!still){
+   if((k==='phoenix'||k==='skate')){
     const part=Math.floor(w*.34),spread=Math.round(width*part/w);
     const flap=Math.sin(t/(phase===2?61:129))*.31;
     ctx.drawImage(frame,part,0,w-part*2,h,-width/2+spread,-height,width-2*spread,height);

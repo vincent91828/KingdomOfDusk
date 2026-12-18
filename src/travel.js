@@ -9,9 +9,9 @@ const profileHero=[
 ];
 function traveler(a,b,t,phase,step,cut){
  const side=s.face==='E'||s.face==='W',north=s.face==='N',dir=s.face==='W'?-1:1;
- const motion=still?0:Math.sin(phase*Math.PI);
+ const motion=Math.sin(phase*Math.PI);
  const stride=(s.steps%2?1:-1)*motion;
- const drift=still?0:Math.sin(t/310),idle=phase===1&&drift>.48?1:0;
+ const drift=Math.sin(t/310),idle=phase===1&&drift>.48?1:0;
  const bob=Math.round(motion*2+idle);
  const base=side?profileHero:north?sprites.back:sprites.hero;
  const cloth=itemLooks[s.gear[1]]?.[1],pal=cloth?{...colors,b:cloth}:colors;
@@ -54,14 +54,14 @@ function traveler(a,b,t,phase,step,cut){
   beam(-7,-5,8,-17,ink,4);beam(-7,-5,8,-17,edge,2);box(4,-17,5,4,gold)
  }
  if(s.gear[1]==='crown')paint(sprites.crown,0,-32-bob,colors,1);
- if(!still&&['dawn','gale','eclipse','emberblade','scale'].includes(s.gear[0])){
+ if(['dawn','gale','eclipse','emberblade','scale'].includes(s.gear[0])){
   for(let j=0;j<5;j++){
    const m=((t+j*277)%1300)/1300,x=11+Math.cos(t/357+j*28)*8;
    ctx.globalAlpha=1-m;star(x,-5-m*29,edge,j%2+1)
   }
   ctx.globalAlpha=1
  }
- if(!still&&s.room===9){
+ if(s.room===9){
   for(let i=0;i<5;i++){
    const q=((t+i*78)%2210)/935;
    if(q>=1)continue;
@@ -70,7 +70,7 @@ function traveler(a,b,t,phase,step,cut){
   }
  }
  ctx.restore();
- if(step&&!still&&phase>.14){
+ if(step&&phase>.14){
   const tile=ground(s.x,s.y),under=watery(tile)||tile==='mist';
   const x=a-step.dx*phase*16,y=b+11-step.dy*phase*16;
   ctx.save();ctx.globalAlpha=1-phase;
@@ -81,9 +81,8 @@ function traveler(a,b,t,phase,step,cut){
 }
 function idleCreature(k,a,b,time,boss,id=enemies[k][5]){
  const rows=sprites[id],pal={...colors,...swatches[id]};
- const z=time+(salt(a,b)%1037),breath=still?0:Math.sin(z/315);
+ const z=time+(salt(a,b)%1037),breath=Math.sin(z/315);
  if(k==='beast'){paint(rows,a,b+15+Math.round(breath*1.5),pal,3);return}
- if(still){paint(rows,a,b+12,pal);return}
  if(['2','frost','moth','skate','phoenix'].includes(k)){
   const w=Math.max(...rows.map(p=>p.length)),h=rows.length;
   const pic=stamp('wing'+id,w,h,()=>paint(rows,w/2,h,pal,1)),mid=Math.floor(w*.325);
@@ -114,7 +113,6 @@ function idleCreature(k,a,b,time,boss,id=enemies[k][5]){
  }
 }
 function ripples(k,u,v,n,t){
- if(still)return;
  if(s.room===10&&k==='~'){
   let q=(n%2020+t)%2020/2020;
   if(q<.65){
@@ -134,7 +132,6 @@ function ripples(k,u,v,n,t){
  }
 }
 function airMotion(t,region){
- if(still)return;
  const wood=region==='woods',coast=region==='coast',heat=region==='kiln';
  ctx.save();
  if(wood||region==='village'){
@@ -185,18 +182,17 @@ function airMotion(t,region){
 }
 function lowLife(t,ratio){
  if(ratio>.27)return;
- const power=(.28-ratio)/.28,breath=still?.36:.54+.24*Math.sin(t/241)+.1*Math.sin(t/120);
+ const power=(.28-ratio)/.28,breath=.54+.24*Math.sin(t/241)+.1*Math.sin(t/120);
  const vig=ctx.createRadialGradient(272,176,60,272,176,285);
  vig.addColorStop(0,'#a00a2200');vig.addColorStop(.6,'#a71a2b2a');vig.addColorStop(1,'#ff2934');
  ctx.save();ctx.globalAlpha=power*breath;box(0,0,544,352,vig);ctx.restore()
 }
 
 function sceneryEvent(kind,x,y){
- if(still)return;
  passage={kind,x,y,t:performance.now(),page:sheetId()}
 }
 function drawPassage(t){
- if(!passage||still)return;
+ if(!passage)return;
  const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='cable'?2350:kind==='mill'?2440:568));
  if(page!==sheetId()||u===1){passage=null;return}
  if(kind==='mill')return;
@@ -242,7 +238,7 @@ function rewardEffects(changes){
 function sendPrize(){
  if(!pendingPrize||modal)return;
  const entries=pendingPrize;pendingPrize=null;
- if(!playing||still||!board.animate)return;
+ if(!playing||!board.animate)return;
  const box=board.getBoundingClientRect(),[cx,cy]=focusTile(s.x,s.y);
  const X=box.left+(8.5+s.x-cx)*box.width/17,Y=box.top+(5.5+s.y-cy)*box.height/11;
  const tint={hp:'#ff8e8a',max:'#88ffd6',atk:'#ffa583',def:'#7bddff',keys:'#ffdc74',bag:'#ffc456'};
@@ -272,7 +268,7 @@ function sendPrize(){
 }
 function smithStrike(code){
  const target=$('copy').querySelector('.ledgerHero .pix');
- if(!target||still){fx('forge');return}
+ if(!target){fx('forge');return}
  const art=document.createElement('canvas');art.width=128;art.height=92;art.className='anvil';
  art.setAttribute('aria-hidden','true');
  target.parentElement.prepend(art);
@@ -319,7 +315,7 @@ function drawGains(t,x,y){
  const left=Math.min(x+20,396),base=Math.max(24+17*gainRows.length,y-24);
  for(let i=0;i<gainRows.length;i++){
   const row=gainRows[i],dt=Math.max(0,t-row.t);
-  const b=Math.round(base-17*(gainRows.length-i-1)-(still?0:6*ramp(dt/380)));
+  const b=Math.round(base-17*(gainRows.length-i-1)-(6*ramp(dt/380)));
   ctx.globalAlpha=1-ramp((dt-925)/405);
   const label=row.name+' +'+row.n;
   ctx.strokeStyle='#111529';ctx.strokeText(label,left,b);
@@ -331,7 +327,7 @@ function drawGains(t,x,y){
 // Desaturate the existing pixels with a neutral ink, keeping luminance.
 // Shared by the last contact in the duel and the return to the trail.
 function retreatShade(w,h,amount){
- const q=within01(amount)*(still?.55:1);
+ const q=within01(amount);
  if(!q)return;
  ctx.save();ctx.globalCompositeOperation='saturation';ctx.globalAlpha=q*.79;
  box(0,0,w,h,'#747474');
@@ -347,7 +343,7 @@ function drawTravelerEcho(a,b,now,t,phase){
  const cx=e.x*32+16,cy=e.y*32+16;
  if(e.kind==='retreat'){
   // New input wins immediately. Only the tint should outlast a fresh step.
-  const q=still||s.x!==e.x||s.y!==e.y?1:within01(age/310);
+  const q=s.x!==e.x||s.y!==e.y?1:within01(age/310);
   const lurch=13*(1-ramp(q/.57))-3*Math.sin(Math.PI*within01((q-.42)/.58));
   const h=Math.sin(Math.PI*q);
   ctx.save();ctx.translate(Math.round(a+e.dx*lurch),Math.round(b+e.dy*lurch+2*h));
@@ -367,11 +363,11 @@ function drawTravelerEcho(a,b,now,t,phase){
   const wave=within01(q*1.42-i*.27);
   if(wave>0&&wave<1){
    ctx.globalAlpha=(1-wave)*fade;
-   arc(0,0,still?19:6+wave*47,0,6.29,i?ice:'#83dfff',i?1:2)
+   arc(0,0,6+wave*47,0,6.29,i?ice:'#83dfff',i?1:2)
   }
  }
  ctx.restore();
- if(!still&&n){
+ if(n){
   // Interpolate each segment separately so even a sharp turn is retraced.
   const frost={...colors,r:'#7ed4fa',w:'#c8f8ff',b:'#7eaaca',x:'#3e83be',m:'#83a7db',z:'#4169a4'};
   for(let i=3;i>=0;i--){
@@ -384,16 +380,14 @@ function drawTravelerEcho(a,b,now,t,phase){
  }
  traveler(a,b,t,phase,stepAnim,mapCut);
  ctx.save();ctx.globalAlpha=fade;
- if(!still){
-  for(let j=0;j<16;j++){
-   const f=within01(q*1.42-(j%4)*.072),angle=j*2.4-f*1.15,d=(1-ramp(f))*(27+j%7*4);
-   const px=cx+Math.cos(angle)*d,py=cy-3+Math.sin(angle)*d*.75;
-   ctx.globalAlpha=fade*Math.sin(f*Math.PI);
-   star(px,py,j%3?'#81d9ff':ice,j%4?1:2)
-  }
+ for(let j=0;j<16;j++){
+  const f=within01(q*1.42-(j%4)*.072),angle=j*2.4-f*1.15,d=(1-ramp(f))*(27+j%7*4);
+  const px=cx+Math.cos(angle)*d,py=cy-3+Math.sin(angle)*d*.75;
+  ctx.globalAlpha=fade*Math.sin(f*Math.PI);
+  star(px,py,j%3?'#81d9ff':ice,j%4?1:2)
  }
  ctx.globalAlpha=.66*fade;
- const turn=still?0:-Math.PI*1.72*ramp(q);
+ const turn=-Math.PI*1.72*ramp(q);
  arc(cx,cy-3,21,turn,turn+4.6,'#a5e6ff',1.5);
  beam(cx,cy-3,cx+14*Math.cos(turn),cy-3+14*Math.sin(turn),ice,1.5);
  ctx.restore()

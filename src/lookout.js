@@ -44,13 +44,13 @@ function waterline(canvas,y,h,t,c){
 }
 function viewDistance(now,force=false){
  const p=panorama;
- if(!p||!force&&(still||now-p.last<39))return;
+ if(!p||!force&&now-p.last<39)return;
  p.last=now;
  const old=ctx,prev=seed;
  ctx=p.el.getContext('2d');ctx.imageSmoothingEnabled=false;
- const t=still?0:now,kind=p.kind;
- p.drift+=((still?0:p.want)-p.drift)*.09;
- const d=still?0:p.drift*22+Math.sin(t/5300)*2;
+ const t=now,kind=p.kind;
+ p.drift+=(p.want-p.drift)*.09;
+ const d=p.drift*22+Math.sin(t/5300)*2;
  const grove=kind==='grove',seaView=kind==='cape'||kind==='west'||kind==='ferry',snow=kind==='summit';
  const [top,sky,lit,far,near,wall,tree,mid,leaf]=valley[snow?'snow':s.phase?'spring':grove?'grove':seaView?'lake':kind==='river'?'dusk':'void'];
  const grad=ctx.createLinearGradient(0,0,0,180);
@@ -155,7 +155,7 @@ function oceanSolid(k){return ['#','~','w'].includes(k)}
 
 
 function skiff(a,b,width,t){
- const q=still?0:Math.sin(t/490)*1.6;
+ const q=Math.sin(t/490)*1.6;
  ctx.save();ctx.translate(a,b+q);ctx.scale(width/32,width/32);
  disk(0,7,15,3,'#031631a1');
  polygon('#412833',-16,0,16,0,9,8,-9,8);
@@ -179,7 +179,7 @@ function roadHome(x,y,t){
 
 // The child closes the same four-footfall gap that held the water gates.
 function twinSteps(d,t,start,lit){
- const elapsed=still?4800:Math.max(0,t-start);
+ const elapsed=Math.max(0,t-start);
  const span=Math.min(1,elapsed/3300),walk=Math.min(1,elapsed/2300);
  const xx=213-d*.67-24+26*ramp(walk),yy=xx-49+28*ramp((span-.36)/.64);
  box(84,105,232,5,'#31243a');box(84,105,232,1,lit);

@@ -4,7 +4,7 @@
 
 ## 現在
 
-V16「活著的荒野」已在[原私人網址](https://kingdom-of-dusk-f445d6.vincent91828.chatgpt.site)發布，[GitHub 87d45fb](https://github.com/vincent91828/KingdomOfDusk/commit/87d45fb0a12bec5959622ccbaf094ae52e599da4) 與網站遊戲檔一致。發布後只補這份交接。內容包含西林、倒流磨坊、牆裡的渡口與岬角切磋。使用 kbDusk.mirror.16 的新旅程。接續 [ROADMAP.md](ROADMAP.md) 的 V17，先看 src/people.js 的掘墓人、src/world.js 的墓園和海底街道，以及 src/wharf.js 的船票。可由不同時間層的墓碑朝向設計下一條近路。
+V16 動畫修正已完成。遊戲固定使用完整動畫，網頁與新匯出的離線版都不會讀取系統的減少動態偏好，沿用現有 V16 自動與手動存檔。內容包含西林、倒流磨坊、牆裡的渡口與岬角切磋。使用 kbDusk.mirror.16 的新旅程。接續 [ROADMAP.md](ROADMAP.md) 的 V17，先看 src/people.js 的掘墓人、src/world.js 的墓園和海底街道，以及 src/wharf.js 的船票。可由不同時間層的墓碑朝向設計下一條近路。
 
 ## 上一版
 
@@ -34,7 +34,12 @@ V15.1 至 V15.3 已完成並在[原私人網址](https://kingdom-of-dusk-f445d6.
 
 ## 開發紀錄
 
-### V16　活著的荒野（已發布）
+### V16　完整動畫修正
+
+- 基準為網站來源 15fb82a、已發布 1e74d14、GitHub 080a13a。修正快照 20261218-222417-2e82f758e64fb30a，dist/index.html 的 Git blob 為 ea5818ee16f5017f5eb4950a0fe70753e0440108。
+- 移除 src/game.js 的系統偏好查詢、style.css 的動畫覆蓋、核心狀態及所有繪製分支。audiovisual.cjs 增加打包結果檢查，避免兩條途徑再次關掉動態。完整演出、--v16、verify.cjs --relics、portable.cjs 通過，未在實機瀏覽器驗收。
+
+### V16　活著的荒野（初次發布）
 
 - 2026-12-18 發布來源 1e74d14b29eea5e14d9498022e42287b2f60c342，快照 20261218-221859-7412b14fc00d560b。站點部署成功，沿用原有可見性。GitHub main 已核對發布提交 87d45fb0a12bec5959622ccbaf094ae52e599da4。除代管設定外，來源樹與 GitHub 備份相同。
 - 基準為 GitHub main cea1b28，網站來源 75aa122 比已發布的 904cdf2 多交接資料。開工前合併較新的兩份 GitHub 文件。打包後 dist/index.html 的 Git blob 為 32a75b26f63a04cbce5dedab7f5259713ed75733。

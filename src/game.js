@@ -23,7 +23,7 @@ function update(){
  if(!playing)return;
  let name=here();
  $('location').textContent=name;$('notice').textContent=s.phase?'昨日':'';
- if(lastArea!==name){lastArea=name;$('location').animate?.([{opacity:.25},{opacity:1}],{duration:still?0:670})}
+ if(lastArea!==name){lastArea=name;$('location').animate?.([{opacity:.25},{opacity:1}],{duration:670})}
  const tracking=trackedSpecies();if(tracking)$('notice').textContent=bestiary[tracking].row[0];
  const access=menus();
  for(const el of document.querySelectorAll('#game [data-act]')){
@@ -86,7 +86,7 @@ function walkDir(key){
 function pointing(ev){
  const r=board.getBoundingClientRect();
  const x=camX+(ev.clientX-r.left)*544/r.width,y=camY+(ev.clientY-r.top)*352/r.height;
- if(!s.room&&!still){
+ if(!s.room){
   const t=performance.now();
   for(const o of groveFolk){
    const anim=groveMotion.get(o.id);
@@ -190,7 +190,6 @@ function titleFrame(t){
  const w=titleCanvas.clientWidth,h=titleCanvas.clientHeight;
  if(w!==titleCanvas.width||h!==titleCanvas.height){titleCanvas.width=w;titleCanvas.height=h}
  sky.clearRect(0,0,w,h);
- if(still)return;
  for(let i=0;i<58;i++){
   let x=((i*257.13)%1000)/1000*w+Math.sin(i+t/2100)*14,y=h-((i*37.7+t*.009)%h),a=Math.max(0,Math.sin(i*23+t/980));
   if(y<h*.32||a<=.04)continue;
@@ -226,6 +225,6 @@ for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.data
 for(let el of document.querySelectorAll('[data-act]'))el.onclick=()=>nav(el.dataset.act);
 $('play').onclick=()=>begin(!loaded);$('newTitle').onclick=askRestart;$('close').onclick=closeDialog;
 $('veil').addEventListener('click',e=>{if(e.target===$('veil')&&!$('dialog').classList.contains('acquired'))closeDialog()});
-document.documentElement.style.setProperty('--vista',getComputedStyle($('landscape')).backgroundImage);still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;loadStore();titleState();syncTools();requestAnimationFrame(run);
+document.documentElement.style.setProperty('--vista',getComputedStyle($('landscape')).backgroundImage);loadStore();titleState();syncTools();requestAnimationFrame(run);
 
 setInterval(()=>{if(playing&&dirty)storeGame()},2200);

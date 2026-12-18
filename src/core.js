@@ -11,7 +11,7 @@ let target=null,autoPath=[],lastClick=0,lockUntil=0,held='',repeatAt=0,modal=fal
 const defaultMix={music:24,combat:45,world:8,spots:12,walk:10,clue:27,loot:30,ui:20},mix={...defaultMix};
 let subtitles=false,mapCut=null,fieldLoot=[],gainRows=[],mapEcho=null,passage=null,pendingPrize=null;
 function clearFieldStrike(){mapCut=null;fieldLoot=[];gainRows=[];mapEcho=null;passage=null}
-let sound=true,still=false,confirmAll=false,selectedSave=null,visible=new Set(),lastArea='',rev=0;
+let sound=true,confirmAll=false,selectedSave=null,visible=new Set(),lastArea='',rev=0;
 const sheetId=()=>s.room*2+s.phase;
 function readLocal(key){
  try{return JSON.parse(localStorage.getItem(key))}catch{return null}
@@ -249,7 +249,7 @@ function trailReward(x,y,changes,material=null){
  const awards=Object.entries(changes).filter(([k,n])=>n>0);
  if(material){
   awards.push(['part:'+material,1]);
-  if(!still)fieldLoot.push({t,x:x*32+16,y:y*32+9,k:material,side})
+  fieldLoot.push({t,x:x*32+16,y:y*32+9,k:material,side})
  }
  for(const [key,n] of awards){
   const [name,color]=prizeTypes[key]||[drops[material],'#f6d697'];

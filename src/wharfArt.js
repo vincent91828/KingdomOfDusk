@@ -7,7 +7,7 @@ function drawSeam(o,a,b,t){
  const side=o===innSeam?1:-1;
  if(hiddenDoor(o)){
   for(let j=0;j<3;j++)box(a+side*(9+j),b+5+j*2,3,1,'#d9b795');
-  if(still||Math.sin(t/630)>.45)paw(a+side*22,b+6,'#e7d5b7a2');
+  if(Math.sin(t/630)>.45)paw(a+side*22,b+6,'#e7d5b7a2');
   return
  }
  box(a-12,b-13,25,29,'#332639');disk(a,b-8,12,12,'#825340');
@@ -19,7 +19,7 @@ function drawSeam(o,a,b,t){
 function innCat(t){
  // The cat is a reflection. Its path can be crossed without a collision.
  if(!nowVisible(7,8)&&!nowVisible(5,8))return;
- const q=still?.74:(t%11700)/11700;
+ const q=(t%11700)/11700;
  if(q>.89)return;
  const step=ramp((q-.16)/.7),x=Math.round(9*32+11-167*step),y=8*32+21;
  if(!nowVisible(Math.max(4,Math.floor(x/32)),8))return;
@@ -30,7 +30,7 @@ function innCat(t){
   paw(a,y+4+(j%2)*4,'#c3f3ec95')
  }
  ctx.translate(x,y);ctx.scale(-1,1);
- const stride=still||q<.16?0:Math.sin(t/77);
+ const stride=q<.16?0:Math.sin(t/77);
  for(const side of [-1,1]){
   box(side*6-1+3*stride,1,3,6,'#d49361');box(side*6-1+3*stride,6,4,2,honey)
  }
@@ -48,7 +48,7 @@ function wharfTile(x,y,u,v,t){
  if(i!==undefined){
   const lit=s.taken['path'+keyAt(x,y)]||s.discoveries.wharf;
   const index=s.wharfBank==='west'?12-i:i;
-  const pulse=still?1:(t/330+18-index)%18;
+  const pulse=(t/330+18-index)%18;
   const glowNow=pulse<3.4?1-ramp(pulse/3.4):0;
   if(lit){
    disk(a,b+4,14,9,'#173953');disk(a,b+1,13,8,'#4a8e9b');
@@ -126,7 +126,7 @@ function wharfVista(t){
  box(lighthouse,58,10,40,'#182341');box(lighthouse-4,56,18,4,ink);
  box(lighthouse-1,47,12,9,'#e6a659');polygon(ink,lighthouse-5,47,lighthouse+5,37,lighthouse+15,47);
  if(!s.shuttered){
-  const sweep=still?-.64:Math.sin(t/2160);
+  const sweep=Math.sin(t/2160);
   polygon('#ffdf9a43',lighthouse+5,51,lighthouse+5+215*sweep,20,lighthouse+5+215*sweep,63);
   glow(lighthouse+5,51,24,'#ffd479',.67);box(lighthouse+2,48,6,7,honey)
  }
@@ -144,14 +144,14 @@ function wharfVista(t){
   }
  };
  ocean(98,30,true);ocean(224,128,false);
- const boat=still?177:((t/97+650-offset*.53)%706)-66;
+ const boat=((t/97+650-offset*.53)%706)-66;
  skiff(boat,114,21,t);
  // Redraw the lantern caps above the horizon line.
  for(const x of [4,11,23,30])if(nowVisible(x,9)){
   ctx.save();ctx.translate(-camX,-camY);special(objectAt(x,9),t);ctx.restore()
  }
  if(s.discoveries.mill){
-  const back=still?268:600-(t/59+1100+offset*.74)%751;
+  const back=600-(t/59+1100+offset*.74)%751;
   skiff(back,276,62,t);paperBird(back+18,241+Math.sin(t/530)*4,ice,Math.sin(t/330)*2)
  }
  for(let i=-2;i<6;i++){

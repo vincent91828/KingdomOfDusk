@@ -6,7 +6,7 @@ const cloth={
  priest:['#897db3','#49416c','#797281']
 };
 function personArt(o,a,b,t){
- const typ=o.role||o.k,f=still?0:Math.round(Math.sin(t/510+o.x)),foot=b+12;
+ const typ=o.role||o.k,f=Math.round(Math.sin(t/510+o.x)),foot=b+12;
  disk(a,b+10,11,4,'#05122980');
  if(typ==='hunter'&&!s.phase){
   for(const sign of [-1,1]){
@@ -54,7 +54,7 @@ function footsteps(a,b,t){
   const c=j===1?'#eac192':'#fff0c0';
   box(a+6*j-2,b+4*j,3,2,c);box(a+6*j-2,b+4*j+3,2,1,c)
  }
- if(!still)star(a+Math.sin(t/1420)*10,b-6,honey,1)
+ star(a+Math.sin(t/1420)*10,b-6,honey,1)
 }
 function memoryFloor(x,y,u,v,t,o){
  const a=u+16,b=v+16;
@@ -69,7 +69,7 @@ function memoryFloor(x,y,u,v,t,o){
   }
  }
  if(o?.k==='mirror'&&(s.dark[o.lamp]||s.phase)){
-  const j=still?0:Math.sin(t/720);
+  const j=Math.sin(t/720);
   box(a+1,b-6+j,4,4,'#e8bc7d');box(a,b-2+j,6,4,'#70c7c2');
   box(a+4,b-6+j,2,2,red)
  }
@@ -82,8 +82,8 @@ function memoryScene(t){
  if(s.room!==abbey.id||!s.phase||!nowVisible(11,6))return;
  // The silent service. A strand parts, the candles stop and the paper
  // calendar ignites. The loop never takes movement away from the player.
- const a=11*32+16,b=6*32+16,q=still ? .68 : (t%10500)/10500;
- const fade=still ? .68 : Math.min(1,q*8,(1-q)*7),cut=Math.min(1,Math.max(0,(q-.46)*8));
+ const a=11*32+16,b=6*32+16,q=(t%10500)/10500;
+ const fade=Math.min(1,q*8,(1-q)*7),cut=Math.min(1,Math.max(0,(q-.46)*8));
  ctx.save();ctx.globalAlpha=fade*.75;
  beam(a,b-130,a,b-60-16*cut,'#f3cc85',2);
  disk(a,b-46,15,15,'#694657');disk(a,b-46,12,12,'#deb968');

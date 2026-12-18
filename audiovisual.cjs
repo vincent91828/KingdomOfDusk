@@ -2,7 +2,10 @@
 // Draw calls are checked for invalid arguments. Waveforms here are the actual
 // generated dry samples, before browser panning, volume and compression.
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const js=fs.readFileSync('dist/index.html','utf8').match(/<script>([\s\S]*)<\/script>/)[1];
+const html=fs.readFileSync('dist/index.html','utf8');
+assert.doesNotMatch(html,/prefers-reduced-motion|減少動態|#clash\.stationary|#dialog\.quiet/);
+const js=html.match(/<script>([\s\S]*)<\/script>/)[1];
+assert.doesNotMatch(js.replace(/^\s*\/\/.*$/gm,''),/\bstill\b/);
 const noop=()=>{};
 let clock=0,depth=0,starts=0;
 const samples=[];
@@ -182,8 +185,8 @@ const test=()=>{
  console.log('Rendered',images.size,'monsters,',phases.size,'bosses and',modes.size,'loadouts');
  s=newState();s.hp=132;s.gear[0]='sprout';
  const d=duel('2',58,56);assert.equal(d.cost,28);
- for(const low of [false,true]){
-  still=low;const clip=fight(d);pauseFilm();stepFilm();stepFilm();assert.equal(film.hit,1);
+ {
+  const clip=fight(d);pauseFilm();stepFilm();stepFilm();assert.equal(film.hit,1);
   assert.equal(film.frames[0].speed,1);skipFilm();assert.equal(film,clip);pauseFilm();
   for(let i=0;i<480&&film;i++)runClash(advance(16.67));
   shut();assert.equal(clip.current.life,104);assert.equal(s.hp,132);
@@ -197,8 +200,7 @@ const test=()=>{
  }
  const icons=Object.keys(relics).map(id=>{littleArt('relic:'+id);return JSON.stringify(drawHeirloom(id))});
  assert.equal(new Set(icons).size,icons.length);
- console.log('Pause, step, tide, quick settlement, reduced motion and relics passed');
- still=false;
+ console.log('Pause, step, tide, quick settlement and relics passed');
  for(const o of camps){
   s=newState();s.room=o.r;s.x=o.x;s.y=o.y;s.hp=9;reveal();acoustic.world(advance(9000));
   for(const dir in dirs){s.face=dir;paintGame(advance(110));assert.equal(drawDepth(),0)}
