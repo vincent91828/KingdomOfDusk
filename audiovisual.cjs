@@ -36,6 +36,33 @@ const runtime=js.slice(0,js.indexOf('let lastFrame='));
 const quickTest=()=>{
  playing=true;loaded=true;s=newState();sound=false;
  Object.assign($('mini'),{width:220,height:80});
+ Object.assign(s,{x:47,y:57,hp:40});
+ reveal();
+ autoPath=route(40,57);assert.equal(autoPath.length,7);
+ const startGrove=performance.now();
+ for(let n=0;n<7;n++){
+  const tick=startGrove+125*(n+1);tickWalk(tick);advanceGrove(tick);paintGame(tick+30);
+  assert.equal(s.x,46-n);assert.equal(s.y,57);assert.ok(!modal)
+ }
+ assert.equal(getHaul().free[3],3);assert.equal(s.kills,0);assert.equal(s.hp,130);
+ assert.ok(gainRows.some(row=>row.n===3)&&s.def===6&&s.max===175);
+ held='E';for(let n=1;n<=7;n++)walkDir(held);
+ assert.equal(s.x,47);assert.equal(held,'E');assert.equal(getHaul().total[3],3);
+ for(let n=1;n<8;n++){advanceGrove(startGrove+900+n*500);paintGame(startGrove+940+n*500)}
+ assert.ok(shyBud.y===53&&!modal);
+ const guard=groveFolk.find(o=>o.roving==='patrol');
+ assert.notEqual(keyAt(guard.x,guard.y),guard.id);
+ s.x=guard.x;s.y=guard.y+1;s.atk=s.def=90;s.bag=['watch','fang'];reveal();
+ const id=guard.id,x=guard.x,y=guard.y;
+ assert.equal(duel('4',x,y).species,'woodward');interact(x,y);
+ assert.ok(s.taken[id]&&getHaul().free[4]===1&&atlas.field[4][id]);undo();
+ assert.ok(!s.taken[id]&&objectAt(x,y)===guard&&s.y===y+1);
+ s.gear[1]='mask';interact(x,y);
+ assert.ok(s.spared[id]&&s.kills===0);undo();stopWalk();
+ assert.equal(drawDepth(),0);console.log('V16 · foraging, flight, patrol, single settlement, undo and peaceful passage passed');
+ undoStack=[];atlas={};resetGrove();clearFieldStrike();
+ playing=true;loaded=true;s=newState();sound=false;
+ Object.assign($('mini'),{width:220,height:80});
  assert.deepEqual(Object.keys(radiance).sort(),Object.keys(relics).sort());
  assert.ok(!fieldCard(duel('1',55,61)).includes('abilitySeal'));
  assert.ok(fieldCard(duel('2',58,56)).includes('先攻'));
@@ -51,14 +78,23 @@ const quickTest=()=>{
  assert.ok(!relicLift&&modal);assert.equal($('heading').textContent,relics.fig[0]);
  assert.equal(s.bag.join(),'fig');assert.equal(undoStack.length,1);
  assert.equal(drawDepth(),0);closeDialog();
- console.log('V15.1 · pickup, single award and active traits passed');
+ console.log('V16 · pickup, single award and active traits passed');
  s=newState();s.x=55;s.y=60;s.atk=4;s.def=15;s.hp=113;reveal();
  const long=duel('1',55,61),base=schedule(long);
  assert.ok(base.frames.every(f=>f.speed===1)&&long.turns>=12);
- grantRelic('pin');
- const record=JSON.stringify(long),timed=schedule(long);
+ const record=JSON.stringify(long);
+ grantRelic('ratchet');assert.ok(schedule(long).frames.every(f=>f.speed===1));
+ assert.ok(relicDescription('ratchet').includes('需搭配潮針'));
+ s.bag=[];grantRelic('pin');
+ const firstTide=schedule(long);
+ assert.equal(firstTide.frames[0].speed,1);
+ assert.equal(firstTide.frames.find(f=>f.event.round===3).speed,1.3);
+ assert.ok(firstTide.frames.filter(f=>f.event.round>=5).every(f=>f.speed===1.8));
+ grantRelic('ratchet');const timed=schedule(long);
+ assert.ok(firstTide.total>timed.total&&firstTide.total<base.total);
+ assert.ok(relicDescription('ratchet').includes('已經咬合'));
  assert.ok(timed.total<base.total&&JSON.stringify(long)===record);
- for(const [round,rate] of [[1,1],[3,1.3],[5,1.8],[8,2.5],[12,4]])assert.equal(timed.frames.find(f=>f.event.round===round).speed,rate);
+ for(const [round,rate] of [[1,1],[3,1.3],[5,1.8],[8,2.5],[12,3.5]])assert.equal(timed.frames.find(f=>f.event.round===round).speed,rate);
  let finished=0;
  for(const d of [long,duel('2',58,56)]){
   playClash(d,()=>{finished++;modal=false});
@@ -72,7 +108,42 @@ const quickTest=()=>{
  const time=mapCut.t;paintGame(time+100);paintGame(time+320);paintGame(time+720);
  assert.ok(!mapCut&&!fieldLoot.length&&getHaul().free[1]===1);
  assert.equal(drawDepth(),0);
- console.log('V15.3 · smooth tempo, new encounter reset and field loot passed');
+ console.log('V16 · smooth tempo, new encounter reset and field loot passed');
+ s=newState();s.x=46;s.y=57;undoStack=[];reveal();grantRelic('watch');
+ interact(45,57);interact(44,57);interact(44,56);rewindTo(0);
+ assert.deepEqual(mapEcho.path,[[46,57],[45,57],[44,57],[44,56]]);
+ for(const t of [65,193,402,580])paintGame(mapEcho?.t+t||performance.now());
+ assert.ok(!mapEcho);
+ for(const [x,y] of [[42,55],[45,61]]){
+  s.x=x;s.y=y+1;s.hp=1;reveal();
+  const d=atFoe(objectAt(x,y));assert.ok(d.lethal);
+  playClash(d,()=>fallBack(d));
+  const last=film.frames.at(-1);
+  advanceFilm(film,last.impact);advanceFilm(film,last.release);advanceFilm(film,film.total);
+  assert.equal(mapEcho.kind,'retreat');paintGame(mapEcho.t+110);paintGame(mapEcho.t+400);
+  assert.ok(!modal&&!mapEcho&&s.hp===1&&s.y===y+1)
+ }
+ s.room=sea.id;s.x=9;s.y=49;reveal();touchMill();paintGame(performance.now()+155);
+ for(const [dx,dy] of [...rim.slice(1),rim[0]])interact(dx+8,dy+49);
+ assert.equal(tile(8,49),'r');paintGame(performance.now()+105);
+ interact(8,49);assert.equal(relicLift.id,'ratchet');
+ for(let i=1;i<35&&relicLift;i++)paintGame(relicLift.last+60);
+ assert.ok(!relicLift&&modal);assert.equal(drawDepth(),0);
+ console.log('V16 · retreat, winding the wheel, gear lift and rewind trail passed');
+ closeDialog();s=newState();grantRelic('pilot');grantRelic('buckler');drawHeirloom('pilot');
+ for(const phase of [0,1]){
+  s.phase=phase;s.discoveries.mill=phase;
+  for(const [r,x,y] of [[inn,8,8],[wharf,29,10],[wharf,17,10],[wharf,6,10],[loft,9,7]]){
+   s.room=r.id;s.x=x;s.y=y;reveal();paintGame(advance(219));assert.equal(drawDepth(),0)
+  }
+ }
+ s.atk=140;s.hp=s.max=460;
+ const guide=duel('spar',8,7,s.gear,s.room,contenders.watchman.row);
+ const shine=guide.beats.find(e=>e.sweepLight);
+ assert.ok(shine&&shine.round===3&&shine.piercing);
+ playClash(guide,()=>{modal=false});advanceFilm(film,film.frames.find(f=>f.event===shine).impact);
+ advanceFilm(film,film.total);assert.equal(drawDepth(),0);
+ console.log('V16 · harbor views, pawprints, lighthouse duel and lantern passed');
 };
 const test=()=>{
  initFX();playing=true;loaded=true;
@@ -156,9 +227,9 @@ const test=()=>{
 };
 const names=Array.from(js.slice(js.indexOf('function render(name)'),js.indexOf('function play(name,')).matchAll(/case '(\w+)'/g),m=>m[1]);
 names.push(...Array.from(js.matchAll(/"fx_(\w+)":"/g),m=>m[1]));
-new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(process.argv.includes('--v15')?quickTest:test)+')()')
+new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(process.argv.includes('--v16')?quickTest:test)+')()')
  (document,assert,{addEventListener:noop},AudioContext,()=>starts,names,noop,noop,noop,()=>depth,dt=>(clock+=dt));
-if(process.argv.includes('--v15'))process.exit(0);
+if(process.argv.includes('--v16'))process.exit(0);
 for(const wave of samples){
  let sum=0;
  for(const v of wave){assert.ok(Math.abs(v)<=1);sum+=v*v}

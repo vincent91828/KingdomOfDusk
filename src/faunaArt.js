@@ -18,6 +18,8 @@ const wildDyes={
 };
 // Offset X, Y, pixel rows, mirror across centre, optional underlay.
 const details={
+ moonbud:[[0,-6,'....xx/...xWWx/.xxWWWWxx/xWPWAAWPWx/.xWPWWPWx/..xWPPWx/...xQQx'],[-5,1,'x./xWx/.xP',1]],
+ woodward:[[-4,-4,'xx...x/xPx.xPx/.xQxPx/..xQx/..xQx',1],[0,-1,'xPPWWPPPWPx/.xxQPPQxx'],[6,2,'..xWx/..xPx/..xQx/.xxQxx/xWAAAWx/.xWPWx/..xxx/..xQx/..xQx/..xQx/..xQx/..xQx/..xQx/..xQx'] ],
  sprout:[[0,-5,'......xxx/xxx..xWPx/xWPxxPPx/.xQxQxx/..xxQx/...xQx']],
  flame:[[0,-5,'....P/...PP/..PP..P/.PPWPPP/PPWWWPPQ/PPWWPPQQ']],
  crystal:[[0,-6,'.....x/..x.xWx.x/.xWxWWPxPx/.xPWPPPxPx/xWPxPPQxQx/.xPQPQxQx/..xxQxx']],
@@ -137,4 +139,81 @@ function meadowWings(x,y,u,v,t,n){
   box(a+d*(flap+1),b-1,flap?2:1,2,c);
   box(a+d,b+1,1,1,honey)
  }
+}
+
+// The prints are in world space. In particular the white drip passes under
+// the ivy even when the far half of the animal's hop is hidden by the fog.
+function groveFloor(x,y,u,v,t,o){
+ const a=u+16,b=v+16;
+ if(y===57&&x>=41&&x<=46){
+  for(let j=0;j<3;j++){
+   const px=u+3+j*10,py=v+26+((x+j*7)%4);
+   box(px,py,5,1,'#644533');box(px+1,py-1,2,1,'#daad74');
+   if(j===1)box(px-1,py-3,2,2,'#c18adb')
+  }
+ }
+ if(o?.k==='forage'){
+  const lift=still?0:Math.round(Math.sin(t/280+x));
+  disk(a,b+9,10,4,'#17243788');glow(a,b,20,'#d58dff',.39);
+  for(let j of [-1,1,0]){
+   const h=a+j*6,w=b+Math.abs(j)*5+lift;
+   box(h-2,w,5,7,'#56395b');box(h-1,w,2,6,'#ffd1b8');
+   disk(h,w-1,6,4,'#442957');disk(h,w-2,5,3,'#b765d0');
+   box(h-3,w-4,3,2,'#fed4ef');box(h+2,w-3,1,1,honey)
+  }
+  star(a+6,b-8-lift,ice,1)
+ }
+ if((x===48&&y===54)||(y===53&&x>=45&&x<=49)||(x===48&&y===52)){
+  const bloom=s.phase||!s.taken[shyBud.id]&&shyBud.y<=53;
+  for(let j=0;j<3;j++){
+   const h=u+5+(7*x+j*9)%23,w=v+7+(11*y+j*13)%20;
+   box(h-3,w+1,6,2,'#3c755a');box(h-2,w,4,1,'#90bd75');
+   if(bloom||j===1){
+    box(h-3,w-3,6,2,'#d1f2fe');box(h-1,w-5,2,6,'#fffaf2');box(h-1,w-3,2,2,gold);
+    if(bloom)glow(h,w-1,11,'#a1f6eb',.25+.15*Math.sin(j+t/460))
+   }
+  }
+ }
+ if(still)return;
+ for(const creature of groveFolk){
+  const step=groveMotion.get(creature.id);
+  if(!step||s.taken[creature.id])continue;
+  for(const p of step.prints){
+   if(p.x!==x||p.y!==y||p.time>t)continue;
+   const shy=creature===shyBud,age=(t-p.time)/(shy?3200:1650);
+   if(age>=1)continue;
+   ctx.save();ctx.globalAlpha=.82*(1-age*age);
+   for(let j=0;j<3;j++){
+    const px=a+(j-1)*8*p.dx+(j%2?3:-2)*p.dy,py=b+8+(j-1)*8*p.dy+(j%2?3:-2)*p.dx;
+    if(creature.roving==='patrol'){
+     box(px-2,py,5,2,'#4c3728');box(px-2,py+3,3,1,'#4c3728')
+    }else{
+     disk(px,py,3,2,shy?'#95e9f5':'#98b865');box(px-1,py-1,2,1,ice);
+     if(shy&&j===1)star(px,py-3-6*age,ice,1)
+    }
+   }
+   ctx.restore()
+  }
+ }
+}
+function grovePose(o,anim,t){
+ const [x,y]=anim.from,q=within01((t-anim.start)/(anim.arrive-anim.start)),f=1-ramp(q);
+ const dx=(x-o.x)*32*f,dy=(y-o.y)*32*f;
+ const march=o.roving==='patrol',jump=Math.sin(q*Math.PI);
+ const lift=march?Math.abs(Math.sin(2*Math.PI*q))*2:jump*(o===shyBud?10:6);
+ return [o.x*32+16+Math.round(dx),o.y*32+16+Math.round(dy)-Math.round(lift),lift,jump,q]
+}
+function drawRoamer(o,t){
+ const anim=groveMotion.get(o.id);
+ if(still||!anim?.from||t>=anim.arrive||s.spared[o.id])return special(o,t);
+ const [px,py,lift,jump,q]=grovePose(o,anim,t),march=o.roving==='patrol';
+ const a=o.x*32+16,b=o.y*32+16;
+ ctx.save();ctx.translate(px-a,py+Math.round(lift)-b);
+ if(!march)disk(a,b+11,9-3*jump,3,'#081b2688');
+ ctx.translate(0,-Math.round(lift));
+ if(march){
+  const foot=Math.round(4*Math.sin(q*6.28));
+  for(const d of [-1,1])box(a+d*(4+foot)-2,b+10,5,4,'#433935')
+ }
+ special(o,t);ctx.restore()
 }

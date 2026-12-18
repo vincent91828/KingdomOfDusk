@@ -222,17 +222,3 @@ function breach(o){
  else if(knownPlans().includes(tool))opts.unshift(['查看'+patterns[tool].name,()=>forgeUI('forge',tool)]);
  openDialog(here(),name,paras(info),opts)
 }
-function takeCache(o){
- if(s.taken[o.id])return;
- checkpoint();collect(o.x,o.y);
- if(o.part){
-  remember('cache'+o.id,o.name,o.text);place(o.x,o.y);flash(o.x,o.y);fx('loot');storeGame();
-  openDialog('沿途補給',o.name,'<div class="encounterBand">'+pix('part:'+o.part)+'<b>'+drops[o.part]+' ×1</b></div>'+paras(o.text),[['收下',closeDialog]]);
-  paintIcons($('copy'));return
- }
- s.discoveries[o.id]=1;
- s.atk+=o.atk||0;s.def+=o.def||0;s.max+=o.hp||0;s.hp+=o.hp||0;
- remember('cache'+o.id,o.name,o.text);place(o.x,o.y);flash(o.x,o.y);fx('loot');storeGame();
- rewardEffects({atk:o.atk,def:o.def,max:o.hp});
- openDialog('舊日的藏品',o.name,paras(o.text+'。已成為永久能力。'),[['收下',closeDialog]])
-}

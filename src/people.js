@@ -38,6 +38,7 @@ function witnessLine(o){
  if(o.visit===4&&s.taken[mailSlot.id])return '「我把你畫得高了一點點，這樣才看得到海。」';
  if(o.visit===4&&s.discoveries.post)return '「信上有媽媽畫的船。這次我想自己拉繩子。」';
  if(o.k==='host'){
+  if(s.discoveries.wharf&&!s.discoveries.post)return '「西邊那間房？以前租給一位守燈人。他天天回家睡，房裡卻總有海水。」';
   if(s.discoveries.post)return '「退房了？好，父女二人……咦，這頁我終於寫完了。」';
   if(s.bag.includes('letter'))return '「你的信袋空了，肩上倒長出一隻鳥。還認得自己的郵戳吧？」';
   return yesterday?'「王國外來的郵差？蕾娜把信擱在樓下西窗了。她交代那封得明早才送。」':'「水是我從河裡挑來的。莉亞！別再把街上的燈吹熄啦！」'
@@ -63,6 +64,7 @@ function witnessLine(o){
    if(s.marks.includes('餘燼印'))return '「主教的爐子滅了。今天總算有一片葉子，落到她墓上。」';
    break;
   case 'watchman':
+   if(s.discoveries.wharf)return s.phase?'「把三張船票收好。船開了，我叫你們。」':'「我補了三回牆，牠還是每天從旅店帶一條魚來。」';
    if(s.discoveries.post)return '「碼頭那隻小艇修好了。紅繩還照我教她的樣子打著結。」';
    if(s.shuttered)return '「我在海上守了三十年。今天才知道，塔底下也有一片天。」';
    if(s.beacon)return '「那不是星。是我把燈打向了王城，讓那個孩子看得見。」';

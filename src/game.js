@@ -1,13 +1,13 @@
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · 遺物與權能</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V16 活著的荒野</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
-  const journey={id:Date.now(),game:{state:s,stack:undoStack,atlas,pins},manual:selectedSave,options:{sound,still,confirmAll,endings,mix,subtitles}};
+  const journey={id:Date.now(),game:{state:s,stack:undoStack,atlas,pins},manual:selectedSave,options:{sound,confirmAll,endings,mix,subtitles}};
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V15.3'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V16'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
@@ -54,8 +54,8 @@ function titleState(){
  $('app').classList.toggle('playing',playing);$('game').hidden=!playing;$('title').hidden=playing
 }
 function begin(fresh){
- clearFieldStrike();passage=null;pendingPrize=null;
- if(fresh){s=newState();undoStack=[];atlas={};pins={}}
+ resetGrove();clearFieldStrike();pendingPrize=null;
+ if(fresh){score.begin();s=newState();undoStack=[];atlas={};pins={}}
  lastArea='';reveal();
  playing=true;loaded=true;target=null;stepAnim=null;burst=null;lockUntil=0;titleState();closeDialog();storeGame();
  paintGame(performance.now());fx('page');
@@ -84,7 +84,18 @@ function walkDir(key){
  if(!modal&&mapCut&&mapCut!==previousCut)held=auto;
 }
 function pointing(ev){
- const r=board.getBoundingClientRect();return [Math.floor((camX+(ev.clientX-r.left)*544/r.width)/32),Math.floor((camY+(ev.clientY-r.top)*352/r.height)/32)]
+ const r=board.getBoundingClientRect();
+ const x=camX+(ev.clientX-r.left)*544/r.width,y=camY+(ev.clientY-r.top)*352/r.height;
+ if(!s.room&&!still){
+  const t=performance.now();
+  for(const o of groveFolk){
+   const anim=groveMotion.get(o.id);
+   if(!anim?.from||t>=anim.arrive||!nowVisible(o.x,o.y)||s.taken[o.id]||s.spared[o.id])continue;
+   const [a,b]=grovePose(o,anim,t);
+   if(Math.abs(x-a)<14&&Math.abs(y-b)<15)return [o.x,o.y]
+  }
+ }
+ return [Math.floor(x/32),Math.floor(y/32)]
 }
 board.addEventListener('pointermove',ev=>{
  if(ev.pointerType==='touch'||modal||autoPath.length)return;
@@ -192,7 +203,7 @@ function run(t){
  tendBell(t);acoustic.world(t);
  if(film){runClash(t)}else if(t-lastFrame>22){
   lastFrame=t;
-  if(playing){if(!modal){tickWalk(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
+  if(playing){if(!modal){tickWalk(t);if(!modal)advanceGrove(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
   else titleFrame(t)
  }
  requestAnimationFrame(run)

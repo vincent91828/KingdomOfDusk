@@ -103,7 +103,7 @@ const test=()=>{
  assert.ok(!canFinishQuickly(duel('1',55,61))); // healing cannot disguise incoming damage
  s.x=72;s.y=52;s.def=99;s.atk=190;interact(72,51);
  assert.ok(!s.kills&&s.spared[keyAt(72,51)]);
- start();s.atk=150;s.def=110;
+ start();s.atk=150;s.def=110;s.hp=s.max=420;
  for(const [r,x,y,role] of witnesses){
   const o=things.get(idAt(r,x,y)),match=contenders[role];if(!match)continue;
   s.room=r;s.x=x;s.y=y+1;s.phase=+(role==='hunter');
@@ -111,13 +111,33 @@ const test=()=>{
   assert.ok(hasRelic(match.reward)&&!s.taken[o.id]&&!s.kills);closeDialog();
   restoreLastEvent();assert.ok(!hasRelic(match.reward));s.bag=[]
  }
- assert.equal(relicSite.size,54);
+ for(const layer of [0,1]){
+  start();s.room=inn.id;s.phase=layer;s.x=5;s.y=8;reveal();
+  assert.ok(hiddenDoor(innSeam));go(4,8);assert.equal(s.room,wharf.id);
+  go(22,10);for(const pt of catSteps)interact(...pt);
+  go(12,10);assert.ok(s.discoveries.wharf);go(3,10);
+  assert.equal(s.room,loft.id);assert.ok(!hiddenDoor(capeSeam));go(15,10);
+  go(12,10);for(const pt of [...catSteps].reverse())interact(...pt);
+  go(22,10);go(31,10);assert.equal(s.room,inn.id);assert.equal(s.phase,layer);assert.equal(s.kills,0);
+  restoreLastEvent();assert.equal(s.room,wharf.id)
+ }
+ assert.equal(relicSite.size,55);
+ start();s.room=sea.id;s.x=18;s.y=45;reveal();grantRelic('watch');
+ const reachMill=()=>trip(18,46,...tideWalk.flat(),11,49,10,49,9,49);
+ const turnWheel=()=>trip(9,48,8,48,7,48,7,49,7,50,8,50,9,50,9,49);
+ reachMill();assert.equal(tile(8,49),'mill');trip(9,48,9,49);assert.equal(s.winding,0);
+ turnWheel();assert.equal(tile(8,49),'r');go(8,49);
+ assert.ok(hasRelic('ratchet')&&!highSpeed()&&tideRate(12)===1&&!s.kills);
+ undo();assert.equal(tile(8,49),'r');undo();assert.equal(tile(8,49),'mill');assert.equal(s.winding,7);
+ trip(9,49,8,49);assert.ok(grantRelic('pin')&&fullTide()&&tideRate(12)===3.5);
+ trip(9,49,11,49,...[...tideWalk].reverse().flat(),18,46,18,45);
+ console.log('V16 · counter-rotation, pickup before pin, rewind and return passed');
  start();
  for(const id of Object.keys(relics)){
   assert.ok(grantRelic(id)&&!grantRelic(id));assert.ok(relicSource(id))
  }
- assert.equal(s.bag.length,57);
- console.log('V15.2 · four departures, camp returns, zero-kill tide and watch, powers, forge and NPC rewards passed');
+ assert.equal(s.bag.length,59);
+ console.log('V16 · four departures, camp returns, zero-kill tide and watch, powers, forge and NPC rewards passed');
  if(relicsOnly)return;
  // V14. Every individual must share its species row with its neighbours,
  // even on a return trip at the other end of the world.
@@ -475,7 +495,8 @@ const test=()=>{
  fireAt(21,17,9);trip(19,12,19,9,19,5,26,6,8,16);
  fireAt(19,18,11);trip(14,27,11,30);assert.ok(commitGear('equip','mosscloak',1));trip(14,7);
  trip(14,20,12,20,6,20);create('eclipseMail');
- fireAt(18,25,12);trip(31,41,24,45,22,49,22,53);
+ fireAt(18,25,12);trip(31,41,24,45,18,45);reachMill();turnWheel();go(8,49);
+ trip(11,49,...[...tideWalk].reverse().flat(),18,46,18,45,22,49,22,53);
  fireAt(7,20,10);trip(31,17,35,17,41,17);create('dawn');
  hunt(19,18);fireAt(15,32,1);hunt(30,14);hunt(41,36);hunt(58,10);hunt(53,21);create('soul',2);
  fireAt(18,40,9);hunt(13,15);hunt(25,15);fireAt(42,21,11);hunt(27,10);hunt(23,29);fireAt(32,59);trip(11,54);fireAt(16,11);trip(12,12);homeFire();trip(55,49,55,47,55,46);

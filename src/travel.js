@@ -191,15 +191,15 @@ function lowLife(t,ratio){
  ctx.save();ctx.globalAlpha=power*breath;box(0,0,544,352,vig);ctx.restore()
 }
 
-let passage=null,pendingPrize=null;
 function sceneryEvent(kind,x,y){
  if(still)return;
  passage={kind,x,y,t:performance.now(),page:sheetId()}
 }
 function drawPassage(t){
  if(!passage||still)return;
- const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='cable'?2350:568));
+ const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='cable'?2350:kind==='mill'?2440:568));
  if(page!==sheetId()||u===1){passage=null;return}
+ if(kind==='mill')return;
  if(kind==='cable')return cableView(t,u);
  const a=x*32+16-camX,b=y*32+16-camY;
  ctx.save();ctx.globalAlpha=1-u*u;
@@ -307,4 +307,94 @@ function smithStrike(code){
   requestAnimationFrame(render)
  }
  requestAnimationFrame(render)
+}
+
+// A single compact stack, carried just above the right shoulder. New drops
+// of a given material re-ink its total instead of spawning overlapping text.
+function drawGains(t,x,y){
+ if(!gainRows.length)return;
+ gainRows=gainRows.filter(row=>t-row.t<1330);
+ ctx.save();ctx.font='bold 13px "Microsoft JhengHei",system-ui,sans-serif';
+ ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.5;
+ const left=Math.min(x+20,396),base=Math.max(24+17*gainRows.length,y-24);
+ for(let i=0;i<gainRows.length;i++){
+  const row=gainRows[i],dt=Math.max(0,t-row.t);
+  const b=Math.round(base-17*(gainRows.length-i-1)-(still?0:6*ramp(dt/380)));
+  ctx.globalAlpha=1-ramp((dt-925)/405);
+  const label=row.name+' +'+row.n;
+  ctx.strokeStyle='#111529';ctx.strokeText(label,left,b);
+  ctx.fillStyle=dt<100?'#fffbe8':row.color;ctx.fillText(label,left,b)
+ }
+ ctx.restore()
+}
+
+// Desaturate the existing pixels with a neutral ink, keeping luminance.
+// Shared by the last contact in the duel and the return to the trail.
+function retreatShade(w,h,amount){
+ const q=within01(amount)*(still?.55:1);
+ if(!q)return;
+ ctx.save();ctx.globalCompositeOperation='saturation';ctx.globalAlpha=q*.79;
+ box(0,0,w,h,'#747474');
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=q;
+ const g=ctx.createRadialGradient(w/2,h*.55,h*.17,w/2,h*.55,w*.6);
+ g.addColorStop(0,'#2e0c1800');g.addColorStop(.53,'#4c101d3f');g.addColorStop(1,'#770e20dd');
+ box(0,0,w,h,g);ctx.restore()
+}
+function drawTravelerEcho(a,b,now,t,phase){
+ const e=mapEcho,age=e?Math.max(0,now-e.t):0;
+ if(e&&age>=(e.kind==='rewind'?565:370))mapEcho=null;
+ if(!mapEcho){traveler(a,b,t,phase,stepAnim,mapCut);return}
+ const cx=e.x*32+16,cy=e.y*32+16;
+ if(e.kind==='retreat'){
+  // New input wins immediately. Only the tint should outlast a fresh step.
+  const q=still||s.x!==e.x||s.y!==e.y?1:within01(age/310);
+  const lurch=13*(1-ramp(q/.57))-3*Math.sin(Math.PI*within01((q-.42)/.58));
+  const h=Math.sin(Math.PI*q);
+  ctx.save();ctx.translate(Math.round(a+e.dx*lurch),Math.round(b+e.dy*lurch+2*h));
+  ctx.rotate(-h*.11*(e.dx||1));ctx.translate(-a,-b);
+  traveler(a,b,t,phase,stepAnim,mapCut);ctx.restore();
+  if(q<1)for(let i=-2;i<=2;i++){
+   ctx.save();ctx.globalAlpha=.66*(1-q);
+   box(cx+i*(2+q*5)+e.dx*5,cy+11+e.dy*4-q*(8+i),3,2,'#e7ab88');ctx.restore()
+  }
+  return
+ }
+ const q=within01(age/565),fade=1-ramp((q-.63)/.37);
+ const trail=e.path,n=trail.length-1;
+ ctx.save();ctx.globalAlpha=fade;
+ ctx.translate(cx,cy+10);ctx.scale(1,.42);
+ for(let i=0;i<2;i++){
+  const wave=within01(q*1.42-i*.27);
+  if(wave>0&&wave<1){
+   ctx.globalAlpha=(1-wave)*fade;
+   arc(0,0,still?19:6+wave*47,0,6.29,i?ice:'#83dfff',i?1:2)
+  }
+ }
+ ctx.restore();
+ if(!still&&n){
+  // Interpolate each segment separately so even a sharp turn is retraced.
+  const frost={...colors,r:'#7ed4fa',w:'#c8f8ff',b:'#7eaaca',x:'#3e83be',m:'#83a7db',z:'#4169a4'};
+  for(let i=3;i>=0;i--){
+   const f=n*(1-ramp((q-i*.052)/.67)),j=Math.max(0,Math.ceil(f)-1);
+   const [x,y]=trail[j],[u,v]=trail[j+1],w=f-j;
+   const px=32*(x+(u-x)*w)+16,py=32*(y+(v-y)*w)+16;
+   ctx.save();ctx.globalAlpha=(.47-.09*i)*fade*ramp(q*12);
+   paint(x!==u?profileHero:y<v?sprites.back:sprites.hero,px,py+12,frost,2,u>x);ctx.restore()
+  }
+ }
+ traveler(a,b,t,phase,stepAnim,mapCut);
+ ctx.save();ctx.globalAlpha=fade;
+ if(!still){
+  for(let j=0;j<16;j++){
+   const f=within01(q*1.42-(j%4)*.072),angle=j*2.4-f*1.15,d=(1-ramp(f))*(27+j%7*4);
+   const px=cx+Math.cos(angle)*d,py=cy-3+Math.sin(angle)*d*.75;
+   ctx.globalAlpha=fade*Math.sin(f*Math.PI);
+   star(px,py,j%3?'#81d9ff':ice,j%4?1:2)
+  }
+ }
+ ctx.globalAlpha=.66*fade;
+ const turn=still?0:-Math.PI*1.72*ramp(q);
+ arc(cx,cy-3,21,turn,turn+4.6,'#a5e6ff',1.5);
+ beam(cx,cy-3,cx+14*Math.cos(turn),cy-3+14*Math.sin(turn),ice,1.5);
+ ctx.restore()
 }

@@ -164,6 +164,26 @@ function drawHeirloom(id){
   case 'fig':
    jewel('G',12,14,7);shape('G2',6,11,11,4,14,4,18,10);path('G4',8,14,9,10,11,7);
    leaf(12,7);path('W1',12,6,10,3);dot('G4',9,16);break;
+  case 'pilot':
+   path('G1',8,9,9,4,12,2,15,4,16,9);path('G4',9,6,10,4,12,3,14,4);
+   shape('W0',5,9,12,5,19,9,17,20,7,20);
+   rect('G2',7,10,11,8);rect('G3',8,11,9,6);
+   shape('I4',11,17,9,14,13,10,12,13,15,14);
+   for(const x of [7,15])rect('W1',x,9,2,10);
+   rect('G0',5,8,15,2);rect('G3',6,8,13,1);rect('G1',6,18,13,3);
+   rect('G4',7,18,11,1);path('R3',14,5,20,4,18,6,21,7,15,7);flare(12,14);break;
+  case 'ratchet':
+   for(let j=0;j<10;j++){
+    const q=j*Math.PI/5,x=12+9*Math.cos(q),y=12+9*Math.sin(q);
+    rect('G0',x-2,y-2,4,4);rect('G2',x-2,y-2,3,3);dot('G4',x-1,y-2)
+   }
+   oval('G0',12,12,9);oval('G3',12,11,8);oval('G1',12,12,7);
+   oval('A0',12,12,6);
+   for(let i=0;i<4;i++){
+    const a=i*Math.PI/2;
+    path('A3',12+3*Math.cos(a),12+3*Math.sin(a),12+5*Math.cos(a+.6),12+5*Math.sin(a+.6),12+6*Math.cos(a+1.4),12+6*Math.sin(a+1.4))
+   }
+   jewel('G',12,12,3);dot('A0',12,12);flare(7,5,'A');break;
   case 'pin':
    dial(12,12,8);shape('A2',3,21,9,10,13,13);shape('R2',10,10,20,3,13,13);
    path('R4',10,10,20,3);path('A4',3,21,10,11);jewel('G',12,12,2);break;
@@ -317,8 +337,9 @@ function relicDescription(id){
  const effect=stats.map(v=>'<span>'+v+'</span>').join('');
  const ward=Object.values(bosses).find(b=>b.relic===id);
  const line=power?.[2]||relicLines[id];
+ const description=(id==='pin'||id==='ratchet')&&fullTide()?tideEffect():power?.[1];
  return (effect?'<div class="relicStats">'+effect+'</div>':'')+
-  (power?'<div class="relicSkill"><b>'+power[0]+'</b><div>'+power[1]+'</div></div>':'')+
+  (power?'<div class="relicSkill"><b>'+power[0]+'</b><div>'+description+'</div></div>':'')+
   (ward?'<div class="relicWard">'+ward.gift+'</div>':'')+
   '<div class="relicLine">'+line+'</div>'
 }
@@ -333,7 +354,7 @@ const relicLight={
  flux:'ff9166',crucible:'ff9951',spark:'ffcc55',bellows:'ff6a41',obsidian:'c589fc',heartfire:'fff1cf',
  ginseng:'f2ecad',acorn:'f4bf73',fruitline:'ff7a78',bark:'aad66e',elder:'ffa8d9',seed:'bcff62',
  wave:'5bbdff',silk:'dce8ff',wind:'9cffdf',saltrose:'ffa7ba',coral:'ff8c8a',tusk:'8bafff',tomorrow:'ffe095',
- sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3'
+ sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73'
 };
 const radiance=Object.fromEntries(Object.entries(relicLight).map(([id,hex],i)=>{
  const grade=relicRank(id),rgb=hex.match(/../g).map(n=>parseInt(n,16)).join(',');
@@ -391,6 +412,10 @@ function relicCrest(id,x,y,p,color,age){
  if(['watch','tomorrow','sunhour','sundial'].includes(id)){
   halo(0,0,radius,color,age,12);
   for(const a of [p*Math.PI*2-1.57,2.1-p*.5])beam(0,0,Math.cos(a)*radius,Math.sin(a)*radius,honey,1)
+ }else if(id==='ratchet'){
+  halo(0,0,radius+6,color,-age*2,10);halo(0,0,radius-5,gold,age,8);
+  ctx.rotate(-p*3.14);
+  for(let j=0;j<10;j++){ctx.rotate(Math.PI/5);box(-3,-radius-11,6,7,gold);box(-2,-radius-10,4,1,honey)}
  }else if(id==='seed'){
   for(let i=0;i<10;i++){
    ctx.rotate(Math.PI/5);

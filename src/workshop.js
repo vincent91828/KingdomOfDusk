@@ -34,7 +34,7 @@ function focusSpecies(){
 }
 function forgeUI(start='forge',item=null,news='',at=null,foe=null){
  if(!menus(foe)[start])return;
- const focus=foe?things.get(keyAt(foe.x,foe.y)):focusSpecies();
+ const focus=foe?objectAt(foe.x,foe.y):focusSpecies();
  let instance=focus?.id??null;
  if(start==='book'&&!item)item=focus?.species||trackedSpecies();
  let section=start,sel=item,notice=news,station=at,confirmBreak=false,wantSlot=null;
@@ -48,7 +48,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   const {free,total}=getHaul(),plans=knownPlans(),access=menus(foe);
   if(!access[section]){section='forge';sel=null}
   const mobKeys=Object.keys(bestiary).filter(id=>fieldGuide(id).length);
-  const caches=k=>[...things.values()].filter(o=>o.part===k&&s.taken[o.id]).map(o=>o.name);
+  const caches=k=>[...new Set([...things.values()].filter(o=>o.part===k&&s.taken[o.id]).map(o=>o.name))];
   const sourcesFor=k=>mobKeys.filter(id=>bestiary[id].family===k&&fieldGuide(id).some(o=>s.taken[o.id]));
   function sources(k){
    return sourcesFor(k).map(id=>'<button class="textLink" data-mob="'+id+'">'+bestiary[id].row[0]+'</button>').concat(caches(k)).join('、')
@@ -66,7 +66,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   let info=notice?'<div class="smithMsg" role="status">'+notice+'</div>':intro?'<div class="smithQuote">'+intro+'</div>':'';
   if(section==='gear')info+='<div class="fullKit">'+slotRow(true)+'</div>';
   if(foe&&section!=='book'){
-   const o=things.get(keyAt(foe.x,foe.y));
+   const o=objectAt(foe.x,foe.y);
    info+='<div class="foeBar">'+pix('enemy:'+o.species)+'<b>'+o.profile[0]+'</b></div>'
   }
   let list='',detail='';
@@ -158,7 +158,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    let matches=plans.filter(k=>patterns[k].cost[sel]);
    detail+=!access.forge?'<p class="hint">把材料帶到有爐火的地方。</p>':matches.length?matches.map(k=>'<button class="matchLine" data-plan="'+k+'">'+pix('gear:'+k)+patterns[k].name+'<small>需要 '+patterns[k].cost[sel]+' 份</small></button>').join(''):'<p class="hint">還沒找到相關圖紙。拜訪其他鐵匠，或留意散落的文獻。</p>'
   }else if(sel&&section==='relics'){
-   detail=hero('relic:'+sel,relics[sel][0],relicSource(sel)+'　·　永久生效')+relicDescription(sel);
+   detail=hero('relic:'+sel,relics[sel][0],relicSource(sel)+(sel==='ratchet'&&!highSpeed()?'　·　等待潮針':'　·　永久生效'))+relicDescription(sel);
    detail+='<div class="smithCommands">'+uiButton('replay','重看取得演出')+'</div>'
   }
   const empty=({gear:'還沒鍛造裝備，先看看伊芙的配方。',parts:'擊敗魔物後，素材會自動收進袋裡。',book:'走近魔物，圖鑑就會記下牠的樣子。',relics:'留意小徑深處的微光。'})[section];

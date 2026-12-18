@@ -32,7 +32,8 @@ function duel(k,x,y,kit=s.gear,r=s.room,opponent=null){
  entry[3]=Math.max(0,entry[3]-field.armor);
  if(field.quiet||field.slow&&entry[4]==='連擊')entry[4]='';
  const [name,hp,atk,def,ability]=entry,boss=bosses[k],ward=!!boss&&s.bag.includes(boss.relic);
- const pass=inLine(k,x,y,r)||!!s.spared[keyAt(x,y,r)]||k==='5'&&(s.phase===1||s.bag.includes('orders'))||k==='8'&&s.bag.includes('whistle')||!!hiddenWay(k,x,y,r)||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
+ const point=keyAt(x,y,r),id=fieldThing(point)?.id??point;
+ const pass=inLine(k,x,y,r)||!!s.spared[id]||k==='5'&&(s.phase===1||s.bag.includes('orders'))||k==='8'&&s.bag.includes('whistle')||!!hiddenWay(k,x,y,r)||k==='7'&&s.bag.includes('lantern')||(['4','7'].includes(k)&&kit.includes('mask'))||(['9','Y'].includes(k)&&s.marks.length===3);
  const initial=stats(kit),first=ability==='先攻'||kit.includes('basalt');
  const dodges=[s.bag.includes('wind')?'順風貝':'',s.bag.includes('feather')?'風羽披肩':'',kit.includes('time')?'時蝕懷錶':''].filter(Boolean);
  let amber=kit.includes('amber')?7:0,thread=s.bag.includes('thread')?12:0;
@@ -51,7 +52,8 @@ function duel(k,x,y,kit=s.gear,r=s.room,opponent=null){
   beats.push({...event,round:Math.max(1,turns+Number(first&&event.kind==='foe')),phase,life:Math.max(0,life),foe,attack,guard,a,f})
  }
  function counter(opening=false){
-  const {a,combo,piercing}=pose();
+  const {a,combo,piercing:normalPierce}=pose();
+  const sweepLight=ability==='巡燈'&&!opening&&turns%3===0,piercing=normalPierce||sweepLight;
   const stopCombo=combo&&kit.includes('banner'),count=combo&&!stopCombo?2:1;
   for(let i=0;i<count&&life>0;i++){
    const dodge=dodges.shift(),veil=piercing&&kit.includes('veil');
@@ -65,7 +67,7 @@ function duel(k,x,y,kit=s.gear,r=s.room,opponent=null){
    amber-=absorb;thread-=sewn;
    const damage=dodge?0:raw-absorb-sewn;
    life-=damage;if(!dodge)counters++;
-   record({kind:'foe',beforeDef,venom,saved,damage,dodge,veil,piercing,absorb,sewn,opening,stopCombo,combo:count===2,second:i===1,raw,rage:!ward&&rage>0})
+   record({kind:'foe',sweepLight,beforeDef,venom,saved,damage,dodge,veil,piercing,absorb,sewn,opening,stopCombo,combo:count===2,second:i===1,raw,rage:!ward&&rage>0})
   }
   if((['b','Y','warden','hollow'].includes(k)&&phase===2)||(['y','phoenix'].includes(k)&&phase>0))rage++
  }
@@ -101,7 +103,7 @@ function duel(k,x,y,kit=s.gear,r=s.room,opponent=null){
  if(heal){life+=heal;record({kind:'heal',damage:heal,title:drains.map(t=>t[0]).join('、')})}
  const strike=beats.find(t=>t.kind==='hero')?.damage??0;
  turns=Math.max(turns,beats.at(-1).round);
- return {k,x,y,r,spar:opponent?things.get(idAt(r,x,y)):null,species:speciesAt(k,x,y,r),skin:entry[5],field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
+ return {k,x,y,r,id,spar:opponent?things.get(idAt(r,x,y)):null,species:speciesAt(k,x,y,r),skin:entry[5],field,name,hp,atk,def,ability,pass,hits,counters,loss:pass?0:cost,fatal:!pass&&lethal,lethal,cost,heal,after:Math.max(0,life),turns,strike,first,shield,threshold,beats,initial,kit:[...kit],start:s.hp,maximum:s.max,boss,ward,blocked}
 }
 function showLoss(d,challenge=false){
  if(d.pass&&!challenge&&(s.spared[entryId(d)]||atlas.passages?.[entryId(d)]))return '可借道 · 不消耗生命';

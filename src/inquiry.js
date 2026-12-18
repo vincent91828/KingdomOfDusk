@@ -4,7 +4,7 @@
 const folio=tale(inn,9,10,'m','獵人的拓印冊','皮革上有一排剪下來的足印。把交過手的魔物印在旁邊，同族的傷勢就能逐一比對。');
 
 const traitText={'蛻殼':'外殼能完全擋下第一擊，之後碎裂。','先攻':'比你先出手。','穿甲':'傷害越過防禦。','連擊':'每輪反擊兩次。','蝕毒':'毒傷會逐輪加深。','鐵壁':'厚甲擋下力道不足的攻擊。','古龍':'醒來後吐息變強。','逆時':'每次時針倒退，攻勢都會改變。'};
-const entryId=d=>idAt(d.r,d.x,d.y);
+const entryId=d=>d.id??idAt(d.r,d.x,d.y);
 // Records in old saves are keyed by material family and tile. Compare
 // the species *at that tile* before sharing stats with another encounter.
 function insight(d){

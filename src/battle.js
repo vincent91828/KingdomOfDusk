@@ -59,9 +59,11 @@ function fieldStrike(now){
 // Each fight owns its clock. Interpolate the round anchors with matching
 // slopes so successive attacks gather speed without a jump at a milestone.
 function tideRate(round){
- const knots=[[1,1,0],[3,1.3,.19],[5,1.8,.24],[8,2.5,.28],[12,4,0]];
- if(round<=1)return 1;
- if(round>=12)return 4;
+ if(round<=1||!highSpeed())return 1;
+ const geared=fullTide();
+ if(round>=5&&!geared)return 1.8;
+ if(round>=12)return 3.5;
+ const knots=[[1,1,0],[3,1.3,.19],[5,1.8,geared?.24:0],[8,2.5,.27],[12,3.5,0]];
  const i=knots.findIndex(row=>round<=row[0]);
  const [a,va,ma]=knots[i-1],[b,vb,mb]=knots[i],span=b-a;
  const t=(round-a)/span;
@@ -82,16 +84,16 @@ function schedule(d){
   if(attack(e))strike++;
   const speed=tide?tideRate(round+(round>1?progress:0)):1;
   // Keep phase names, the finishing blow and healing readable even at full tide.
-  const decisive=e.finish||!e.life;
-  const length=e.kind==='shift'?914:e.kind==='heal'?596:decisive?Math.max(boss?889:452,span/speed):
+  const defeat=d.lethal&&e===d.beats.at(-1),decisive=e.finish||!e.life||defeat;
+  const length=defeat?483:e.kind==='shift'?914:e.kind==='heal'?596:decisive?Math.max(boss?889:452,span/speed):
    Math.max(next?82:94,span/speed);
   const pct=e.kind==='shift'?.2:e.kind==='heal'?.7:e.finish&&boss?.32:heavy?.48:next?.31:.395;
   const stop=decisive?(boss?131:78):!e.damage?44:heavy||e.broken?67:next?30:47;
-  const impact=t+length*pct,release=impact+Math.min(stop,length*.18);
+  const impact=t+length*pct,release=impact+(defeat?98:Math.min(stop,length*.18));
   const part={event:e,at:t,length,impact,release,heavy,style,speed,progress,step:attack(e)?1/counts.get(round):0};
   t+=length;return part
  });
- return {frames,intro,end:t,total:t+(boss?752:419),tide}
+ return {frames,intro,end:t,total:t+(d.lethal?92:boss?752:419),tide}
 }
 function weaponClass(id){
  return ({sprout:'knife',hammer:'hammer',axe:'axe',fang:'pair',gale:'pair',dawn:'pair',mute:'rune',eclipse:'rune',emberblade:'rune'})[id]||'sword'
@@ -115,6 +117,7 @@ function startFilm(d,options){
  $('impactNote').textContent=foundField(d.k,d.field)?d.field.detail:(d.ward?d.boss.gift:d.first?'敵方搶先出手':'旅人先手');
  $('skipClash').hidden=!b.skippable;
  $('clash').classList.toggle('tide',b.tide);
+ $('clash').classList.remove('geared');
  $('clash').style.setProperty('--tide-angle','0deg');
  $('clash').style.setProperty('--tide-glow','0');
  $('battleDur').firstElementChild.style.width='0%';
@@ -169,7 +172,7 @@ function impactLabel(b,e){
  if(e.rage)labels.push('蓄力');
  if(e.stopCombo)labels.push('曙光截擊');
  if(e.combo)labels.push('連擊 '+(e.second?'Ⅱ':'Ⅰ'));
- if(e.piercing)labels.push(e.veil?'紗衣減半':'穿甲');
+ if(e.piercing)labels.push((e.sweepLight?'巡燈 · ':'')+(e.veil?'紗衣減半':'穿甲'));
  if(e.absorb)labels.push('蜜珀 −'+e.absorb);
  if(e.sewn)labels.push('縫影 −'+e.sewn);
  return [labels.join(' · ')||d.name,e.damage?'旅人失去 '+e.damage+' HP':e.raw?'抵消傷害':'完全格擋']
@@ -213,7 +216,8 @@ function advanceFilm(b,ms,quiet=false){
  b.frame=frame;b.active=frame?.event;
  b.u=frame?(b.time-frame.at)/frame.length:0;
  if(b.tide&&frame){
-  const power=(frame.speed-1)/3;
+  const power=(frame.speed-1)/(fullTide()?2.5:.8);
+  $('clash').classList.toggle('geared',frame.speed>1.8);
   $('clash').style.setProperty('--tide-glow',String(power));
   if(!still){
    const clock=frame.event.round-1+frame.progress;
@@ -271,7 +275,13 @@ function paintClash(b){
   $('arrival').hidden=u>=1;
   if(u<1){$('arrival').style.opacity=still?1:ramp(u*6)*(1-ramp((u-.74)*4));$('arrival').style.letterSpacing=(still?.2:.12+.16*u)+'em'}
  }
- try{drawExchange(b)}finally{ctx.restore();ctx=prev}
+ try{
+  const last=b.frames.at(-1),defeat=b.d.lethal&&b.time>=last.impact;
+  if(defeat&&b.time<last.release){
+   drawExchange({...b,time:last.impact,u:(last.impact-last.at)/last.length})
+  }else drawExchange(b);
+  if(defeat)retreatShade(BW,BH,ramp((b.time-last.impact)/204))
+ }finally{ctx.restore();ctx=prev}
 }
 function drawExchange(b){
  const t=b.time,d=b.d,e=b.active,u=b.u||0,now=still?0:t,k=d.k;
@@ -283,12 +293,12 @@ function drawExchange(b){
  const retreat=hit&&!e.damage&&!e.dodge;
  const kick=still||!a.contact||e.dodge?0:a.kick;
  const recoil=retreat?0:kick,evade=foe&&e.dodge?run:0;
- const flash=a.stop&&!still&&e.damage>0;
+ const flash=a.stop&&!still&&e.damage>0&&!(d.lethal&&e===d.beats.at(-1));
  const enter=still?1:ramp(t/(boss?600:210));
  const focus=phase?Math.sin(Math.PI*u):0;
  const accent=mine?b.edge:b.accent;
  const heavy=b.frame?.heavy;
- const shake=still||!a.contact||!e.damage?0:Math.round((e.finish?5:heavy?3:1.6)*Math.sin(t*.27)*(1-a.hit)**3);
+ const shake=still||!a.contact||!e.damage||d.lethal&&e===d.beats.at(-1)?0:Math.round((e.finish?5:heavy?3:1.6)*Math.sin(t*.27)*(1-a.hit)**3);
  const zoom=still?1:1.02+(boss?.105*(1-ramp(t/b.intro)):0)+focus*.057+(dead&&boss?.094*Math.sin(death*Math.PI):0)+load*(heavy?.024:.009);
  ctx.save();ctx.translate(BW/2+shake,BH/2+Math.round(Math.abs(shake)*.5));ctx.scale(zoom,zoom);ctx.translate(-BW/2,-BH/2);
  ctx.drawImage(b.backdrop,0,0);skyMotion(b,now+40);
@@ -357,6 +367,12 @@ function drawExchange(b){
    ctx.save();ctx.globalAlpha=run;halo(hx,playerY-34,43,'#bdeaff',-t,12);
    beam(hx,playerY-34,hx+15,playerY-11,ice,2);beam(hx,playerY-34,hx,playerY-64,ice,2);ctx.restore()
   }
+ }
+ if(foe&&e.sweepLight){
+  const width=still?19:4+38*run,lightY=foeY-41;
+  ctx.save();ctx.globalAlpha=.18+.35*run;
+  polygon('#ffe8a6',foeX,lightY,playerX-38,lightY-width,playerX-38,lightY+width);
+  beam(foeX,lightY,playerX-38,lightY,honey,1);ctx.restore()
  }
  if(mobPose.fade>0)monster(b,foeX,foeY,now,mobPose);
  if(boss&&!dead)bossWard(b,foeX,foeY-high,now,stage,foe?load:0);

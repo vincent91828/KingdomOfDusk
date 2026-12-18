@@ -117,7 +117,7 @@ function drawAtlas(canvas,mini=false){
  }
  for(let [x,y] of points){
   let o=objectAt(x,y);
-  if(o?.k==='portal'&&(o.style!=='ivy'||s.taken['path'+o.id]))badge(x,y,'#fff2c1',mini?2:5,'square');
+  if(o?.k==='portal'&&!hiddenDoor(o))badge(x,y,'#fff2c1',mini?2:5,'square');
   if(o?.k==='silver'&&s.channels?.[o.link])badge(x,y,'#93fcf3',mini?3:6,'diamond');
   if(o?.k==='car'&&s.read.skycar||o?.k==='draft'&&s.shaft)badge(x,y,'#ffe3a1',mini?2:5,'square');
   if(o?.k==='boat')badge(x,y,'#e66155',mini?2:5,'square');
@@ -140,8 +140,8 @@ function drawAtlas(canvas,mini=false){
 function backToFire(camp){
  if(!s.lit[camp.id])return;
  let r=rooms[camp.r],dest=Object.values(dirs).map(([a,b])=>[camp.x+a,camp.y+b]).find(([x,y])=>{
-   let id=keyAt(x,y,camp.r),o=things.get(id);
-   return within(r,x,y)&&walkable(r.grid[y][x])&&(!o||o.phase===1||s.taken[id]||o.k==='bloom')
+   let id=keyAt(x,y,camp.r),o=fieldThing(id);
+   return within(r,x,y)&&walkable(r.grid[y][x])&&(!o||o.phase===1||s.taken[o.id]||o.k==='bloom')
  });
  if(!dest){toast('營火旁暫時沒有空位');return}
  closeDialog();checkpoint();moveWorld(r.id,...dest,0,camp.name)
@@ -193,12 +193,13 @@ function helpDialog(){
  if(a.map)tip('歸途','按 M 標記地點、尋找上次折返的對手，或回到點亮過的營火。');
  if(a.notes)tip('手札','按 J 翻閱沿途的見聞。');
  if(a.book)tip('魔物圖鑑','按 B 追蹤魔物。交手後才會記下攻防與傷勢。');
- if(a.bag)tip('行囊','按 G 翻看行囊。'+(a.relics?'遺物拿起就會生效，按 L 可重看特性。':''));
+ if(a.bag)tip('行囊','按 G 翻看行囊。'+(a.relics?'按 L 可重看遺物的特性與搭配。':''));
  if(a.forge)tip('鍛造','按 F 翻配方。鐵匠和爐臺可鍛造、拆解。'+(hasRelic('file')?'也能借用點亮的營火。':'')+(travelForge()?'你已能在任何地方開爐。':'')+(a.gear?'按 I 換裝。':''));
  if(a.undo)tip('撥回指針','按 Z 回到上一件事之前，按 R 選擇更早的記憶。見過的路與交手紀錄依然保留。');
- if(playing&&highSpeed())tip('逐潮','潮針讓每場交鋒從原速逐漸加快。');
+ if(playing&&highSpeed())tip('逐潮',tideEffect());
  if(playing&&hasRelic('fang'))tip('獵手直覺','步行遇見確定能無傷取勝的普通魔物時可直接擊破。點選對手仍可避戰，設定中也能改為每戰詢問。');
  if(playing&&hasRelic('buckler'))tip('叩盾邀戰','向願意應戰的人舉盾。切磋不計入擊殺。');
+ if(playing&&hasRelic('pilot'))tip('引航','小火苗會浮在附近的暗道和水路上。');
  tip('暮鐘塔','在鐘紋前按 E 或點擊入口。靠近鐘繩後按住 E、調查鍵或鐘本身，放開就會停下。');
  openDialog('旅人的第一頁','遊玩指南',lines.join(''),[['知道了',closeDialog]])
 }
@@ -210,7 +211,6 @@ function settingsDialog(){
  const actions=[
   [sound?'關閉聲音':'開啟聲音',sound?'volume':'mute',()=>{soundToggle();settingsDialog()}],
   ['音量與提示','wave',mixerDialog],
-  [still?'開啟動態':'減少動態','wave',()=>{still=!still;storeOptions();settingsDialog()}],
   ...(hasRelic('fang')?[[confirmAll?'開啟無傷速決':'改為每戰詢問','sword',()=>{confirmAll=!confirmAll;storeOptions();settingsDialog()}]]:[]),
   ['遊玩指南','book',helpDialog],
   ['下載離線版','download',offline],

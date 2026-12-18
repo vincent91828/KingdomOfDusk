@@ -26,7 +26,7 @@ function habitat(room,id,...places){
 }
 function speciesAt(k,x,y,r){
  if(!Number.isInteger(x)||!Number.isInteger(y))return k;
- const o=things.get(idAt(r,x,y));
+ const o=fieldThing(idAt(r,x,y));
  return o?.k===k?o.species:k
 }
 const habitats=Object.create(null);
@@ -190,6 +190,25 @@ habitat(sea,'skate',15,22,28,33,24,46);
 habitat(sea,'1',21,23,16,27,19,46);
 habitat(sea,'moth',29,18,29,35);
 habitat(sea,'2',14,34);
+// Two silhouettes found only in the shade of the western herb garden.
+species('moonbud','1','月芽史萊姆',28,10,4,'','moonbud','lilac','花瓣沾了水就發亮。受到驚嚇時，牠總往老藥圃跑。');
+species('woodward','4','巡林骨兵',82,20,12,'','woodward','moss','枝條穿過了空著的眼窩。走到小徑盡頭，總會停下來看看花。');
+rect(L,42,55,7,2,'.',0);
+path(L,'+',0,[40,57,47,57,47,59],0);
+rect(L,47,52,3,2,'.',0);
+path(L,'.',0,[42,53,47,53],0);
+rect(L,48,54,1,1,'i',0);
+rect(L,44,53,1,1,'i',0);
+rect(L,46,54,1,1,'~',0);
+named(L,44,56,5,2.7,'採藥小徑','樹枝間晾著一束束淡紫色的傘。');
+named(L,48,52,3,2.3,'月白藥圃','石槽裡的水珠，正沿著苔痕往高處爬。');
+for(const x of [46,45,44])put(L,x,57,'forage',{name:'風乾的紫傘',part:'3'});
+put(L,43,57,'p');put(L,42,57,'d');
+put(L,41,57,'cache',{name:'藥師的樺皮箱',text:'一排比小指還細的玻璃瓶。瓶口還留著蜂蜜的甜味。生命上限與生命 +15',hp:15});
+put(L,49,52,'cache',{name:'月白花蜜',text:'盛花蜜的小杯子底下，有人刻了兩個字。給妳。攻擊 +1，生命上限與生命 +10',atk:1,hp:10});
+tale(L,47,52,'sign','倒著走的水','「把月白花帶到落潮燈，種在西岸。等水珠往回跑，就知道你的齒輪落在哪兒了。」\n\n小字擠在最下面。「爸，花沒有沉下去耶。」');
+habitat(L,'moonbud',46,56);
+habitat(L,'woodward',42,55);
 bindFauna();
 
 // Each predator owns a quiet patch of habitat. Recheck the occupants

@@ -4,7 +4,7 @@ function soundRegion(){
  if(r===ridge)return 'snow';
  if(r===forest||r===hut||(!s.room&&[0,3].includes(h)))return 'woods';
  if(r===forgeLand||r===ash||h===8)return 'kiln';
- if(r===sea||r===loft||r===shore||h===6||!s.room&&s.y>=74)return 'coast';
+ if(r===wharf||r===sea||r===loft||r===shore||h===6||!s.room&&s.y>=74)return 'coast';
  if(r===deep||r===vaultSky||r===tower||h===5||h===7)return 'vault';
  return h===2?'mine':h===4?'keep':'village'
 }
@@ -41,6 +41,7 @@ function surfaceSound(){
 }
 const acoustic=(()=>{
  let output,channels,scenery={},nextScan=0,nextSpot=0,nextSecret=0,nextFire=0,restUntil=0;
+ let lastGather=null;
  let heardBell=false,place='',lastCaption='',lastHit=-1,lastHint='';
  const buffers=new Map(),voices=new Set();
  function random(lo,hi){return lo+Math.random()*(hi-lo)}
@@ -151,7 +152,7 @@ const acoustic=(()=>{
   node.connect(amp);out.connect(channels[bus]);
   const v={node,amp,bus};voices.add(v);
   node.onended=()=>{voices.delete(v);node.disconnect();amp.disconnect();out.disconnect()};
-  node.start(when)
+  node.start(when);return v
  }
  function clear(bus){
   if(!bus||bus==='combat')lastHit=-1;
@@ -199,6 +200,16 @@ const acoustic=(()=>{
   switch(type){
    case 'rest':score.victory();restUntil=ac.currentTime+4.25;break;
    case 'walk':if(atCourt()){play('drop',.22,0,.81,'walk');break}play(surfaceSound(),.31,s.steps%2?.07:-.07,s.steps%2?.94:1.03,'walk');break;
+   case 'mill':play('wood',.32,-.08,.88,'clue');play('drop',.22,.12,1.1,'clue',.056);break;
+   case 'retreat':play('rustle',.33,0,1.24,'walk');break;
+   case 'rewind':play('veil',.25,-.2,1.1,'clue',0,.08);play('drop',.18,.1,.92,'clue',.17);break;
+   case 'gather':{
+    if(voices.has(lastGather)){
+     ease(lastGather.amp.gain,0,.011);
+     lastGather.node.stop(ac.currentTime+.045);voices.delete(lastGather)
+    }
+    lastGather=play('loot',.33,s.steps%2?.08:-.08,.98+(s.steps%5)*.035,'loot');break
+   }
    case 'loot':play('loot',.49,0,.92,'loot');break;
    case 'bell':play('bell',.85,0,.85,'loot');break;
    case 'hit':play('thump',.38);break;

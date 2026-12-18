@@ -43,7 +43,7 @@ function radiusOf({x,y,r}){
  return a?a.start+Math.hypot(x-a.x,y-a.y)*a.slope:42
 }
 function specimen(k,x,y,r=s.room){
- const o=Number.isInteger(x)&&Number.isInteger(y)?things.get(idAt(r,x,y)):null;
+ const o=Number.isInteger(x)&&Number.isInteger(y)?fieldThing(idAt(r,x,y)):null;
  return o?.k===k?o.profile:enemies[k]
 }
 function atFoe(o,kit=s.gear){return duel(o.k,o.x,o.y,kit,o.r)}

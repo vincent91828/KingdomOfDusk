@@ -4,6 +4,10 @@
 
 ## 現在
 
+V16「活著的荒野」已完成開發及局部檢查，包含西林、倒流磨坊、牆裡的渡口與岬角切磋。使用 kbDusk.mirror.16 的新旅程。接續 [ROADMAP.md](ROADMAP.md) 的 V17，先看 src/people.js 的掘墓人、src/world.js 的墓園和海底街道，以及 src/wharf.js 的船票。可由不同時間層的墓碑朝向設計下一條近路。
+
+## 上一版
+
 V15.1 至 V15.3 已完成並在[原私人網址](https://kingdom-of-dusk-f445d6.vincent91828.chatgpt.site)發布，原有可見性不變。[GitHub 發布提交 41e592e](https://github.com/vincent91828/KingdomOfDusk/commit/41e592ed0ba2b6ac3f40651491d05b5b51841ec2) 已與網站原始碼、離線遊戲核對。已將 V15.3 試玩回饋寫入 [ROADMAP.md](ROADMAP.md)（[e786daf](https://github.com/vincent91828/KingdomOfDusk/commit/e786daf23e906ab5e911390eb77183b73901f85a)）。本次只更新規劃與交接，未改動或測試遊戲。下一步先在 V16 林間小徑試做魔物遊蕩、巡邏與畏懼，接著沿用小徑測試連續拾取。
 
 ## 工作順序
@@ -20,11 +24,8 @@ V15.1 至 V15.3 已完成並在[原私人網址](https://kingdom-of-dusk-f445d6.
 - [x] V15.1　看得見的遺物
 - [x] V15.2　得來不易的權能
 - [x] V15.3　漸快的交鋒
-- [ ] V16　活著的荒野
-- [ ] V16.1　一路拾取
-- [ ] V16.2　敗退與回溯、移除減少動態選項
-- [ ] V16.3　潮針與逆流齒輪
-- [ ] V16.4　荒野的留白
+- [x] V16　活著的荒野、連續拾取、敗退與回溯、分段加速、配樂留白、渡口與引航燈芯
+- [ ] V17　暮鴉墓園、海底街道與後期切磋
 
 ## 歷史基準（V7）
 - GitHub main 的 V7 提交為 084a76971bd1a4859ff89befdcea3b12c0dc0882。私人網站原始碼 c22648a414f4de1eb2882144a7080c5ea329acac 與 V7 離線檔相同，起始線上版 V6。
@@ -32,6 +33,15 @@ V15.1 至 V15.3 已完成並在[原私人網址](https://kingdom-of-dusk-f445d6.
 - 探索中以畫面和環境引導，數值規劃、永久強化、營火傳送都保留。新效果要在試裝、地圖、實戰和回溯一致。
 
 ## 開發紀錄
+
+### V16　活著的荒野
+
+- 基準為 GitHub main cea1b28，網站來源 75aa122 比已發布的 904cdf2 多交接資料。開工前合併較新的兩份 GitHub 文件。打包後 dist/index.html 的 Git blob 為 32a75b26f63a04cbce5dedab7f5259713ed75733。
+- 西林階段網站來源 9d19682be600e29780a6dfe3abb7fbd564ef3a3d，快照 20261218-220052-500df548a0e15c32。src/grove.js、fauna.js 與 faunaArt.js 加入活動棲地、兩種新魔物與足跡。圖鑑、掉落、借道、追蹤與挑戰沿用固定身分。src/core.js 統一普通拾取結算和尋路，箱中線索記入手札。src/travel.js、battle.js、foley.js 負責浮字、飛行素材與連撿聲音。
+- 戰鬥及海島階段網站來源 21acd82b3351b21c81099bdbfc47130a6febd926，快照 20261218-220554-751df4fb3222ea3f。src/mill.js 在落潮燈西岸接上倒流磨坊。src/relicArt.js 與 battle.js 拆分潮針和逆流齒輪，只改演出速度。戰敗與切磋失利保留原戰果。回溯最多描繪復原處起算的十二步，跨房間或時間層則只在落點收束。
+- 渡口與聲音階段快照 20261218-221328-889d9b6ad8b493ae。src/wharf.js 和 wharfArt.js 串起小鹿旅店與岬角燈室。可從任一側進入、循足跡渡海，看到昨日鐘樓與黃昏缺口。磨坊恢復後可看見船回來。守燈人能與持盾的旅人切磋，罩住燈火會改變攻擊。總計 59 件遺物，其中 55 件來自地圖、4 件來自切磋。
+- src/soundtrack.js 保留原有七段演奏。區域共用一個倒數，配樂分段淡入淡出，下一次播放接續各區的錄音進度。選單試聽另行處理。用虛擬時間每秒換區，檢查起播、留白與接續位置。
+- 已執行 python pack.py、node verify.cjs --relics、node audiovisual.cjs --v16、node portable.cjs。局部涵蓋四方向離村、連撿、移動個體交手與借道、回溯、先找到齒輪、長短戰節奏、兩層渡口往返、守燈人與離線匯出。未做瀏覽器實機、全圖全結局回歸或實際聽感驗收。
 
 ### V15.3　漸快的交鋒（已發布）
 

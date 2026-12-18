@@ -97,7 +97,7 @@ function cottage(x,y){
 }
 function drawObject(k,x,y,time){
  let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(time/370+x*2+y)),z=b+10+f;
- let pos=keyAt(x,y);
+ let pos=fieldThing(keyAt(x,y))?.id??keyAt(x,y);
  if(k==='~'||k==='='){let l=(time/45+x*12+y*8)%24;box(a-13+l,b+f,6,1,k==='='?'#b1ebef':'#739cc057');if(k==='='){for(let j=-1;j<=1;j++)disk(a+j*9,b+6-(j%2)*4,3,2,'#70b1c0')}return}
  if(!k||'.+-#!'.includes(k))return;
  disk(a,b+10,11,4,'#03112686');
@@ -341,6 +341,7 @@ function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
  if(['witness','girl','host','priest'].includes(k)){personArt(o,a,b,t);return}
+ if(o.style==='seam'){drawSeam(o,a,b,t);return}
  if(k==='boat'){skiff(a,b+3,32,t);return}
  if(k==='furrow')return;
  if(o.harvest){
@@ -501,7 +502,12 @@ function paintGame(now){
   if(waterArt(x,y,u,v,t,o,k))continue;
   if(hushArt(x,y,u,v,t,o,k))continue;
   if(postIsleArt(x,y,u,v,t,o))continue;
-  if(o)special(o,t);
+  if(!s.room&&x>=39&&x<=50&&y>=51&&y<=63)groveFloor(x,y,u,v,t,o);
+  if(s.room===sea.id)tideWheel(x,y,u,v,t);
+  if(s.room===wharf.id)wharfTile(x,y,u,v,t);
+  leadLight(x,y,u,v,t,o,k);
+  if(o?.roving)drawRoamer(o,t);
+  else if(o)special(o,t);
   else if(stagAt(x,y)){
    glow(u+16,v+14,28,'#6eeaff',.6);sprite('deer',u+16,v+26+Math.round(Math.sin(t/420)));star(u+27,v+5,honey)
   }
@@ -509,7 +515,7 @@ function paintGame(now){
  memoryScene(t);drawWake(t);
  if(target&&!modal&&nowVisible(...target)){
   const k=tile(...target);
-  if(!['#','H','i','w'].includes(k)&&objectAt(...target)?.style!=='ivy')corners(...target,'#ffde9f')
+  if(!['#','H','i','w'].includes(k)&&!hiddenDoor(objectAt(...target)))corners(...target,'#ffde9f')
  }
  for(let id in pins){
   const [page,tileID]=id.split(':').map(Number);
@@ -519,7 +525,9 @@ function paintGame(now){
   box(px-7,py,7,5,'#fa7d99');box(px-7,py,6,1,'#ffd2cf')
  }
  for(let [x,y] of autoPath)if(nowVisible(x,y))box(x*32+15,y*32+15,3,3,'#ffefb1b0');
+ if(s.room===inn.id)innCat(t);
  drawFog();
+ if(s.room===wharf.id)wharfVista(t);
  const tint=s.phase?'#ffb165':'#ffe4a9';
  glow(a,b,r.dark?89:36,tint,r.dark?.23:.17);disk(a,b+11,12,4,'#030c23af');
  if(s.room===0&&s.phase===0&&s.x>=46&&s.x<=74&&s.y>=48&&s.y<=70){
@@ -529,7 +537,7 @@ function paintGame(now){
    ctx.globalAlpha=(1-off%5/5)*.26;disk(Math.round(x),Math.round(y),2+n%3,2+n%3,'#dadfec');ctx.globalAlpha=1
   }
  }
- traveler(a,b,t,phase,stepAnim,mapCut);
+ drawTravelerEcho(a,b,now,t,phase);
  if(s.bag.includes('letter')&&!s.discoveries.post)paperBird(a-11,b-15+Math.sin(t/410)*2,ice,Math.sin(t/215)*2);
  if(mapCut&&!still)fieldStrike(now);
  if(fieldLoot.length&&!still)drawFieldLoot(now,a,b);
@@ -548,7 +556,8 @@ function paintGame(now){
   let val=Math.sin(t/850+i*4);if(val>.05){ctx.globalAlpha=val*.76;if(petal&&garden)box(x,y,3,2,'#ffc2cd');else{glow(x,y,6,themes[hue][12],.32);box(x,y,1,1,honey)}ctx.globalAlpha=1}
  }
  let g=ctx.createRadialGradient(272,176,r.dark?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,r.dark?'#040a1cbf':'#0612262b');g.addColorStop(1,r.dark?'#030918ff':'#04112893');box(0,0,544,352,g);if(relicLift)paintRelicLift(now,a-camX,b-camY);
- else{lowLife(t,s.hp/s.max);gestureMark(now)}
+ else{lowLife(t,s.hp/s.max);gestureMark(now);drawGains(now,a-camX,b-camY);
+  if(mapEcho?.kind==='retreat')retreatShade(544,352,1-ramp((now-mapEcho.t)/370))}
 }
 // A color pair and a small hand-pixeled silhouette for every new encounter.
 Object.assign(sprites,{

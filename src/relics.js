@@ -3,18 +3,21 @@
 const heirlooms={
  hearth:['掌中爐','離開營火也能鍛造、拆解。'],
  whistle:['雙孔骨哨','雙首獵犬會認出獵人的哨音，為你讓路。'],
+ pilot:['引航燈芯','靠近未踏過的暗道時，會有一點暖火替你照路。'],
  orders:['退役軍令','黃昏的赤盔衛兵也會向你行禮，讓出道路。']
 };
 for(const [key,row] of Object.entries(heirlooms))relics[key]=[...row,0,0,0];
 const relicPowers={
- pin:['逐潮','每場交鋒從原速起步，回合越多，出手越快，最快達四倍。','海潮停了，針尖還往前走了三格。'],
+ pin:['逐潮','從原速起步，交鋒到第五回合加快至 1.8 倍。','海潮停了，針尖還往前走了三格。'],
+ ratchet:['逆流','需搭配潮針。兩者咬合後，第五回合起繼續加速，到第十二回合達 3.5 倍。','兩排細小的齒痕，恰好容得下一根針。'],
  fang:['獵手直覺','步行遇到能無傷擊敗的普通魔物時直接出手。點選仍可避戰，能借道時優先讓路。','被咬過的地方，留下了下一次咬合的痕跡。'],
- buckler:['叩盾邀戰','向東礦的礦工、昨日的獵人與北關老軍官舉盾，邀他們切磋。','盾緣有三道凹痕，一道鎬印、一道箭痕，還有一記軍刀。'],
+ buckler:['叩盾邀戰','回訪東礦、昨日的西林、北關與岬角，向故人舉盾切磋。','盾緣有一道鎬印、一道箭痕和一記軍刀。最外圈留著一抹燈油。'],
  file:['借火','靠近已點亮的營火，按 F 即可鍛造、拆解。','銼齒裡的鐵屑，一靠近火便亮起來。'],
  pick:['隨身鍛造','隨時按 F 鍛造、拆解，鐵匠仍會傳授新配方。','鎚頭輕輕一碰，石頭就紅了。'],
  hearth:['隨身鍛造','隨時按 F 鍛造、拆解，鐵匠仍會傳授新配方。','他從掌心倒出一爐火，手套卻沒燒穿。'],
  watch:['撥回指針','按 Z 回到上一次事件之前，或按 R 從最近十二次事件選擇回溯點。','那根總是遲到的秒針，終於追上了你。'],
  whistle:['雙聲','從任何方向都能借道雙首獵犬。','高的那一聲喚左耳，低的那一聲喚右耳。'],
+ pilot:['引航','走近尚未踏過的藤蔓暗道、薄牆或水路，暖色的火苗會在入口浮起。','燈芯上繞了七個結，最小的那一個出自孩子的手。'],
  orders:['免檢','赤盔衛兵在黃昏也會讓路。','「我守了半輩子的關。今天，換我送一個人出去。」'],
  lantern:['聽墓','靠近無名墓碑調查，聽見死者留下的話。','燈罩的霧氣裡，慢慢浮出一行字。'],
  boots:['涉水','可以踏過淺灘。','泥裡還留著前一個人的腳印。'],
@@ -39,7 +42,7 @@ function relicSource(id){
  return o?label(rooms[o.r],o.x,o.y):Object.values(contenders).find(c=>c.reward===id)?.from||'沿途拾得'
 }
 function relicRank(id){
- if(['tomorrow','sunhour','crown','sundial','seed','heartfire','starhelm','tusk','watch'].includes(id))return 2;
+ if(['tomorrow','sunhour','crown','sundial','seed','heartfire','starhelm','tusk','watch','ratchet'].includes(id))return 2;
  return relicPowers[id]||Object.values(bosses).some(b=>b.relic===id)||['feather','thread','wind','plum','fruitline','coral'].includes(id)?1:0
 }
 function grantRelic(id){
@@ -50,6 +53,11 @@ function grantRelic(id){
 }
 const hasRelic=id=>s.bag.includes(id);
 const highSpeed=()=>hasRelic('pin');
+const fullTide=()=>highSpeed()&&hasRelic('ratchet');
+function tideEffect(){
+ return fullTide()?'潮針與逆流齒輪已經咬合。第五回合達 1.8 倍，之後繼續加速，到第十二回合達 3.5 倍。':
+  relicPowers[highSpeed()?'pin':'ratchet'][1]
+}
 const travelForge=()=>hasRelic('hearth')||hasRelic('pick');
 // The dial looks outward from the village. Arrival is enough, in either
 // time layer, and the two flames need not follow a prescribed order.
@@ -106,7 +114,7 @@ function rewindMenu(){
  $('copy').querySelectorAll('.memoryRow').forEach((btn,i)=>btn.onclick=()=>{
   const z=history[i];
   openDialog('回溯 '+(i+1)+' 次事件',label(rooms[z.room],z.x,z.y),'<p>回到第 '+z.steps+' 步，生命 '+z.hp+' / '+z.max+'。'+(!z.bag.includes('watch')?'懷錶也會回到原處。':'')+'</p>',[['取消',rewindMenu],['回到這裡',()=>{
-   undoStack.splice(undoStack.length-1-i);recover(z);fx('page')
+   rewindTo(undoStack.length-1-i)
   }]])
  })
 }
@@ -114,6 +122,7 @@ function rewindMenu(){
 // A match leaves the witness on the map. The prize and the HP spent are
 // one reversible event, separate from monster drops and the kill counter.
 const contenders={
+ watchman:{from:'岬角守燈人',row:['岬角守燈人',628,88,61,'巡燈','npc'],reward:'pilot',line:'「三步，轉一圈。燈火照到的地方，連鐵甲都會透光。」',won:'「老啦。往後就讓你替我照一段路。」'},
  miner:{from:'交班的礦工',row:['交班的礦工',530,86,54,'鐵壁','npc'],reward:'hearth',line:'「我打了十年的石頭。你若敲得動我這雙手，爐子給你帶走。」',won:'「爐子歸你了。別燙著手啊。」'},
  hunter:{from:'昨日的獵人',row:['獵人',690,97,61,'先攻','npc'],reward:'whistle',line:'「弓弦一響，就算開始。那兩個腦袋可從來不等人。」',won:'「那支哨子啊，兩個孔得一起吹。」'},
  officer:{from:'北關老軍官',row:['北關老軍官',770,98,65,'連擊','npc'],reward:'orders',line:'「當年教新兵，這一刀總要補第二下。擋得住，就拿走我的軍令。」',won:'「我已經下令，黃昏也得給你讓道。」'}
@@ -124,11 +133,14 @@ function inviteMatch(o){
 function offerMatch(o){
  const c=contenders[o.role],row=c.row;
  if(!inviteMatch(o)||hasRelic(c.reward))return;
- const d=duel('spar',o.x,o.y,s.gear,s.room,row);
- openDialog('叩盾邀戰　·　'+row[4],o.name,paras(c.line)+'<div class="encounterBand">'+pix('witness:'+o.role)+'<div>血 '+row[1]+'　攻 '+row[2]+'　防 '+row[3]+'<small>勝時扣除傷勢，敗時保留生命。</small></div></div>',[
+ const lamp=o.role==='watchman',dark=lamp&&s.shuttered;
+ const profile=dark?[...row.slice(0,4),'熄燈',row[5]]:row;
+ const d=duel('spar',o.x,o.y,s.gear,s.room,profile);
+ const line=dark?'「你倒聰明，把燈罩闔上了。那就試試我的槳吧。」':c.line;
+ openDialog('叩盾邀戰　·　'+profile[4],o.name,paras(line)+'<div class="encounterBand">'+pix('witness:'+o.role)+'<div>血 '+row[1]+'　攻 '+row[2]+'　防 '+row[3]+'<small>勝時扣除傷勢，敗時保留生命。</small></div></div>',[
   ['切磋',()=>playClash(d,()=>{
    if(d.lethal){
-    closeDialog();toast(d.blocked?'連架勢都撼不動，再磨磨劍吧。':'對方及時收手，你退回原處。');return
+    fallBack(d);return
    }
    if(hasRelic(c.reward))return;
    checkpoint();s.hp=d.after;grantRelic(c.reward);remember('spar'+o.role,c.from+'的贈禮',c.won);
