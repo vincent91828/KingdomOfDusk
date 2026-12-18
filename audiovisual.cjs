@@ -146,6 +146,20 @@ const quickTest=()=>{
  assert.ok(shine&&shine.round===3&&shine.piercing);
  playClash(guide,()=>{modal=false});advanceFilm(film,film.frames.find(f=>f.event===shine).impact);
  advanceFilm(film,film.total);assert.equal(drawDepth(),0);
+ s=newState();s.room=hut.id;s.x=6;s.y=7;undoStack=[];reveal();
+ assert.equal(objectAt(6,6).what,'windback');interact(6,6);
+ for(let i=0;i<35&&relicLift;i++)paintGame(relicLift.last+60);
+ closeDialog();assert.ok(hasRelic('windback'));const bag=[...s.bag];restoreLastEvent();
+ assert.ok(!hasRelic('windback'));s.room=0;s.x=55;s.y=60;reveal();
+ const foe=duel('1',55,61);let paid=0;
+ playClash(foe,()=>paid++);escapeClash();assert.ok(film&&$('escapeClash').hidden);stopFilm(false);
+ s.bag=bag;playClash(foe,()=>paid++);pauseFilm();stepFilm();stepFilm();
+ assert.ok(film.current.life<s.hp);$('escapeClash').onclick();paintGame(performance.now()+70);
+ assert.ok(!film&&!modal&&!paid&&s.hp===160&&!s.kills&&!s.taken[foe.id]&&objectAt(55,61));
+ playClash(foe,()=>paid++);advanceFilm(film,film.frames.at(-1).impact);escapeClash();
+ assert.ok(film&&$('escapeClash').disabled);advanceFilm(film,film.total);assert.equal(paid,1);
+ playClash(guide,()=>paid++);escapeClash();assert.ok(!film&&paid===1);
+ console.log('V16 · escape unlock, pause, damage rollback, spar and final hit passed');
  console.log('V16 · harbor views, pawprints, lighthouse duel and lantern passed');
 };
 const test=()=>{

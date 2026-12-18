@@ -354,6 +354,8 @@ aside{padding:1.05em 1em;gap:.55em}
 #fightControls{justify-content:center;gap:.62em;padding:.67em .4em;flex-wrap:wrap}
 #fightControls button{color:#efdec1;min-width:6em;border:1px solid #a8916966;background:#1c3148;padding:.45em 1em;font-size:.94em;min-height:2.45em}
 #fightControls button:hover,#fightControls #skipClash{border-color:#bd9c64;color:#ffdfa5;background:#443633}
+#fightControls #escapeClash{color:#aff5d9;border-color:#63c9b377;background:#163638;flex:0 1 auto}
+#fightControls #escapeClash:hover{background:#205354}
 #fightControls button:focus-visible{outline:1px solid #f7dfad;outline-offset:2px}
 @media(max-width:760px){
  #duelHud{padding:.7em .55em;gap:.75em}
@@ -690,6 +692,7 @@ aside{padding:1.05em 1em;gap:.55em}
  <div id="fightControls">
   <button id="holdClash" title="P 暫停或繼續">暫停</button><button id="stepClash" title="方向鍵右逐擊觀看">下一擊</button>
   <button id="skipClash">略過</button>
+  <button id="escapeClash" hidden title="Q 逃跑" aria-keyshortcuts="Q">逃跑</button>
  </div>
 </section>
 </div>
@@ -2744,7 +2747,9 @@ const heirlooms={
  orders:['退役軍令','黃昏的赤盔衛兵也會向你行禮，讓出道路。']
 };
 for(const [key,row] of Object.entries(heirlooms))relics[key]=[...row,0,0,0];
+treasure(hut,6,6,'windback','返風羽',0,0,0,'交戰途中可逃跑');
 const relicPowers={
+ windback:['乘風脫身','勝負決定前，按 Q 或點「逃跑」回到交手前的位置與生命。敵人不受傷，也不會掉落素材。','獵人把這根羽毛縫在靴跟。出門兩行腳印，回來只有一陣風。'],
  pin:['逐潮','從原速起步，交鋒到第五回合加快至 1.8 倍。','海潮停了，針尖還往前走了三格。'],
  ratchet:['逆流','需搭配潮針。兩者咬合後，第五回合起繼續加速，到第十二回合達 3.5 倍。','兩排細小的齒痕，恰好容得下一根針。'],
  fang:['獵手直覺','步行遇到能無傷擊敗的普通魔物時直接出手。點選仍可避戰，能借道時優先讓路。','被咬過的地方，留下了下一次咬合的痕跡。'],
@@ -3702,6 +3707,12 @@ function drawHeirloom(id){
   case 'fig':
    jewel('G',12,14,7);shape('G2',6,11,11,4,14,4,18,10);path('G4',8,14,9,10,11,7);
    leaf(12,7);path('W1',12,6,10,3);dot('G4',9,16);break;
+  case 'windback':
+   shape('L0',4,19,5,12,10,6,20,2,21,8,18,12,14,12,16,14,10,18);
+   shape('A2',5,17,7,11,11,7,20,3,19,8,16,11,12,12,14,14,9,17);
+   path('A4',6,14,11,8,18,4);path('L4',3,21,10,13,17,7);
+   path('A4',9,14,14,13);path('A4',12,10,17,9);
+   jewel('G',6,18,2);path('G3',7,19,13,21,18,19);flare(18,18,'A');break;
   case 'pilot':
    path('G1',8,9,9,4,12,2,15,4,16,9);path('G4',9,6,10,4,12,3,14,4);
    shape('W0',5,9,12,5,19,9,17,20,7,20);
@@ -3892,7 +3903,7 @@ const relicLight={
  flux:'ff9166',crucible:'ff9951',spark:'ffcc55',bellows:'ff6a41',obsidian:'c589fc',heartfire:'fff1cf',
  ginseng:'f2ecad',acorn:'f4bf73',fruitline:'ff7a78',bark:'aad66e',elder:'ffa8d9',seed:'bcff62',
  wave:'5bbdff',silk:'dce8ff',wind:'9cffdf',saltrose:'ffa7ba',coral:'ff8c8a',tusk:'8bafff',tomorrow:'ffe095',
- sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73'
+ sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73',windback:'85f9cc'
 };
 const radiance=Object.fromEntries(Object.entries(relicLight).map(([id,hex],i)=>{
  const grade=relicRank(id),rgb=hex.match(/../g).map(n=>parseInt(n,16)).join(',');
@@ -5006,6 +5017,7 @@ function helpDialog(){
  tip('讓王城的鐘再次響起','用方向鍵或 WASD 移動，靠近物件按 E 調查，也能直接點選看得見的地方。紅晶加攻，藍晶加防。');
  tip('離開暮溪村','沿路靠近營火，記下回家的路。斷橋的另一頭、白花與藤蔓之間，偶爾會有小徑。');
  tip('交手','碰面後可以先離開。落敗會原地退回，生命保留。有些魔物願意借道，往後仍能靠近調查。P 暫停，方向鍵右逐擊觀看。');
+ if(playing&&hasRelic('windback'))tip('返風羽','交鋒中按 Q 或點「逃跑」，回到交手前的狀態。勝負決定後無法脫身。');
  if(a.map)tip('歸途','按 M 標記地點、尋找上次折返的對手，或回到點亮過的營火。');
  if(a.notes)tip('手札','按 J 翻閱沿途的見聞。');
  if(a.book)tip('魔物圖鑑','按 B 追蹤魔物。交手後才會記下攻防與傷勢。');
@@ -6182,7 +6194,13 @@ function drawPassage(t){
  if(kind==='cable')return cableView(t,u);
  const a=x*32+16-camX,b=y*32+16-camY;
  ctx.save();ctx.globalAlpha=1-u*u;
- if(kind==='ivy'||kind==='door'){
+ if(kind==='windback'){
+  for(let i=0;i<8;i++){
+   const angle=i*2.4+u*3,r=8+u*24;
+   const px=a+r*Math.cos(angle),py=b+9-42*u+Math.sin(angle)*r*.38;
+   beam(px,py,px+5*Math.cos(angle),py-4,'#89efd1',2);box(px,py,2,1,ice)
+  }
+ }else if(kind==='ivy'||kind==='door'){
   const door=kind==='door';
   const cx=door?272:a,cy=door?176:b;
   ctx.translate(cx,cy);
@@ -7692,6 +7710,8 @@ function startFilm(d,options){
  $('pHit').hidden=$('mHit').hidden=$('phaseTitle').hidden=true;
  $('impactNote').textContent=foundField(d.k,d.field)?d.field.detail:(d.ward?d.boss.gift:d.first?'敵方搶先出手':'旅人先手');
  $('skipClash').hidden=!b.skippable;
+ $('escapeClash').hidden=!hasRelic('windback');
+ $('escapeClash').disabled=false;
  $('clash').classList.toggle('tide',b.tide);
  $('clash').classList.remove('geared');
  $('clash').style.setProperty('--tide-angle','0deg');
@@ -7755,6 +7775,7 @@ function impactLabel(b,e){
 }
 function impact(b,e,quiet){
  b.current=e;updateMeters(b,e);
+ if(!canEscape(b))$('escapeClash').disabled=true;
  let [label,desc]=impactLabel(b,e);
  $('impactNote').innerHTML='<strong>'+label+'</strong><span>'+desc+'</span>';
  if(e.kind==='shift'){
@@ -7827,17 +7848,34 @@ function stepFilm(){
 function skipFilm(){
  if(film?.skippable)stopFilm(true)
 }
+// The planner hasn't spent HP or granted rewards yet. End playback without
+// invoking the outcome callback, even when paused or inside a sparring match.
+function canEscape(b){
+ return !!b&&hasRelic('windback')&&b.current?.foe!==0&&b.current?.life!==0&&
+  !(b.d.blocked&&b.hit===b.frames.length-1)
+}
+function escapeClash(){
+ if(!canEscape(film))return;
+ const {d}=film;
+ stopFilm(false);target=null;stepAnim=null;burst=null;
+ if(!d.spar&&!s.spared[d.id]){
+  atlas.mapped=true;(s.challenges??={})[d.id]=1
+ }
+ closeDialog();sceneryEvent('windback',s.x,s.y);fx('ivy');storeGame()
+}
 function battleKeys(ev,k){
  const b=film;
  if(k==='enter'&&ev.target.tagName==='BUTTON'){if(ev.repeat)ev.preventDefault();return}
  ev.preventDefault();
  if(ev.repeat)return;
+ if(k==='q')escapeClash();
  if(k==='escape')skipFilm();
  if(k==='p')pauseFilm();
  if(k==='arrowright')stepFilm()
 }
 $('holdClash').onclick=pauseFilm;$('stepClash').onclick=stepFilm;
 $('skipClash').onclick=skipFilm;
+$('escapeClash').onclick=escapeClash;
 
 // Draw from the playback clock, including hit stop and boss reveals.
 function paintClash(b){

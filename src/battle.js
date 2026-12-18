@@ -115,6 +115,8 @@ function startFilm(d,options){
  $('pHit').hidden=$('mHit').hidden=$('phaseTitle').hidden=true;
  $('impactNote').textContent=foundField(d.k,d.field)?d.field.detail:(d.ward?d.boss.gift:d.first?'敵方搶先出手':'旅人先手');
  $('skipClash').hidden=!b.skippable;
+ $('escapeClash').hidden=!hasRelic('windback');
+ $('escapeClash').disabled=false;
  $('clash').classList.toggle('tide',b.tide);
  $('clash').classList.remove('geared');
  $('clash').style.setProperty('--tide-angle','0deg');
@@ -178,6 +180,7 @@ function impactLabel(b,e){
 }
 function impact(b,e,quiet){
  b.current=e;updateMeters(b,e);
+ if(!canEscape(b))$('escapeClash').disabled=true;
  let [label,desc]=impactLabel(b,e);
  $('impactNote').innerHTML='<strong>'+label+'</strong><span>'+desc+'</span>';
  if(e.kind==='shift'){
@@ -250,17 +253,34 @@ function stepFilm(){
 function skipFilm(){
  if(film?.skippable)stopFilm(true)
 }
+// The planner hasn't spent HP or granted rewards yet. End playback without
+// invoking the outcome callback, even when paused or inside a sparring match.
+function canEscape(b){
+ return !!b&&hasRelic('windback')&&b.current?.foe!==0&&b.current?.life!==0&&
+  !(b.d.blocked&&b.hit===b.frames.length-1)
+}
+function escapeClash(){
+ if(!canEscape(film))return;
+ const {d}=film;
+ stopFilm(false);target=null;stepAnim=null;burst=null;
+ if(!d.spar&&!s.spared[d.id]){
+  atlas.mapped=true;(s.challenges??={})[d.id]=1
+ }
+ closeDialog();sceneryEvent('windback',s.x,s.y);fx('ivy');storeGame()
+}
 function battleKeys(ev,k){
  const b=film;
  if(k==='enter'&&ev.target.tagName==='BUTTON'){if(ev.repeat)ev.preventDefault();return}
  ev.preventDefault();
  if(ev.repeat)return;
+ if(k==='q')escapeClash();
  if(k==='escape')skipFilm();
  if(k==='p')pauseFilm();
  if(k==='arrowright')stepFilm()
 }
 $('holdClash').onclick=pauseFilm;$('stepClash').onclick=stepFilm;
 $('skipClash').onclick=skipFilm;
+$('escapeClash').onclick=escapeClash;
 
 // Draw from the playback clock, including hit stop and boss reveals.
 function paintClash(b){

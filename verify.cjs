@@ -121,7 +121,7 @@ const test=()=>{
   go(22,10);go(31,10);assert.equal(s.room,inn.id);assert.equal(s.phase,layer);assert.equal(s.kills,0);
   restoreLastEvent();assert.equal(s.room,wharf.id)
  }
- assert.equal(relicSite.size,55);
+ assert.equal(relicSite.size,56);
  start();s.room=sea.id;s.x=18;s.y=45;reveal();grantRelic('watch');
  const reachMill=()=>trip(18,46,...tideWalk.flat(),11,49,10,49,9,49);
  const turnWheel=()=>trip(9,48,8,48,7,48,7,49,7,50,8,50,9,50,9,49);
@@ -136,7 +136,7 @@ const test=()=>{
  for(const id of Object.keys(relics)){
   assert.ok(grantRelic(id)&&!grantRelic(id));assert.ok(relicSource(id))
  }
- assert.equal(s.bag.length,59);
+ assert.equal(s.bag.length,60);
  console.log('V16 · four departures, camp returns, zero-kill tide and watch, powers, forge and NPC rewards passed');
  if(relicsOnly)return;
  // V14. Every individual must share its species row with its neighbours,
@@ -440,7 +440,7 @@ const test=()=>{
  }
  function north(){homeFire();trip(60,43,61,39,60,38,53,38,56,34,65,36,67,39,66,38,64,32);trip(9,31,23,37)}
  function south(){homeFire();trip(56,76,18,11,10,12);create('brine',3)}
- function west(){homeFire();trip(36,58,31,58,28,58,30,57,5,9,14,11,11,13)}
+ function west(){homeFire();trip(36,58,31,58,28,58,30,57,6,6,5,9,14,11,11,13)}
  function east(){homeFire();trip(74,60,75,69,79,57,81,61,83,58,87,57,91,59,92,55,104,58,7,19,8,6)}
  function openings(order,mirror){
   basics(mirror);

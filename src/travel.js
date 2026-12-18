@@ -199,7 +199,13 @@ function drawPassage(t){
  if(kind==='cable')return cableView(t,u);
  const a=x*32+16-camX,b=y*32+16-camY;
  ctx.save();ctx.globalAlpha=1-u*u;
- if(kind==='ivy'||kind==='door'){
+ if(kind==='windback'){
+  for(let i=0;i<8;i++){
+   const angle=i*2.4+u*3,r=8+u*24;
+   const px=a+r*Math.cos(angle),py=b+9-42*u+Math.sin(angle)*r*.38;
+   beam(px,py,px+5*Math.cos(angle),py-4,'#89efd1',2);box(px,py,2,1,ice)
+  }
+ }else if(kind==='ivy'||kind==='door'){
   const door=kind==='door';
   const cx=door?272:a,cy=door?176:b;
   ctx.translate(cx,cy);

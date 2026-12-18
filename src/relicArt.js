@@ -164,6 +164,12 @@ function drawHeirloom(id){
   case 'fig':
    jewel('G',12,14,7);shape('G2',6,11,11,4,14,4,18,10);path('G4',8,14,9,10,11,7);
    leaf(12,7);path('W1',12,6,10,3);dot('G4',9,16);break;
+  case 'windback':
+   shape('L0',4,19,5,12,10,6,20,2,21,8,18,12,14,12,16,14,10,18);
+   shape('A2',5,17,7,11,11,7,20,3,19,8,16,11,12,12,14,14,9,17);
+   path('A4',6,14,11,8,18,4);path('L4',3,21,10,13,17,7);
+   path('A4',9,14,14,13);path('A4',12,10,17,9);
+   jewel('G',6,18,2);path('G3',7,19,13,21,18,19);flare(18,18,'A');break;
   case 'pilot':
    path('G1',8,9,9,4,12,2,15,4,16,9);path('G4',9,6,10,4,12,3,14,4);
    shape('W0',5,9,12,5,19,9,17,20,7,20);
@@ -354,7 +360,7 @@ const relicLight={
  flux:'ff9166',crucible:'ff9951',spark:'ffcc55',bellows:'ff6a41',obsidian:'c589fc',heartfire:'fff1cf',
  ginseng:'f2ecad',acorn:'f4bf73',fruitline:'ff7a78',bark:'aad66e',elder:'ffa8d9',seed:'bcff62',
  wave:'5bbdff',silk:'dce8ff',wind:'9cffdf',saltrose:'ffa7ba',coral:'ff8c8a',tusk:'8bafff',tomorrow:'ffe095',
- sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73'
+ sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73',windback:'85f9cc'
 };
 const radiance=Object.fromEntries(Object.entries(relicLight).map(([id,hex],i)=>{
  const grade=relicRank(id),rgb=hex.match(/../g).map(n=>parseInt(n,16)).join(',');
