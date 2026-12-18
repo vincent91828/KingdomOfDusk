@@ -4,7 +4,7 @@
 
 ## 現在
 
-V16「活著的荒野」已完成開發及局部檢查，包含西林、倒流磨坊、牆裡的渡口與岬角切磋。使用 kbDusk.mirror.16 的新旅程。接續 [ROADMAP.md](ROADMAP.md) 的 V17，先看 src/people.js 的掘墓人、src/world.js 的墓園和海底街道，以及 src/wharf.js 的船票。可由不同時間層的墓碑朝向設計下一條近路。
+V16「活著的荒野」已在[原私人網址](https://kingdom-of-dusk-f445d6.vincent91828.chatgpt.site)發布，[GitHub 87d45fb](https://github.com/vincent91828/KingdomOfDusk/commit/87d45fb0a12bec5959622ccbaf094ae52e599da4) 與網站遊戲檔一致。發布後只補這份交接。內容包含西林、倒流磨坊、牆裡的渡口與岬角切磋。使用 kbDusk.mirror.16 的新旅程。接續 [ROADMAP.md](ROADMAP.md) 的 V17，先看 src/people.js 的掘墓人、src/world.js 的墓園和海底街道，以及 src/wharf.js 的船票。可由不同時間層的墓碑朝向設計下一條近路。
 
 ## 上一版
 
@@ -34,8 +34,9 @@ V15.1 至 V15.3 已完成並在[原私人網址](https://kingdom-of-dusk-f445d6.
 
 ## 開發紀錄
 
-### V16　活著的荒野
+### V16　活著的荒野（已發布）
 
+- 2026-12-18 發布來源 1e74d14b29eea5e14d9498022e42287b2f60c342，快照 20261218-221859-7412b14fc00d560b。站點部署成功，沿用原有可見性。GitHub main 已核對發布提交 87d45fb0a12bec5959622ccbaf094ae52e599da4。除代管設定外，來源樹與 GitHub 備份相同。
 - 基準為 GitHub main cea1b28，網站來源 75aa122 比已發布的 904cdf2 多交接資料。開工前合併較新的兩份 GitHub 文件。打包後 dist/index.html 的 Git blob 為 32a75b26f63a04cbce5dedab7f5259713ed75733。
 - 西林階段網站來源 9d19682be600e29780a6dfe3abb7fbd564ef3a3d，快照 20261218-220052-500df548a0e15c32。src/grove.js、fauna.js 與 faunaArt.js 加入活動棲地、兩種新魔物與足跡。圖鑑、掉落、借道、追蹤與挑戰沿用固定身分。src/core.js 統一普通拾取結算和尋路，箱中線索記入手札。src/travel.js、battle.js、foley.js 負責浮字、飛行素材與連撿聲音。
 - 戰鬥及海島階段網站來源 21acd82b3351b21c81099bdbfc47130a6febd926，快照 20261218-220554-751df4fb3222ea3f。src/mill.js 在落潮燈西岸接上倒流磨坊。src/relicArt.js 與 battle.js 拆分潮針和逆流齒輪，只改演出速度。戰敗與切磋失利保留原戰果。回溯最多描繪復原處起算的十二步，跨房間或時間層則只在落點收束。
