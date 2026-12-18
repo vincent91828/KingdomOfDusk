@@ -10,10 +10,10 @@ const check=(...args)=>{if(args.some(n=>typeof n==='number'&&!Number.isFinite(n)
 const gradient=(...args)=>{check(...args);return {addColorStop:check}};
 const canvas={save:()=>depth++,restore:()=>depth--,createLinearGradient:gradient,createRadialGradient:gradient,globalAlpha:1,
  beginPath:noop,closePath:noop,stroke:noop,fill:noop,clearRect:noop,fillRect:check,drawImage:check,translate:check,rotate:check,scale:check,
- lineTo:check,moveTo:check,arc:check,strokeText:check,fillText:check};
-const el=()=>({style:{setProperty:noop},dataset:{},previousElementSibling:{style:{}},firstElementChild:{style:{}},
- classList:{remove:noop,add:noop,toggle:noop,contains:()=>false},addEventListener:noop,getContext:()=>canvas,focus:noop,
- animate:noop,querySelectorAll:()=>[],querySelector:()=>null,append:noop,setAttribute:noop,replaceChildren:noop});
+ lineTo:check,moveTo:check,rect:check,arc:check,strokeText:check,fillText:check};
+const el=()=>({parentElement:{},style:{setProperty:noop},dataset:{},previousElementSibling:{style:{}},firstElementChild:{style:{}},
+ classList:{remove:noop,add:noop,toggle:noop,contains:()=>false},addEventListener:noop,getContext:()=>canvas,focus:noop,scrollIntoView:noop,
+ animate:noop,querySelectorAll:()=>[],querySelector:()=>null,append(child){this.firstElementChild??=child},setAttribute:noop,replaceChildren(){this.firstElementChild=null}});
 const nodes=new Map();
 const document={currentScript:{textContent:''},body:el(),createElement:el,querySelector:el,querySelectorAll:()=>[],
  getElementById:id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)},addEventListener:noop};
@@ -33,6 +33,47 @@ class AudioContext{
  }
 }
 const runtime=js.slice(0,js.indexOf('let lastFrame='));
+const quickTest=()=>{
+ playing=true;loaded=true;s=newState();sound=false;
+ Object.assign($('mini'),{width:220,height:80});
+ assert.deepEqual(Object.keys(radiance).sort(),Object.keys(relics).sort());
+ assert.ok(!fieldCard(duel('1',55,61)).includes('abilitySeal'));
+ assert.ok(fieldCard(duel('2',58,56)).includes('先攻'));
+ // Hold a direction into the first ordinary pickup, then try to take it twice.
+ const o=relicSite.get('fig');s.x=o.x+1;s.y=o.y;s.room=o.r;reveal();
+ assert.equal(relicRank(o.what),0);paintGame(0);
+ held='W';autoPath=[[o.x,o.y]];interact(o.x,o.y);
+ assert.ok(relicLift&&modal&&!held&&!autoPath.length);assert.equal(s.max,205);
+ const start=relicLift.last;
+ for(let i=1;i<=20;i++){interact(o.x,o.y);paintGame(start+i*50)}
+ assert.ok(relicLift&&modal);
+ for(let i=21;i<=24&&relicLift;i++)paintGame(start+i*50);
+ assert.ok(!relicLift&&modal);assert.equal($('heading').textContent,relics.fig[0]);
+ assert.equal(s.bag.join(),'fig');assert.equal(undoStack.length,1);
+ assert.equal(drawDepth(),0);closeDialog();
+ console.log('V15.1 · pickup, single award and active traits passed');
+ s=newState();s.x=55;s.y=60;s.atk=4;s.def=15;s.hp=113;reveal();
+ const long=duel('1',55,61),base=schedule(long);
+ assert.ok(base.frames.every(f=>f.speed===1)&&long.turns>=12);
+ grantRelic('pin');
+ const record=JSON.stringify(long),timed=schedule(long);
+ assert.ok(timed.total<base.total&&JSON.stringify(long)===record);
+ for(const [round,rate] of [[1,1],[3,1.3],[5,1.8],[8,2.5],[12,4]])assert.equal(timed.frames.find(f=>f.event.round===round).speed,rate);
+ let finished=0;
+ for(const d of [long,duel('2',58,56)]){
+  playClash(d,()=>{finished++;modal=false});
+  const b=film;assert.equal(b.frames[0].speed,1);pauseFilm();stepFilm();pauseFilm();
+  for(let n=0;n<500&&film;n++)runClash(advance(40));
+  assert.ok(!film);assert.equal(b.current.life,d.after)
+ }
+ assert.equal(finished,2);
+ s.atk=40;grantRelic('fang');interact(55,61);
+ assert.ok(!film&&mapCut&&fieldLoot.length===1&&s.kills===1);
+ const time=mapCut.t;paintGame(time+100);paintGame(time+320);paintGame(time+720);
+ assert.ok(!mapCut&&!fieldLoot.length&&getHaul().free[1]===1);
+ assert.equal(drawDepth(),0);
+ console.log('V15.3 · smooth tempo, new encounter reset and field loot passed');
+};
 const test=()=>{
  initFX();playing=true;loaded=true;
  const fight=(d)=>{startFilm(d,{done:()=>{modal=false}});assert.ok(film);return film};
@@ -71,21 +112,21 @@ const test=()=>{
  s=newState();s.hp=132;s.gear[0]='sprout';
  const d=duel('2',58,56);assert.equal(d.cost,28);
  for(const low of [false,true]){
-  still=low;playback=0;const clip=fight(d);pauseFilm();stepFilm();stepFilm();assert.equal(film.hit,1);
-  fastFilm();assert.equal(film.speed,2);skipFilm();assert.equal(film,clip);pauseFilm();
-  for(let i=0;i<240&&film;i++)runClash(advance(16.67));
+  still=low;const clip=fight(d);pauseFilm();stepFilm();stepFilm();assert.equal(film.hit,1);
+  assert.equal(film.frames[0].speed,1);skipFilm();assert.equal(film,clip);pauseFilm();
+  for(let i=0;i<480&&film;i++)runClash(advance(16.67));
   shut();assert.equal(clip.current.life,104);assert.equal(s.hp,132);
   grantRelic('pin');grantRelic('fang');s.taken[keyAt(55,61)]=1;s.def=20;
   const other=habitats['1'].find(o=>!s.taken[o.id]);
-  let committed=0;playClash(atFoe(other),()=>committed++);fastFilm();
-  assert.equal(film.speed,4);skipFilm();skipFilm();assert.equal(committed,1);
-  playClash(d,()=>committed++);film.rush=true;
+  let committed=0;playClash(atFoe(other),()=>committed++);
+  assert.ok(film.tide&&film.frames[0].speed===1);skipFilm();skipFilm();assert.equal(committed,1);
+  playClash(d,()=>committed++);
   while(film)runClash(advance(22));
   assert.equal(committed,2)
  }
  const icons=Object.keys(relics).map(id=>{littleArt('relic:'+id);return JSON.stringify(drawHeirloom(id))});
  assert.equal(new Set(icons).size,icons.length);
- console.log('Pause, step, 2x, 4x, quick settlement, reduced motion and relics passed');
+ console.log('Pause, step, tide, quick settlement, reduced motion and relics passed');
  still=false;
  for(const o of camps){
   s=newState();s.room=o.r;s.x=o.x;s.y=o.y;s.hp=9;reveal();acoustic.world(advance(9000));
@@ -115,8 +156,9 @@ const test=()=>{
 };
 const names=Array.from(js.slice(js.indexOf('function render(name)'),js.indexOf('function play(name,')).matchAll(/case '(\w+)'/g),m=>m[1]);
 names.push(...Array.from(js.matchAll(/"fx_(\w+)":"/g),m=>m[1]));
-new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+test+')()')
+new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(process.argv.includes('--v15')?quickTest:test)+')()')
  (document,assert,{addEventListener:noop},AudioContext,()=>starts,names,noop,noop,noop,()=>depth,dt=>(clock+=dt));
+if(process.argv.includes('--v15'))process.exit(0);
 for(const wave of samples){
  let sum=0;
  for(const v of wave){assert.ok(Math.abs(v)<=1);sum+=v*v}

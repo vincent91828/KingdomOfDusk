@@ -306,6 +306,7 @@ function relicArt(id){
 // Keep stat deltas legible even on short screens. The collection never
 // lists missing items, undiscovered places, or a completion counter.
 const relicTraits={
+ fig:'泉水瓶額外回復 15 HP',
  fang:'每次擊敗魔物回復 6 HP',lantern:'擴大洞穴視野，幽魂會讓路',feather:'閃避每場戰鬥的第一擊',
  wick:'視野向外延伸一格',thread:'每場戰鬥抵銷 12 點傷害',pin:'無視 1 點防禦',plum:'擊敗魔物回復 3 HP',
  fruitline:'擊敗魔物回復 7 HP',wave:'無視 2 點防禦',wind:'每場戰鬥多閃避一次',saltrose:'毒傷減半',coral:'無視 5 點防禦'
@@ -321,17 +322,143 @@ function relicDescription(id){
   (ward?'<div class="relicWard">'+ward.gift+'</div>':'')+
   '<div class="relicLine">'+line+'</div>'
 }
-function showRelic(id,caption='',back=null){
+// Light belongs to the object, wherever it is seen. The world, the chart,
+// the lift and the collector's portrait sample the same 24-pixel design.
+const relicLight={
+ fang:'ffad48',sabre:'ffc68c',mail:'a6caff',pick:'ff9b64',bow:'eddfa2',soul:'8fffb2',rapier:'ff90b9',
+ shield:'ffcc68',boots:'78d4ee',lantern:'72ffe2',feather:'d0f8ff',glass:'a3efff',crown:'ff8052',heart:'ff7183',
+ watch:'ffd179',salt:'72e5ff',wick:'ba97ff',thread:'e1dbff',locket:'ffb2c2',letter:'fff2c2',shell:'ffb6df',
+ buckler:'99bcff',file:'f9a166',fig:'ffe284',pin:'43f4ef',pauldron:'a8bef8',lance:'fbc189',plum:'b9fa85',
+ sundial:'ffdf69',visor:'a8e9fc',rivets:'9daeea',aegis:'c1ccff',frostglass:'83fdff',starhelm:'b0a4ff',
+ flux:'ff9166',crucible:'ff9951',spark:'ffcc55',bellows:'ff6a41',obsidian:'c589fc',heartfire:'fff1cf',
+ ginseng:'f2ecad',acorn:'f4bf73',fruitline:'ff7a78',bark:'aad66e',elder:'ffa8d9',seed:'bcff62',
+ wave:'5bbdff',silk:'dce8ff',wind:'9cffdf',saltrose:'ffa7ba',coral:'ff8c8a',tusk:'8bafff',tomorrow:'ffe095',
+ sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3'
+};
+const radiance=Object.fromEntries(Object.entries(relicLight).map(([id,hex],i)=>{
+ const grade=relicRank(id),rgb=hex.match(/../g).map(n=>parseInt(n,16)).join(',');
+ return [id,{grade,rgb,color:'#'+hex,period:1570+(i*367)%1681,offset:i*2.4}]
+}));
+function relicMotion(id,t){
+ const {grade,period,offset}=radiance[id],angle=t*Math.PI*2/period+offset;
+ return {angle,pulse:.5+.5*Math.cos(angle),dy:-3-Math.round(Math.sin(angle)*(1.5+grade))}
+}
+function dialFires(x,y,t){
+ const open=watchReady();
+ arc(x,y-2,17,0,6.29,open?honey:'#a49b83',1);
+ for(let i=0;i<4;i++){
+  const c=watchFires[i],a=x+Math.sin(i*Math.PI/2)*17,b=y-2-Math.cos(i*Math.PI/2)*17;
+  disk(a,b,4,4,ink);disk(a,b,3,3,bronze);
+  if(s.lit[c.id]){glow(a,b,10,gold,.8);star(a,b,honey,3)}
+ }
+ if(open)halo(x,y-2,22,'#ffde88',t,12)
+}
+function wildRelic(id,x,y,t){
+ const {grade,color}=radiance[id],{angle,pulse,dy}=relicMotion(id,t);
+ if(id==='watch'&&!watchReady()){
+  ctx.save();ctx.globalAlpha=.76;ctx.drawImage(relicArt(id),x-12,y-14,24,24);ctx.restore();return
+ }
+ disk(x,y+10,9+grade,3,'#03112a99');
+ disk(x,y+10,6+grade,1,color+'60');
+ glow(x,y+dy,21+grade*7+pulse*6,color,.39+grade*.12+.23*pulse);
+ const count=2+grade*3;
+ for(let i=0;i<count;i++){
+  const z=(t/(1220+grade*250)+i*.618)%1;
+  const a=x+Math.cos(angle*.5+i*2.4)*(11+4*grade),b=y+8-z*(23+grade*7);
+  ctx.save();ctx.globalAlpha=Math.sin(z*Math.PI);
+  if(i%3===0)star(a,b,i?color:ice,1);else box(a,b,1+i%2,2,color);
+  ctx.restore()
+ }
+ ctx.drawImage(relicArt(id),x-12,y+dy-12,24,24);
+ if(grade===2)star(x+9,y+dy-9,honey,pulse>.82?2:1)
+}
+
+let relicLift=null,relicReadUntil=0;
+// The reward has already been committed once. Interrupting a film can
+// never award it again, and replays never enter this path.
+function liftRelic(id,caption,origin,back){
+ const spec=radiance[id],now=performance.now();
+ stopWalk();target=null;modal=true;clearFieldStrike();burst=null;
+ $('game').inert=true;$('veil').hidden=true;
+ const dx=back?0:stepAnim?.dx||0,dy=back?0:stepAnim?.dy||0;
+ stepAnim=null;
+ relicLift={id,caption,back,...spec,x:origin.x*32+16,y:origin.y*32+16+relicMotion(id,still?0:now).dy,
+  dx,dy,age:0,last:now,duration:still?390:[1110,1440,1840][spec.grade]}
+}
+function relicCrest(id,x,y,p,color,age){
+ ctx.save();ctx.translate(x,y);ctx.globalAlpha=p*.89;
+ const radius=29+10*p;
+ if(['watch','tomorrow','sunhour','sundial'].includes(id)){
+  halo(0,0,radius,color,age,12);
+  for(const a of [p*Math.PI*2-1.57,2.1-p*.5])beam(0,0,Math.cos(a)*radius,Math.sin(a)*radius,honey,1)
+ }else if(id==='seed'){
+  for(let i=0;i<10;i++){
+   ctx.rotate(Math.PI/5);
+   polygon(color+'99',18,0,radius,-5,radius+10,0,radius,5);box(radius+5,0,5,1,ice)
+  }
+ }else if(id==='tusk'){
+  for(let i=0;i<3;i++)arc(0,0,radius+i*4,p*3+i,p*3+i+3.8,color,2-i*.5);
+  disk(0,-radius,5,5,ice);disk(2,-radius-1,4,4,'#254685')
+ }else{
+  for(let i=0;i<12;i++){
+   ctx.rotate(Math.PI/6);
+   const h=radius+((i%2)?5:20)+(id==='heartfire'?6*Math.sin(i+age/110):0);
+   polygon(color+'8c',18,-2,h,0,18,2);
+   if(id==='starhelm'||i%2===0)star(h,0,honey,2)
+  }
+ }
+ ctx.restore()
+}
+function paintRelicLift(now,ax,ay){
+ const lift=relicLift,{id,caption,grade,color,duration}=lift;
+ if(!document.hidden)lift.age+=Math.min(64,Math.max(0,now-lift.last));
+ lift.last=now;
+ const age=lift.age,u=within01(age/duration),up=still?1:ramp((u-.06)/.52),light=still?1:ramp((u-.20)/.55);
+ const x0=lift.x-camX,y0=lift.y-camY;
+ const x=Math.round(x0+(ax-x0)*up),y=Math.round(y0+(Math.max(38,ay-60)-y0)*up-13*Math.sin(up*Math.PI));
+ const shade=still?1:ramp(u/.53);
+ ctx.save();
+ const veil=ctx.createRadialGradient(ax,ay-27,14,ax,ay-27,135);
+ veil.addColorStop(0,'#06112a18');veil.addColorStop(1,'#04081ad9');
+ ctx.globalAlpha=shade;box(0,0,544,352,veil);
+ ctx.globalAlpha=1;
+ if(light>0){
+  const beamLight=ctx.createLinearGradient(0,0,0,ay+18);
+  beamLight.addColorStop(0,color+'00');beamLight.addColorStop(.68,color+'40');beamLight.addColorStop(1,color+'0a');
+  ctx.globalAlpha=light;polygon(beamLight,ax-12,0,ax+12,0,ax+37,ay+16,ax-37,ay+16);
+  ctx.save();ctx.translate(ax,ay+11);ctx.scale(1,.22);arc(0,0,15+light*13,0,6.29,color,1.5);ctx.restore();
+  if(!lift.sounded){lift.sounded=true;fx('loot')}
+  if(grade===1)halo(x,y,21+light*8,color,still?0:age,8);
+  if(grade===2)relicCrest(id,x,y,light,color,still?0:age);
+  const count=10+grade*6;
+  for(let i=0;i<count;i++){
+   const angle=i*2.4+light*.48,r=(20+grade*7)+(i%5+1)*light*5;
+   const a=x+r*Math.cos(angle),b=y+r*Math.sin(angle)*.8-light*6;
+   star(a,b,i%3?color:honey,i%4?1:2)
+  }
+ }
+ glow(x,y,25+light*(34+grade*12),color,.4+.4*light);
+ const size=24+2*Math.round(12*up+3*Math.sin(light*Math.PI));
+ ctx.globalAlpha=1;ctx.drawImage(relicArt(id),x-size/2,y-size/2,size,size);
+ ctx.restore();
+ if(u>=1){
+  relicLift=null;
+  showRelic(id,caption,lift.back);
+  relicReadUntil=performance.now()+(still?130:360)
+ }
+}
+function showRelic(id,caption='',back=null,origin=null){
+ if(origin)return liftRelic(id,caption,origin,back);
  const rank=relicRank(id);
  const sparks=Array.from({length:8+rank*6},(_,i)=>{
   const angle=i*137.508*Math.PI/180,d=39+(i*31%29);
   return '<i style="--x:'+(Math.cos(angle)*d).toFixed(2)+'%;--y:'+(Math.sin(angle)*d*.69).toFixed(2)+'%;--lag:'+((i*53)%400)+'ms"></i>'
  }).join('');
  const art='<div class="relicOrb" aria-hidden="true"><div class="relicRing"></div><div class="relicDust">'+sparks+'</div>'+pix('relic:'+id)+'</div>';
- const main='<div class="relicFace grade'+rank+'">'+art+'<div class="relicBody"><div class="relicName">'+relics[id][0]+'</div>'+relicDescription(id)+'</div></div>';
+ const main='<div class="relicFace grade'+rank+'" style="--tone:'+radiance[id].rgb+'">'+art+'<div class="relicBody"><div class="relicName">'+relics[id][0]+'</div>'+relicDescription(id)+'</div></div>';
  openDialog(caption||['遺物取得','遺物甦醒','傳世遺物'][rank],relics[id][0],main,
   back?[['回到收藏',back]]:[['收下',closeDialog],['查看收藏',()=>forgeUI('relics',id)]]);
  const el=$('dialog');
- el.classList.add('reliquary');el.classList.toggle('quiet',!!still);
+ el.classList.add('reliquary');el.classList.toggle('acquired',!back);el.classList.toggle('quiet',!!still);
  paintIcons($('copy'))
 }

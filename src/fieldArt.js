@@ -41,7 +41,23 @@ function valveArt(o,a,b,t){
  box(a-3,b-(opened?12:16),7,4,col);glow(a,b,25,opened?'#75eefe':'#ee9753',.2)
 }
 function fieldTraces(x,y,u,v,t,o,k){
+ // A broken line of shell chips leads away from the cape's white blossoms.
+ if(!s.room&&((y===75&&x===46)||(y===76&&x>=46&&x<=52))){
+  for(let i=0;i<3;i++){
+   const a=u+6+i*9,b=v+13+(x*3+i*7)%9;
+   box(a,b,3,2,'#f3bb83');box(a+1,b-1,2,1,'#ffe4b9')
+  }
+  if(!still&&Math.sin(t/390-x*1.2-y)>.86)star(u+15,v+13,honey,1)
+ }
  const a=u+16,b=v+16;
+ if(o?.k==='camp'&&s.read.dial&&!hasRelic('watch')&&watchFires.includes(o)){
+  const lit=s.lit[o.id];
+  arc(a,b+3,14,0,6.29,lit?'#ffd179af':'#d8e6ff6b',1);
+  for(let i=0;i<4;i++){
+   const q=i*Math.PI/2;
+   star(a+Math.sin(q)*14,b+3-Math.cos(q)*14,s.lit[watchFires[i].id]?honey:'#879ab5',1)
+  }
+ }
  if(s.room===0&&x>=81&&x<=83&&y===57){
   const wet=s.dark[idAt(0,81,57)];
   box(u,v+13,32,7,'#301e2c');box(u,v+13,32,2,'#be754a');box(u,v+18,32,2,bronze);

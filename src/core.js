@@ -1,15 +1,16 @@
 // Every room has a present and a remembered layer. Knowledge lives with the
 // player. No read flags are used to decide whether a secret can be reached.
 const packedJourney=typeof document!=='undefined'&&document.body.dataset.journey?JSON.parse(decodeURIComponent(document.body.dataset.journey)):null;
-const slot='kbDusk.mirror.1'+(packedJourney?'.portable.'+packedJourney.id:''),START=idAt(0,58,59);
+const slot='kbDusk.mirror.15.3'+(packedJourney?'.portable.'+packedJourney.id:''),START=idAt(0,58,59);
 function newState(){
- return {...journalState(),powerVersion:15,room:0,phase:0,x:60,y:60,face:'S',hp:160,max:160,atk:10,def:5,keys:0,kills:0,taken:{},read:{},bag:[],marks:[],lit:{[START]:1},dark:{},stag:0,steps:0,beacon:false}
+ return {...journalState(),room:0,phase:0,x:60,y:60,face:'S',hp:160,max:160,atk:10,def:5,keys:0,kills:0,taken:{},read:{},bag:[],marks:[],lit:{[START]:1},dark:{},stag:0,steps:0,beacon:false}
 }
 const copy=o=>JSON.parse(JSON.stringify(o));
 let s=newState(),undoStack=[],endings=[],loaded=false,playing=false,canSave=true,atlas={},pins={},dirty=false;
 let target=null,autoPath=[],lastClick=0,lockUntil=0,held='',repeatAt=0,modal=false;
 const defaultMix={music:35,combat:45,world:8,spots:12,walk:10,clue:27,loot:30,ui:20},mix={...defaultMix};
-let playback=0,subtitles=false;
+let subtitles=false,mapCut=null,fieldLoot=[];
+function clearFieldStrike(){mapCut=null;fieldLoot=[]}
 let sound=true,still=false,confirmAll=false,selectedSave=null,visible=new Set(),lastArea='',rev=0;
 const sheetId=()=>s.room*2+s.phase;
 function readLocal(key){
@@ -18,9 +19,9 @@ function readLocal(key){
 function loadStore(){
  try{
   const old=readLocal(slot)||packedJourney?.game;
-  if(old?.state){s=migrate(old.state);loaded=true;undoStack=(old.stack||[]).map(st=>{migrate(st);delete st.legacy;return st});atlas=old.atlas||{};pins=old.pins||{}}
+  if(old?.state){s=old.state;loaded=true;undoStack=old.stack||[];atlas=old.atlas||{};pins=old.pins||{}}
   const opts=readLocal(slot+'.opts')||packedJourney?.options;
-  if(opts){playback=[0,1,2,4].includes(opts.playback)?opts.playback:0;sound=opts.sound!==false;subtitles=!!opts.subtitles;
+  if(opts){sound=opts.sound!==false;subtitles=!!opts.subtitles;
    const legacy=opts.mix&&!('music' in opts.mix);
    for(const key in defaultMix){
     let n=opts.mix?.[key];
@@ -32,7 +33,7 @@ function loadStore(){
     mix[key]=Number.isFinite(n)?Math.max(0,Math.min(100,n)):defaultMix[key]
    }
    still=opts.still;confirmAll=opts.confirmAll;endings=opts.endings||[]}
-  selectedSave=migrate(readLocal(slot+'.save')||packedJourney?.manual);
+  selectedSave=readLocal(slot+'.save')||packedJourney?.manual;
  }catch{canSave=false}
 }
 function storeGame(){
@@ -44,13 +45,17 @@ function storeGame(){
  }
  dirty=false
 }
-function storeOptions(){try{localStorage.setItem(slot+'.opts',JSON.stringify({sound,still,confirmAll,endings,playback,mix,subtitles}))}catch{canSave=false}}
+function storeOptions(){try{localStorage.setItem(slot+'.opts',JSON.stringify({sound,still,confirmAll,endings,mix,subtitles}))}catch{canSave=false}}
 function checkpoint(){undoStack.push(copy(s));if(undoStack.length>160)undoStack.shift();dirty=true}
 function stopWalk(){autoPath=[];held='';releaseBell()}
 function recover(state){
- stopWalk();s=state;target=null;stepAnim=null;burst=null;lastArea='';reveal();closeDialog();update();storeGame();lockUntil=0
+ clearFieldStrike();stopWalk();s=state;target=null;stepAnim=null;burst=null;lastArea='';reveal();closeDialog();update();storeGame();lockUntil=0
 }
 function undo(){
+ if(!hasRelic('watch'))return;
+ return restoreLastEvent()
+}
+function restoreLastEvent(){
  if(!undoStack.length){toast('還沒有可回溯的事件');return}
  recover(undoStack.pop());toast('已回到上一次事件之前');fx('page')
 }
@@ -126,8 +131,14 @@ function reveal(){
   let id=keyAt(u,v);visible.add(id);page[id]=1;markEncounter(objectAt(u,v))
  }
  for(let o of camps)if(o.r===s.room&&visible.has(o.id)&&Math.abs(o.x-s.x)+Math.abs(o.y-s.y)<=2&&!s.lit[o.id]){
-  s.lit[o.id]=1;flash(o.x,o.y);fx('loot')
+  s.lit[o.id]=1;
+  if(watchFires.includes(o)&&s.read.dial&&!hasRelic('watch')){
+   flash(o.x,o.y,'#ffd179');fx('copper');
+   if(watchReady())toast('遠處，傳來了秒針的聲音。')
+  }else{flash(o.x,o.y);fx('loot')}
  }
+ // Chart the first departure automatically, including unmarked exits.
+ if(!atlas.mapped&&(s.room||s.phase||Math.max(Math.abs(s.x-60),Math.abs(s.y-60))>=8||Object.keys(s.lit).length>1))atlas.mapped=true;
  rev++;dirty=true
 }
 function route(x,y){
@@ -150,7 +161,7 @@ function focusInfo(x,y){
  let k=tile(x,y),o=objectAt(x,y);
  if(k==='mimic'&&!s.seen[o.id])return ['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'];
  if(k==='smith'||k==='kiln')return ['鐵匠 · '+smiths[o.station][1],s.smiths[o.station]?'走近委託鍛造或拆解裝備。':'走近拜訪，學習鍛造。'];
- if(k==='spring')return [o.name,'一次回復 '+o.amount+' HP。滿血時留在原地。'];
+ if(k==='spring')return [o.name,'一次回復 '+springAmount(o)+' HP。滿血時留在原地。'];
  if(k==='portal'&&o.returnOf!=null)return [o.returnOf===1?'升降臺':'潮門',''];
  if(k==='portal'&&o.style==='border')return [o.name,'通往'+o.bearing+'境，踏入後可原路折返。'];
  if(o?.id===mailSlot.id)return ['紅色郵筒',''];
@@ -170,10 +181,11 @@ function focusInfo(x,y){
  if(k==='tomb'&&hasRelic('lantern'))return ['無名墓碑','字跡在燈下浮了起來。'];
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
- return ({r:['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'],'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',beaconLit()?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
+ if(k==='r')return [o.what==='watch'&&!watchReady()?'停住的錶':relics[o.what][0],''];
+ return ({'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',beaconLit()?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
 }
 function moveWorld(room,x,y,phase,msg){
- stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
+ clearFieldStrike();stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
  delete s.wake;delete s.echo;delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
  lockUntil=performance.now()+195;reveal();fx('page');update();storeGame()
 }
@@ -194,7 +206,11 @@ function place(x,y){
  target=null;reveal();update()
 }
 function flash(x,y,c=gold){burst={x:x*32+16,y:y*32+15,t:performance.now(),c}}
+function springAmount(o){return o.amount+(hasRelic('fig')?15:0)}
 function pickup(k,x,y){
+ if(s.taken[keyAt(x,y)])return;
+ const relic=k==='r'?things.get(keyAt(x,y)):null;
+ if(relic?.what==='watch'&&!watchReady())return inspectWatch();
  if(k==='p'&&s.hp===s.max){place(x,y);toast('HP MAX');return}
  checkpoint();collect(x,y);let label,desc,atk0=s.atk,def0=s.def,max0=s.max,hp0=s.hp;
  if(items[k]){
@@ -203,17 +219,20 @@ function pickup(k,x,y){
   if(k==='p'){let amount=Math.min(s.max-s.hp,75);s.hp+=amount;desc='回復 '+amount+' HP'}
   if(k==='h'){s.hp+=30;s.max+=30}
  }else{
-  grantRelic(things.get(keyAt(x,y)).what)
+  grantRelic(relic.what)
  }
- place(x,y);flash(x,y);fx('loot');storeGame();
+ place(x,y);
+ if(!relic){flash(x,y);fx('loot')}
+ storeGame();
  rewardEffects({atk:s.atk-atk0,def:s.def-def0,max:s.max-max0,hp:s.max===max0?s.hp-hp0:0,keys:Number(k==='k'),bag:Number(k==='r'&&s.atk===atk0&&s.def===def0&&s.max===max0)});
- if(k==='r')showRelic(things.get(keyAt(x,y)).what)
+ if(relic)showRelic(relic.what,'',null,relic)
 }
 function fight(k,x,y,clicked,review=false){
  stopWalk();
  const id=keyAt(x,y),o=things.get(id);
  if(!o||s.taken[id]||Math.abs(x-s.x)+Math.abs(y-s.y)>1)return;
  if(o.invisible&&!s.gear.includes('lamp')){closeDialog();toast('燈光一滅，牠便隱去了。');return}
+ atlas.lastEncounter=id;
  const mimic=k==='mimic'&&!s.seen[id];
  if(mimic){s.seen[id]=1;fx('deny');storeGame()}
  const d=duel(k,x,y),neutral=k==='keeper';
@@ -222,6 +241,7 @@ function fight(k,x,y,clicked,review=false){
  // A failed charge plays through the
  // decisive hit, then falls back with no transfer of life or materials.
  const mark=()=>{
+  atlas.mapped=true;
   if(!s.spared[id]&&!s.challenges?.[id]){(s.challenges??={})[id]=1;dirty=true}
  };
  const engage=()=>playClash(d,()=>{
@@ -235,6 +255,7 @@ function fight(k,x,y,clicked,review=false){
   if(committed)return;
   if(s.taken[id]||keyAt(x,y)!==id)return;
   let old=knownPlans(),prior=getHaul(),pass=action==='pass',trade=action==='trade';
+  if(action==='quick'&&!canFinishQuickly(d))return;
   if(trade&&(!neutral||!(prior.free[1]>0))||pass&&!d.pass||!trade&&!pass&&d.lethal)return;
   committed=true;closeDialog();checkpoint();
   if(pass){
@@ -244,7 +265,9 @@ function fight(k,x,y,clicked,review=false){
   delete s.spared[id];collect(x,y);s.seen[id]=1;
   if(trade)s.trades[id]=1;else{recordStudy(d);s.hp=d.after;s.kills++}
   let seal=enemies[k][6];if(seal)s.marks.push(seal);
-  place(x,y);flash(x,y,trade?'#ffd889':'#ff7764');if(trade)fx('loot');else if(action==='quick')fx('hit');
+  place(x,y);
+  if(action==='quick')quickCut(d);
+  else{flash(x,y,trade?'#ffd889':'#ff7764');if(trade)fx('loot')}
   let learned=findChanges(old);
   if(!trade&&bosses[k])fx('rest');
   let reward=drops[k]+' ×1';
@@ -254,17 +277,17 @@ function fight(k,x,y,clicked,review=false){
    let scene=({winter:'王的雙手終於鬆開。掌心的冰裡，封著一枚春天的花苞。',phoenix:'牠最後一次振翅。爐谷下起短短一陣金色的雨。',mother:'樹根收攏，露出了林地深處的一粒種子。',abyss:'潮聲退去。海面上的月亮，第一次圓了。',sleeper:'山脈長長地嘆了一口氣。石縫後透出一點日光。',hollow:'「已經早上了嗎？」他放下工具。樓梯盡頭，發條還在輕輕轉動。',b:'白鹿低下頭，鹿角化作一地粉白花瓣。',c:'最後一盞河燈緩緩駛向岸邊。',y:'大堂的燭火一盞接一盞熄滅。',mimic:'木箱吐出一把生鏽的鑰匙，悄悄合上了蓋子。',beast:'巨獸沉入月色，留下一片發亮的鱗。',wyrm:'餘燼落定，石堆裡卻還有一團跳動的火。',warden:'最後一面旗幟垂了下來。',keeper:trade?'牠抱著凝膠滾了兩圈，從尾巴裡摸出一塊炭交給你。':''})[k]||'';
    let text=(scene?'<p>'+scene+'</p>':'')+'<p class="end">'+(seal?seal+'　·　':'')+reward+'</p>';
    if(!trade)text+='<p class="small">'+combatFindings(d)+'</p>';
-   if(learned.length)text+='<p>學會鍛造　'+learned.join('、')+'</p>';
+   if(learned.length&&menus().forge)text+='<p>學會鍛造　'+learned.join('、')+'</p>';
    if(seal&&s.marks.length===3)text+='<p>三印齊聚。王城衛士將為你讓路。</p>';
    const plan=knownPlans().find(p=>patterns[p].cost[k]&&recipeReady(p))||knownPlans().find(p=>patterns[p].cost[k]);
-   openDialog(here(),trade?'狸的回禮':seal||'取得素材',text,[['繼續探索',closeDialog],[canForge()?'查看鍛造':'查看配方',()=>forgeUI('forge',plan)]])
+   openDialog(here(),trade?'狸的回禮':seal||'取得素材',text,[['繼續探索',closeDialog],...(menus().forge?[[canForge()?'查看鍛造':'查看配方',()=>forgeUI('forge',plan)]]:[])])
   }
  };
- if(d.pass&&!review&&(!clicked||!s.spared[id])){settle('pass');return}
- if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&canFinishQuickly(d)){settle('quick');return}
+ if(d.pass&&!review&&!clicked){settle('pass');return}
+ if(!review&&!clicked&&!confirmAll&&canFinishQuickly(d)){settle('quick');return}
  const specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。':'';
  let msg=(specialText?paras(specialText):'')+fieldCard(d);
- if(getHaul().total[k])msg+='<p class="small">戰利品　'+drops[k]+' ×1</p>';
+ if(getHaul().victories[k])msg+='<p class="small">戰利品　'+drops[k]+' ×1</p>';
  let opts=[];
  if(d.pass)opts.push(['和平借道',()=>settle('pass')]);
  if(neutral){
@@ -272,9 +295,9 @@ function fight(k,x,y,clicked,review=false){
   if(getHaul().free[1]>0)opts.push(['用凝膠 ×1 交換',()=>settle('trade')])
  }
  opts.push(['迎戰',engage]);
- if(canFinishQuickly(d)&&!d.pass&&!neutral)opts.unshift(['無傷速決',()=>settle('quick')]);
+ if(canFinishQuickly(d))opts.unshift(['無傷速決',()=>settle('quick')]);
  opts.push(['圖鑑',()=>forgeUI('book',o.species,'',null,{k,x,y})]);
- opts.push(['調整裝備',()=>forgeUI(s.crafted.length?'gear':'forge',null,'',null,{k,x,y})]);
+ if(s.crafted.length)opts.push(['調整裝備',()=>forgeUI('gear',null,'',null,{k,x,y})]);
  opts.push(['先離開',()=>{mark();closeDialog();storeGame()}]);
  openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'荒野遭遇',d.name,msg,opts);paintIcons($('copy'))
 }
@@ -361,10 +384,11 @@ function interact(x,y,clicked=false){
   case 'crack':case 'seal':return breach(o);
   case 'spring':{
    if(s.hp===s.max){place(x,y);toast('HP MAX');return}
-   checkpoint();const n=Math.min(s.max-s.hp,o.amount);s.hp+=n;collect(x,y);place(x,y);flash(x,y);fx('loot');rewardEffects({hp:n});storeGame();return
+   checkpoint();const n=Math.min(s.max-s.hp,springAmount(o));s.hp+=n;collect(x,y);place(x,y);flash(x,y);fx('loot');rewardEffects({hp:n});storeGame();return
   }
   case 'cache':return takeCache(o);
   case 'camp':
+   atlas.mapped=true;
    if(!s.lit[o.id]){s.lit[o.id]=1;storeGame()}return mapDialog();
   case 'furrow':return sow();
   case 'valve':case 'lamp':{

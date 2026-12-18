@@ -115,22 +115,11 @@ const gearSlots=[null,null,null,null];
 function journalState(){
  return {crafted:[],gear:[...gearSlots],seen:{},spared:{},smiths:{},trades:{},discoveries:{},track:null}
 }
-function migrate(z){
- if(!z)return z;
- if(!z.powerVersion){z.oldPowers=true;z.powerVersion=15}
- if(z.gear)return z;
- Object.assign(z,journalState());
- // Prior saves stored both peaceful and defeated encounters as "taken".
- // Credit each cleared tile once without replaying the encounter.
- let count=0;
- for(let id in z.taken)if(enemies[things.get(+id)?.k]){z.seen[id]=1;count++}
- if(count)z.legacy=count;
- return z
-}
 function getHaul(z=s){
  let total={},free={},victories={};
  for(let id in z.taken){
-  const k=things.get(+id)?.k;
+  const item=things.get(+id),k=item?.k;
+  if(item?.part){total[item.part]=(total[item.part]||0)+1;continue}
   if(!enemies[k])continue;
   total[k]=(total[k]||0)+1;
   if(!z.trades[id])victories[k]=(victories[k]||0)+1
@@ -234,7 +223,14 @@ function breach(o){
  openDialog(here(),name,paras(info),opts)
 }
 function takeCache(o){
- checkpoint();collect(o.x,o.y);s.discoveries[o.id]=1;
+ if(s.taken[o.id])return;
+ checkpoint();collect(o.x,o.y);
+ if(o.part){
+  remember('cache'+o.id,o.name,o.text);place(o.x,o.y);flash(o.x,o.y);fx('loot');storeGame();
+  openDialog('沿途補給',o.name,'<div class="encounterBand">'+pix('part:'+o.part)+'<b>'+drops[o.part]+' ×1</b></div>'+paras(o.text),[['收下',closeDialog]]);
+  paintIcons($('copy'));return
+ }
+ s.discoveries[o.id]=1;
  s.atk+=o.atk||0;s.def+=o.def||0;s.max+=o.hp||0;s.hp+=o.hp||0;
  remember('cache'+o.id,o.name,o.text);place(o.x,o.y);flash(o.x,o.y);fx('loot');storeGame();
  rewardEffects({atk:o.atk,def:o.def,max:o.hp});

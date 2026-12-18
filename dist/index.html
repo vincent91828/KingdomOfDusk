@@ -336,6 +336,9 @@ aside{padding:1.05em 1em;gap:.55em}
 .foe .armament span{margin-left:0;margin-right:auto}
 .roundBox{width:3.92em;text-align:center;display:grid;gap:.15em;color:#e3c891;position:relative;isolation:isolate}
 .roundBox:before{content:'';z-index:-1;position:absolute;inset:50% auto auto 50%;width:2.95em;height:2.95em;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #d3aa6b;box-shadow:inset 0 0 0 3px #0a1727,inset 0 0 0 4px #785c45;background:#142338}
+.tide .roundBox:before{border-color:#83e4de;box-shadow:inset 0 0 0 3px #0a1727,inset 0 0 0 4px #428486,0 0 .95em rgb(64 241 222 / var(--tide-glow))}
+.tide .roundBox:after{content:'';position:absolute;top:50%;left:50%;width:4.65em;height:4.65em;border-radius:50%;background:conic-gradient(transparent 78%,#4ae9e1ab 98%,#ffefba 99%);mask-image:radial-gradient(circle,transparent 65%,black 66%);transform:translate(-50%,-50%) rotate(var(--tide-angle));pointer-events:none}
+.tide .gauge div:first-child{transition-duration:.18s;transition-delay:.025s}
 .roundBox span{font:500 .77em var(--serif)}
 .roundBox b{font:700 1.36em/1 Georgia,serif;color:#fff0b8}
 #arena{position:relative;border-block:1px solid var(--edge);overflow:hidden}
@@ -493,6 +496,15 @@ aside{padding:1.05em 1em;gap:.55em}
 /* V15 | A single frame of gilded clockwork for the inventory and the field. */
 .actions:has([data-act=rewind]:not([hidden])) [data-act=undo]{grid-column:auto}
 .actions [data-act=rewind]{color:#f5ce9d}
+@media(min-aspect-ratio:6/5){
+ #game aside:has(.quest[hidden]) #look{min-height:9em;max-height:16em;flex:1}
+ .actions button:nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])){grid-column:1/-1}
+}
+.watchSeal{display:grid;grid-template-columns:1fr 1fr;gap:.4em 1.2em;max-width:22em;margin:.5em auto 1em}
+.watchSeal .pix{grid-column:1/-1;width:4.4em;height:4.4em;margin:.6em auto;filter:drop-shadow(0 0 1em #ffd17966)}
+.watchSeal span{display:flex;align-items:center;gap:.55em;border-bottom:1px solid #a4977f42;padding:.42em .1em;color:#bac5d5}
+.watchSeal .burning{color:#ffda88;text-shadow:0 0 10px #ffac57aa}
+.watchSeal .burning .ico{fill:#995927}
 .memoryRow{display:flex;justify-content:space-between;gap:.5em;width:100%;align-items:center;padding:.6em .8em;background:#152b40;border-bottom:1px solid #9b835d66;text-align:left}
 .memoryRow:hover{background:#1d3953}
 .memoryRow small{color:#c6dcec;white-space:nowrap}
@@ -501,6 +513,9 @@ aside{padding:1.05em 1em;gap:.55em}
 .encounterBand .abilitySeal .pix{width:1.45em;height:1.45em}
 #dialog.reliquary{width:min(90vw,27em);padding:1.55em 1.65em;background:linear-gradient(0deg,#081525 0%,transparent 68%),radial-gradient(ellipse at 50% 34%,#25405c,#101d35 53%,#0a1123 80%);isolation:isolate}
 .reliquary #close{z-index:2}
+.reliquary.acquired .relicOrb .pix{animation:inkReveal .24s ease-out both}
+.reliquary.acquired .relicBody{animation-delay:.08s}
+.reliquary.acquired #choices{animation:inkReveal .22s .16s ease-out both}
 .reliquary #heading{position:absolute;clip-path:inset(100%);width:1px;height:1px;margin:0;overflow:hidden}
 .reliquary #eyebrow{display:flex;align-items:center;justify-content:center;gap:.9em;font-size:.88em;letter-spacing:.34em}
 .reliquary #eyebrow:before,.reliquary #eyebrow:after{content:"";height:1px;width:3em;background:linear-gradient(90deg,transparent,#ebc58c)}
@@ -582,7 +597,7 @@ aside{padding:1.05em 1em;gap:.55em}
 </svg>
 <h1>暮鐘之國</h1>
 <div class="subtitle">Kingdom of Dusk</div>
-<div class="chapter">遺物與權能</div>
+<div class="chapter">遺物與權能　·　V15.3</div>
 <nav id="mainNav">
 <button id="play" class="ornate"><span id="playtext">開始旅程</span></button>
 <button id="newTitle" hidden>新的旅程</button>
@@ -626,7 +641,7 @@ aside{padding:1.05em 1em;gap:.55em}
 <button data-act="bag"><i data-icon="bag"></i>行囊<kbd>G</kbd></button>
 <button data-act="map"><i data-icon="map"></i>地圖<small aria-hidden="true" id="retryCount" hidden></small><kbd>M</kbd></button>
 <button data-act="notes"><i data-icon="book"></i>手札<kbd>J</kbd></button>
-<button data-act="undo"><i data-icon="undo"></i>回溯<kbd>Z</kbd></button>
+<button data-act="undo" hidden><i data-icon="undo"></i>回溯<kbd>Z</kbd></button>
 <button data-act="rewind" hidden><i data-icon="undo"></i>懷錶<kbd>R</kbd></button>
 </div>
 </aside>
@@ -675,7 +690,7 @@ aside{padding:1.05em 1em;gap:.55em}
  <div id="impactNote" role="status"></div>
  <div id="battleDur"><div></div></div>
  <div id="fightControls">
-  <button id="holdClash" title="P 暫停或繼續">暫停</button><button id="stepClash" title="方向鍵右逐擊觀看">下一擊</button><button id="speedClash" title="按住空白鍵可暫時加速">加速</button>
+  <button id="holdClash" title="P 暫停或繼續">暫停</button><button id="stepClash" title="方向鍵右逐擊觀看">下一擊</button>
   <button id="skipClash">略過</button>
  </div>
 </section>
@@ -842,7 +857,7 @@ scatter(L,'lily',[41,76,43,78,41,80,43,82,40,83,39,81]);
 scatter(L,'bloom',[41,75,43,75,38,81]);
 structure(L,34,80,'light',3,3);
 pair(L,34,80,'door',loft,10,13,'out');
-tale(L,42,74,'grave','一塊朝南的墓碑','「在這裡，旅人第一次走到了海的另一邊。」\n\n碑腳壓著一雙乾透的鞋，鞋底沾滿白色花瓣。');
+tale(L,42,74,'grave','一塊朝南的墓碑','「白花往南，碎貝往東。漲潮時，兩條路都在水裡。」\n\n碑腳壓著一雙乾透的鞋，鞋底沾滿白色花瓣。');
 tale(L,60,78,'sign','退潮時刻','一排日子，全都寫著昨天。刻字的人在最後一行留了句話。\n\n「西邊的岬角又亮燈了。自從船翻了，他每天都從白花中間走回去。」');
 put(L,44,73,'1');put(L,51,71,'h');put(L,56,73,'k');
 fire(L,35,82,'岬角孤燈');
@@ -869,7 +884,7 @@ lookingGlass(L,14,52,12,52,'鏡子裡，獵人的窗子還亮著，一頭白鹿�
 tale(L,38,58,'sign','纏著白線的樹枝','白線在樹皮上勒出一道深痕，朝南方延伸，斷在一對小小的蹄印前。');
 tale(L,44,52,'grave','兩塊石頭','大的那塊寫著「伴我十六年」。小的那塊上面有個狗爪印。');
 tale(L,15,56,'grave','無名的界石','明明沒有風，石縫裡的藤蔓卻往外飄。背面刻著鹿角和一扇很窄的門。');
-loot(L,21,57,'locket');loot(L,43,51,'fang');loot(L,11,54,'bow');
+loot(L,21,57,'locket');put(L,43,51,'cache',{name:'獵人的行囊',text:'皮袋下壓著半張地圖。萬根樹海，百年杉南邊一對鹿角守著一枚牙。',part:'2'});loot(L,11,54,'bow');
 loot(L,35,65,'sabre');
 scatter(L,'1',[45,61,40,54,34,66,13,63]);
 scatter(L,'2',[32,63,27,64,30,49,39,52]);scatter(L,'3',[42,52,12,54,19,51,25,65]);
@@ -1010,7 +1025,7 @@ scatter(D,'6',[22,11,59,17]);scatter(D,'7',[53,21,41,36,30,14,58,10]);scatter(D,
 scatter(D,'a',[64,37,53,28,40,39,11,24,18,11,27,24]);scatter(D,'d',[61,35,57,27,46,42,13,34,28,28]);
 scatter(D,'h',[63,38,17,30,60,9]);scatter(D,'p',[59,36,46,36,9,21,61,24,21,10]);
 scatter(D,'k',[54,23,39,44,16,34]);scatter(D,'g',[65,37,32,14,8,32]);
-loot(D,66,37,'pick');loot(D,63,23,'boots');loot(D,34,12,'lantern');loot(D,9,33,'wick');
+loot(D,63,23,'boots');loot(D,34,12,'lantern');loot(D,9,33,'wick');
 rect(D,65,36,1,1,'#');rect(D,65,38,1,1,'#');rect(D,66,34,2,3,'#');rect(D,66,38,2,3,'#');
 rect(D,31,13,1,1,'#');rect(D,33,13,1,1,'#');
 named(D,60,37,11,9,'銅脈斜坑','頭頂有車輪輾過碎石的聲音。');
@@ -1251,22 +1266,11 @@ const gearSlots=[null,null,null,null];
 function journalState(){
  return {crafted:[],gear:[...gearSlots],seen:{},spared:{},smiths:{},trades:{},discoveries:{},track:null}
 }
-function migrate(z){
- if(!z)return z;
- if(!z.powerVersion){z.oldPowers=true;z.powerVersion=15}
- if(z.gear)return z;
- Object.assign(z,journalState());
- // Prior saves stored both peaceful and defeated encounters as "taken".
- // Credit each cleared tile once without replaying the encounter.
- let count=0;
- for(let id in z.taken)if(enemies[things.get(+id)?.k]){z.seen[id]=1;count++}
- if(count)z.legacy=count;
- return z
-}
 function getHaul(z=s){
  let total={},free={},victories={};
  for(let id in z.taken){
-  const k=things.get(+id)?.k;
+  const item=things.get(+id),k=item?.k;
+  if(item?.part){total[item.part]=(total[item.part]||0)+1;continue}
   if(!enemies[k])continue;
   total[k]=(total[k]||0)+1;
   if(!z.trades[id])victories[k]=(victories[k]||0)+1
@@ -1370,7 +1374,14 @@ function breach(o){
  openDialog(here(),name,paras(info),opts)
 }
 function takeCache(o){
- checkpoint();collect(o.x,o.y);s.discoveries[o.id]=1;
+ if(s.taken[o.id])return;
+ checkpoint();collect(o.x,o.y);
+ if(o.part){
+  remember('cache'+o.id,o.name,o.text);place(o.x,o.y);flash(o.x,o.y);fx('loot');storeGame();
+  openDialog('沿途補給',o.name,'<div class="encounterBand">'+pix('part:'+o.part)+'<b>'+drops[o.part]+' ×1</b></div>'+paras(o.text),[['收下',closeDialog]]);
+  paintIcons($('copy'));return
+ }
+ s.discoveries[o.id]=1;
  s.atk+=o.atk||0;s.def+=o.def||0;s.max+=o.hp||0;s.hp+=o.hp||0;
  remember('cache'+o.id,o.name,o.text);place(o.x,o.y);flash(o.x,o.y);fx('loot');storeGame();
  rewardEffects({atk:o.atk,def:o.def,max:o.hp});
@@ -1553,12 +1564,19 @@ function frontierGate(x,y,r,u,v,dx,dy){
  gate.name=r.title;gate.bearing=r.axis.bearing;
  door(r,u-dx,v-dy,'out',L,x-dx,y-dy)
 }
-things.get(idAt(0,62,59)).story='往北的孩子，出門時敲了三下圓盾。往東的孩子，只帶了一柄銼刀，說是有火就夠了。\n\n西邊的獵人用一顆琥珀牙記住獵物。南邊的船夫說，潮針轉起來，時間也會跟著跑。\n\n四個送信的孩子分頭去，黃昏前總會在火旁重逢。';
+things.get(idAt(0,62,59)).story='北風送來鐵甲聲。東邊有爐火，西邊的山果已經熟了。\n\n南方的孩子添了一筆。「潮水把一根會跑的針沖到小礁上了。」';
 things.get(idAt(0,60,78)).story='東邊那段棧橋在霧裡。往西走到繫船的石柱，腳下的船會把你帶到沉月群島。';
-treasure(L,62,50,'buckler','北關圓盾',0,2,0);
-treasure(L,72,58,'file','礦工的銼刀',2,0,0);
-treasure(L,47,60,'fig','蜜色山果',0,0,45);
-treasure(L,58,70,'pin','潮針',0,0,0,'無視 1 點防禦');
+// The first ring offers single-use supplies. Only the western footbridge
+// leads to a passive fruit. The tide path starts west of the visible reef.
+put(L,62,50,'d');
+put(L,72,58,'cache',{name:'學徒的鐵盒',text:'一團乾淨的凝膠。盒蓋上有伊芙的爐印。',part:'1'});
+supply(L,58,70,45);
+treasure(L,47,60,'fig','蜜色山果',0,0,45,'泉水瓶多回復 15 HP');
+path(L,'v',0,[46,75,46,76,51,76],6);
+rect(L,52,76,2,1,'.',6);
+treasure(L,53,76,'pin','潮針',0,0,0,'無視 1 點防禦');
+treasure(D,66,37,'file','礦工的銼刀',2,0,0);
+things.get(idAt(1,62,36)).story+='\n\n銼刀鎖在斜坑東邊的小庫房。大鎚太重，留在爐谷那截斷軌上了。';
 treasure(L,61,39,'pauldron','舊軍團肩甲',0,4,0);
 treasure(L,87,57,'lance','貫岩槍',5,0,0);
 treasure(L,31,58,'plum','長青果',0,0,80,'擊殺後回復 3 HP');
@@ -1574,7 +1592,7 @@ tale(L,78,58,'m','沾灰的包裹','蟲顎上兩道斷口，一道新，一道�
 tale(L,61,47,'sign','守橋人的筆記','橋上有雙白靴子。雨打爛了背後的皮帶，朝南那片甲卻還亮著。');
 fire(L,77,61,'梨園');fire(L,41,60,'林邊小徑');fire(L,59,48,'南岸哨火');
 rect(L,56,76,4,1,'-',6);fire(L,59,75,'候潮碼頭');
-tale(L,57,75,'sign','航路牌','棧橋西端的小渡船每天都往南走。島上的人習慣把鰩翅磨成薄片，專門拿來對付重甲。');
+tale(L,57,75,'sign','航路牌','往南的船今天照開。西邊那塊礁石離棧橋只差兩步，偏得從岸上那堆碎貝繞過去。');
 rect(L,54,46,3,4,'#',0);rect(L,55,46,1,5,'.',0);
 guard(L,55,49,'sleeper');
 treasure(L,55,47,'sundial','眠龍的寶玉',11,9,90);
@@ -1603,13 +1621,15 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  path(r,'.',0,[13,32,16,32,16,29],9);put(r,15,32,'crack');
  fire(r,18,40,'凍土營盤');fire(r,21,17,'北風堡');
  scatter(r,'!',[16,39,22,39,7,30,11,30,27,32,31,32,11,18,27,18,17,6,21,6,18,10,20,10]);
- tale(r,21,39,'sign','長城輪值表','破不開雪甲，就往東尋赤鐵、往南尋鰩翅。\n\n西塔的木橋還在，東塔下卻只剩淺水。');
+ tale(r,21,39,'sign','長城輪值表','老軍官把圓盾留在霜王身後的東哨。破不開雪甲，就往東尋赤鐵、往南尋鰩翅。\n\n西塔的木橋還在，東塔下卻只剩淺水。');
  tale(r,27,31,'grave','鑲在城垛的玻璃','鐵匠洛恩曾用谷底的風箱熔化王的冰甲。有人問他怎麼還留著一塊冰，他說是要拿去滅火的。');
  tale(r,9,19,'m','無星夜哨','凌晨之前，地下船塢西北的礦道常傳出第零聲鐘響。送貨的孩子說，他在紫晶裡找到了通往那裡的階梯。');
  guard(r,19,32,'rime');guard(r,8,26,'8');guard(r,30,24,'frost');
  guard(r,19,23,'rime');guard(r,13,15,'6');guard(r,25,15,'rime');guard(r,19,12,'9');guard(r,19,9,'winter');
  treasure(r,9,31,'visor','雪盔',0,4,0);treasure(r,16,29,'rivets','寒鐵扣',0,5,0);
  treasure(r,13,13,'aegis','城門大盾',0,8,25);treasure(r,25,13,'frostglass','霜玻璃',0,6,25);
+ path(r,'+',0,[22,7,26,7],9);rect(r,25,5,3,3,'.',9);
+ treasure(r,26,6,'buckler','北關圓盾',0,2,0);
  treasure(r,19,5,'starhelm','星紋甲',2,10,60);
  supply(r,23,37,90);supply(r,8,16,140);
  named(r,19,11,10,9,'冰封王座','冰層底下像是有一座倒過來的王城。');
@@ -1633,6 +1653,9 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  put(r,14,8,'seal');guard(r,19,18,'scarab');guard(r,9,25,'7');
  guard(r,19,26,'6');guard(r,33,11,'scarab');guard(r,29,29,'wyrm');
  guard(r,31,17,'scarab');guard(r,35,17,'phoenix');
+ // The short rail only connects to the far bank. Its anvil is visible from the valve.
+ rect(r,18,15,1,1,'.',10);rect(r,19,15,3,1,'-',10);
+ loot(r,18,15,'pick');
  treasure(r,8,6,'flux','紅銅砥石',4,0,0);treasure(r,16,28,'crucible','迷你坩堝',5,0,0);
  treasure(r,22,6,'spark','爐心鑰',6,0,0);treasure(r,37,7,'bellows','矮人的風箱',8,0,0);
  treasure(r,41,27,'obsidian','黑曜刃',6,2,0);treasure(r,41,17,'heartfire','白焰',10,2,60);
@@ -1659,6 +1682,7 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  guard(r,40,14,'nettle');guard(r,27,10,'nettle');guard(r,40,26,'8');
  guard(r,23,29,'beast');guard(r,17,12,'nettle');
  guard(r,16,26,'4');guard(r,14,20,'nettle');guard(r,12,20,'mother');
+ rect(r,14,27,2,1,'.',11);loot(r,14,27,'fang');
  treasure(r,30,16,'ginseng','人參精',0,0,85);treasure(r,33,7,'acorn','老樹果實',0,0,95);
  treasure(r,33,31,'fruitline','藥師的圍巾',0,2,65,'每次擊殺後回復 7 HP');
  treasure(r,14,7,'bark','萬根樹皮',2,3,85);treasure(r,11,30,'elder','晚開的花',4,0,55);
@@ -1790,12 +1814,10 @@ function fieldCard(d){
  const level=insight(d),o=things.get(entryId(d));
  const stats=level&&o?baseNumbers(o):'初見';
  const tactic=foundField(d.k,d.field)?'<div class="tactic">'+d.field.detail+'</div>':'';
- const note=bestiary[d.species]?.note;
- const ability=o?.profile[4]||'近戰';
- const stamp=ability==='近戰'?'':pix('trait:'+ability);
- const effect=ability!==d.ability?'已化解':traitText[ability]||'';
- return '<div class="encounterBand">'+pix('enemy:'+d.species)+'<div><span>'+stats+'</span><div class="abilitySeal">'+stamp+'<b>'+ability+'</b> '+effect+'</div>'+
-  (note?'<small>'+note+'</small>':'')+'</div></div>'+tactic+(level&&o?bossNote(d):'')
+ const ability=d.ability;
+ const seal=ability&&traitText[ability]?'<div class="abilitySeal">'+pix('trait:'+ability)+'<b>'+ability+'</b> '+traitText[ability]+'</div>':'';
+ return '<div class="encounterBand">'+pix('enemy:'+d.species)+'<div><span>'+stats+'</span>'+seal+
+  '</div></div>'+tactic+(level&&o?bossNote(d):'')
 }
 // Combat and the encounter panel share a single plan.
 // Direction-only actions require actual adjacency; travel time never
@@ -2481,13 +2503,13 @@ const heirlooms={
 };
 for(const [key,row] of Object.entries(heirlooms))relics[key]=[...row,0,0,0];
 const relicPowers={
- pin:['逐潮','戰鬥速度可調至 4 倍。按住空白鍵也能加速。','海潮停了，針尖還往前走了三格。'],
- fang:['獵手直覺','曾擊敗的同種魔物，能無傷取勝時可直接結算。','被咬過的地方，留下了下一次咬合的痕跡。'],
- buckler:['叩盾邀戰','與願意應戰的人交談，舉盾切磋。','盾緣有三道凹痕，一道鎬印、一道箭痕，還有一記軍刀。'],
+ pin:['逐潮','每場交鋒從原速起步，回合越多，出手越快，最快達四倍。','海潮停了，針尖還往前走了三格。'],
+ fang:['獵手直覺','步行遇到能無傷擊敗的普通魔物時直接出手。點選仍可避戰，能借道時優先讓路。','被咬過的地方，留下了下一次咬合的痕跡。'],
+ buckler:['叩盾邀戰','向東礦的礦工、昨日的獵人與北關老軍官舉盾，邀他們切磋。','盾緣有三道凹痕，一道鎬印、一道箭痕，還有一記軍刀。'],
  file:['借火','靠近已點亮的營火，按 F 即可鍛造、拆解。','銼齒裡的鐵屑，一靠近火便亮起來。'],
  pick:['隨身鍛造','隨時按 F 鍛造、拆解，鐵匠仍會傳授新配方。','鎚頭輕輕一碰，石頭就紅了。'],
  hearth:['隨身鍛造','隨時按 F 鍛造、拆解，鐵匠仍會傳授新配方。','他從掌心倒出一爐火，手套卻沒燒穿。'],
- watch:['撥回指針','開啟懷錶（R）可從最近十二次事件挑選回溯點，也能將戰鬥加速至 4 倍。','那根總是遲到的秒針，終於追上了你。'],
+ watch:['撥回指針','按 Z 回到上一次事件之前，或按 R 從最近十二次事件選擇回溯點。','那根總是遲到的秒針，終於追上了你。'],
  whistle:['雙聲','從任何方向都能借道雙首獵犬。','高的那一聲喚左耳，低的那一聲喚右耳。'],
  orders:['免檢','赤盔衛兵在黃昏也會讓路。','「我守了半輩子的關。今天，換我送一個人出去。」'],
  lantern:['聽墓','靠近無名墓碑調查，聽見死者留下的話。','燈罩的霧氣裡，慢慢浮出一行字。'],
@@ -2523,8 +2545,36 @@ function grantRelic(id){
  return true
 }
 const hasRelic=id=>s.bag.includes(id);
-const highSpeed=()=>hasRelic('pin')||hasRelic('watch')||!!s.oldPowers;
-const travelForge=()=>hasRelic('hearth')||hasRelic('pick')||!!s.oldPowers;
+const highSpeed=()=>hasRelic('pin');
+const travelForge=()=>hasRelic('hearth')||hasRelic('pick');
+// The dial looks outward from the village. Arrival is enough, in either
+// time layer, and the two flames need not follow a prescribed order.
+const watchFires=[[58,38],[88,59],[35,82],[32,59]].map(([x,y])=>things.get(idAt(0,x,y)));
+function watchReady(){return watchFires.filter(o=>s.lit[o.id]).length>=2}
+function watchTrace(){
+ const lit=watchFires.filter(o=>s.lit[o.id]).map(o=>o.name);
+ if(!lit.length)return '四圈刻痕都是冷的。';
+ if(lit.length===1)return lit[0]+'的刻痕亮了，錶針輕輕顫了一下。';
+ return lit.slice(0,2).join('與')+'的火光交疊了。禮拜堂裡，那根秒針又走了一格。'
+}
+function inspectWatch(){
+ const line='錶蓋上刻著四座營火。底下有一行小字。「讓兩處遠方的火光在這裡相遇。」';
+ remember('dial','鐘匠的錶蓋',line+'\n\n北關、東礦、岬角、獵屋。');
+ const fires=watchFires.map((o,i)=>'<span class="'+(s.lit[o.id]?'burning':'')+'">'+icon('flame')+
+  (s.lit[o.id]?o.name:['北關','東礦','岬角','獵屋'][i])+'</span>').join('');
+ openDialog('紅頂禮拜堂','停在黃昏的錶','<div class="watchSeal">'+pix('relic:watch')+fires+'</div>'+paras(line),[['放回去',closeDialog]]);
+ paintIcons($('copy'));storeGame()
+}
+function menus(foe=null){
+ const hasParts=Object.keys(getHaul().total).length>0,hasGear=s.crafted.length>0;
+ const time=hasRelic('watch'),relics=s.bag.length>0;
+ return {
+  map:!!atlas.mapped,notes:Object.keys(s.read).length>0,bag:hasParts||relics,
+  parts:hasParts,relics,book:!!(foe||atlas.lastEncounter||challenges().length),
+  forge:canForge()||!!Object.keys(s.smiths).length||hasGear,gear:hasGear,
+  undo:time,rewind:time
+ }
+}
 function nearbyStation(){
  return smithSites.findIndex(([r,x,y])=>s.room===r&&Math.abs(y-s.y)+Math.min(Math.abs(x-s.x),Math.abs(x-1-s.x))<=1)
 }
@@ -2532,9 +2582,12 @@ function byFire(){
  return hasRelic('file')&&camps.some(o=>o.r===s.room&&s.lit[o.id]&&Math.abs(s.x-o.x)+Math.abs(s.y-o.y)<=2)
 }
 function canForge(){return travelForge()||nearbyStation()>=0||byFire()}
+// A drain is not protection. A passage, a bargain, an ambush, a unique
+// guardian or a story reward always keeps its own interaction.
+const deliberateFoes=new Set(['keeper','mimic','beast','wyrm','gild','frost','moth','9','Y','warden']);
 function canFinishQuickly(d){
- return (hasRelic('fang')||s.oldPowers)&&!d.boss&&!d.lethal&&!d.cost&&!d.spar&&
-  (habitats[d.species]||[]).some(o=>s.taken[o.id]&&!s.trades[o.id]&&o.id!==entryId(d))
+ return hasRelic('fang')&&!d.pass&&!d.boss&&!d.spar&&!d.lethal&&d.cost===0&&
+  !deliberateFoes.has(d.k)&&!!enemies[d.k]&&!enemies[d.k][6]&&d.beats.some(e=>e.finish)
 }
 function rewindMenu(){
  if(!hasRelic('watch')||!undoStack.length)return;
@@ -2557,9 +2610,9 @@ function rewindMenu(){
 // A match leaves the witness on the map. The prize and the HP spent are
 // one reversible event, separate from monster drops and the kill counter.
 const contenders={
- miner:{from:'交班的礦工',row:['交班的礦工',128,25,13,'鐵壁','npc'],reward:'hearth',line:'「我打了十年的石頭。你若敲得動我這雙手，爐子給你帶走。」',won:'「爐子歸你了。別燙著手啊。」'},
- hunter:{from:'昨日的獵人',row:['獵人',193,35,18,'先攻','npc'],reward:'whistle',line:'「弓弦一響，就算開始。那兩個腦袋可從來不等人。」',won:'「那支哨子啊，兩個孔得一起吹。」'},
- officer:{from:'北關老軍官',row:['北關老軍官',250,39,23,'連擊','npc'],reward:'orders',line:'「當年教新兵，這一刀總要補第二下。擋得住，就拿走我的軍令。」',won:'「我已經下令，黃昏也得給你讓道。」'}
+ miner:{from:'交班的礦工',row:['交班的礦工',530,86,54,'鐵壁','npc'],reward:'hearth',line:'「我打了十年的石頭。你若敲得動我這雙手，爐子給你帶走。」',won:'「爐子歸你了。別燙著手啊。」'},
+ hunter:{from:'昨日的獵人',row:['獵人',690,97,61,'先攻','npc'],reward:'whistle',line:'「弓弦一響，就算開始。那兩個腦袋可從來不等人。」',won:'「那支哨子啊，兩個孔得一起吹。」'},
+ officer:{from:'北關老軍官',row:['北關老軍官',770,98,65,'連擊','npc'],reward:'orders',line:'「當年教新兵，這一刀總要補第二下。擋得住，就拿走我的軍令。」',won:'「我已經下令，黃昏也得給你讓道。」'}
 };
 function inviteMatch(o){
  return hasRelic('buckler')&&contenders[o.role]&&(o.role!=='hunter'||s.phase)
@@ -2575,7 +2628,7 @@ function offerMatch(o){
    }
    if(hasRelic(c.reward))return;
    checkpoint();s.hp=d.after;grantRelic(c.reward);remember('spar'+o.role,c.from+'的贈禮',c.won);
-   reveal();update();storeGame();fx('loot');showRelic(c.reward,'切磋勝出　·　'+(d.cost?'生命 −'+d.cost:'無傷'))
+   reveal();update();storeGame();stepAnim=null;showRelic(c.reward,'切磋勝出　·　'+(d.cost?'生命 −'+d.cost:'無傷'),null,o)
   })],['收起盾牌',()=>visitPerson(o)]
  ]);
  paintIcons($('copy'))
@@ -2714,7 +2767,7 @@ function drawObject(k,x,y,time){
   glow(a,b,17,k==='a'?'#ff374f':'#378bff',.62);sprite('gem',a,z-2,k==='a'?{l:'#ff6374',k:'#ce1f51',z:'#862349'}:{l:'#65ceff',k:'#2482fb',z:'#3441b4'});star(a-5,b-5+f,ice,1);
  }else if(k==='m'||k==='n'){
   sprite('note',a,z);if(!s.read[pos])star(a+6,b-12+f,honey)
- }else if(k==='r'||k==='t'){
+ }else if(k==='t'){
   glow(a,b,25,'#ffb73f',.44);sprite('chest',a,b+10);star(a+6,b-11+f,honey);star(a-8,b-9-f,gold,1)
  }else if(k==='B'){
   glow(a,b,49,'#ffc251',.8);sprite('bell',a,b+11+f);star(a-14,b-8+f,honey)
@@ -2945,8 +2998,12 @@ function special(o,t){
  if(k==='valve'){valveArt(o,a,b,t);return}
  if(k==='B'){greatBell(a,b,t);return}
  if(k==='portal'&&(o.to[0]===tower.id||o.r===tower.id)){threshold(o,a,b,t);return}
+ if(k==='r'){
+  if(o.what==='watch')dialFires(a,b,t);
+  return wildRelic(o.what,a,b,t)
+ }
  if(borderArt(o,t,a,b)||smithArt(o,t,a,b))return;
- if(enemies[k]||items[k]||['r','m','g','B','girl','priest','host','well'].includes(k)){drawObject(k,x,y,t);return}
+ if(enemies[k]||items[k]||['m','g','B','girl','priest','host','well'].includes(k)){drawObject(k,x,y,t);return}
  if(k==='cat'){
   const fur=s.phase?'#d98942':'#e8ab65';
   disk(a,b+6,10,5,'#1f273c77');disk(a,b+3,8,5,fur);
@@ -3024,7 +3081,9 @@ function special(o,t){
 function camera(t){
  let phase=1;
  if(stepAnim&&!still){phase=Math.min(1,Math.max(0,(t-stepAnim.time)/100));if(phase>=1)stepAnim=null}
- const a=(s.x-(stepAnim?.dx||0)*(1-phase))*32+16,b=(s.y-(stepAnim?.dy||0)*(1-phase))*32+16;
+ // Keep the last approach tile in view while the relic leaves its pedestal.
+ const offset=relicLift||(phase<1?stepAnim:null),fraction=relicLift?1:1-phase;
+ const a=(s.x-(offset?.dx||0)*fraction)*32+16,b=(s.y-(offset?.dy||0)*fraction)*32+16;
  let [u,v]=focusTile((a-16)/32,(b-16)/32);camX=Math.round((u-8)*32);camY=Math.round((v-5)*32);return [Math.round(a),Math.round(b),phase]
 }
 function drawFog(){
@@ -3120,6 +3179,7 @@ function paintGame(now){
  traveler(a,b,t,phase,stepAnim,mapCut);
  if(s.bag.includes('letter')&&!s.discoveries.post)paperBird(a-11,b-15+Math.sin(t/410)*2,ice,Math.sin(t/215)*2);
  if(mapCut&&!still)fieldStrike(now);
+ if(fieldLoot.length&&!still)drawFieldLoot(now,a,b);
  if(phase===1){box(a-5,b+17,11,1,'#ffe8a1');box(a-2,b+18,5,1,'#ffe8a1')}
  if(burst&&now-burst.t<390&&!still){
   let q=(now-burst.t)/390;
@@ -3134,7 +3194,8 @@ function paintGame(now){
   let x=(i*179+Math.sin(t/1800+i)*10+11+(petal?t/85:0))%544,y=(i*109+Math.sin(t/2300+i)*15+16+(petal?t/41:0))%352;
   let val=Math.sin(t/850+i*4);if(val>.05){ctx.globalAlpha=val*.76;if(petal&&garden)box(x,y,3,2,'#ffc2cd');else{glow(x,y,6,themes[hue][12],.32);box(x,y,1,1,honey)}ctx.globalAlpha=1}
  }
- let g=ctx.createRadialGradient(272,176,r.dark?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,r.dark?'#040a1cbf':'#0612262b');g.addColorStop(1,r.dark?'#030918ff':'#04112893');box(0,0,544,352,g);lowLife(t,s.hp/s.max);gestureMark(now)
+ let g=ctx.createRadialGradient(272,176,r.dark?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,r.dark?'#040a1cbf':'#0612262b');g.addColorStop(1,r.dark?'#030918ff':'#04112893');box(0,0,544,352,g);if(relicLift)paintRelicLift(now,a-camX,b-camY);
+ else{lowLife(t,s.hp/s.max);gestureMark(now)}
 }
 // A color pair and a small hand-pixeled silhouette for every new encounter.
 Object.assign(sprites,{
@@ -3521,6 +3582,7 @@ function relicArt(id){
 // Keep stat deltas legible even on short screens. The collection never
 // lists missing items, undiscovered places, or a completion counter.
 const relicTraits={
+ fig:'泉水瓶額外回復 15 HP',
  fang:'每次擊敗魔物回復 6 HP',lantern:'擴大洞穴視野，幽魂會讓路',feather:'閃避每場戰鬥的第一擊',
  wick:'視野向外延伸一格',thread:'每場戰鬥抵銷 12 點傷害',pin:'無視 1 點防禦',plum:'擊敗魔物回復 3 HP',
  fruitline:'擊敗魔物回復 7 HP',wave:'無視 2 點防禦',wind:'每場戰鬥多閃避一次',saltrose:'毒傷減半',coral:'無視 5 點防禦'
@@ -3536,18 +3598,144 @@ function relicDescription(id){
   (ward?'<div class="relicWard">'+ward.gift+'</div>':'')+
   '<div class="relicLine">'+line+'</div>'
 }
-function showRelic(id,caption='',back=null){
+// Light belongs to the object, wherever it is seen. The world, the chart,
+// the lift and the collector's portrait sample the same 24-pixel design.
+const relicLight={
+ fang:'ffad48',sabre:'ffc68c',mail:'a6caff',pick:'ff9b64',bow:'eddfa2',soul:'8fffb2',rapier:'ff90b9',
+ shield:'ffcc68',boots:'78d4ee',lantern:'72ffe2',feather:'d0f8ff',glass:'a3efff',crown:'ff8052',heart:'ff7183',
+ watch:'ffd179',salt:'72e5ff',wick:'ba97ff',thread:'e1dbff',locket:'ffb2c2',letter:'fff2c2',shell:'ffb6df',
+ buckler:'99bcff',file:'f9a166',fig:'ffe284',pin:'43f4ef',pauldron:'a8bef8',lance:'fbc189',plum:'b9fa85',
+ sundial:'ffdf69',visor:'a8e9fc',rivets:'9daeea',aegis:'c1ccff',frostglass:'83fdff',starhelm:'b0a4ff',
+ flux:'ff9166',crucible:'ff9951',spark:'ffcc55',bellows:'ff6a41',obsidian:'c589fc',heartfire:'fff1cf',
+ ginseng:'f2ecad',acorn:'f4bf73',fruitline:'ff7a78',bark:'aad66e',elder:'ffa8d9',seed:'bcff62',
+ wave:'5bbdff',silk:'dce8ff',wind:'9cffdf',saltrose:'ffa7ba',coral:'ff8c8a',tusk:'8bafff',tomorrow:'ffe095',
+ sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3'
+};
+const radiance=Object.fromEntries(Object.entries(relicLight).map(([id,hex],i)=>{
+ const grade=relicRank(id),rgb=hex.match(/../g).map(n=>parseInt(n,16)).join(',');
+ return [id,{grade,rgb,color:'#'+hex,period:1570+(i*367)%1681,offset:i*2.4}]
+}));
+function relicMotion(id,t){
+ const {grade,period,offset}=radiance[id],angle=t*Math.PI*2/period+offset;
+ return {angle,pulse:.5+.5*Math.cos(angle),dy:-3-Math.round(Math.sin(angle)*(1.5+grade))}
+}
+function dialFires(x,y,t){
+ const open=watchReady();
+ arc(x,y-2,17,0,6.29,open?honey:'#a49b83',1);
+ for(let i=0;i<4;i++){
+  const c=watchFires[i],a=x+Math.sin(i*Math.PI/2)*17,b=y-2-Math.cos(i*Math.PI/2)*17;
+  disk(a,b,4,4,ink);disk(a,b,3,3,bronze);
+  if(s.lit[c.id]){glow(a,b,10,gold,.8);star(a,b,honey,3)}
+ }
+ if(open)halo(x,y-2,22,'#ffde88',t,12)
+}
+function wildRelic(id,x,y,t){
+ const {grade,color}=radiance[id],{angle,pulse,dy}=relicMotion(id,t);
+ if(id==='watch'&&!watchReady()){
+  ctx.save();ctx.globalAlpha=.76;ctx.drawImage(relicArt(id),x-12,y-14,24,24);ctx.restore();return
+ }
+ disk(x,y+10,9+grade,3,'#03112a99');
+ disk(x,y+10,6+grade,1,color+'60');
+ glow(x,y+dy,21+grade*7+pulse*6,color,.39+grade*.12+.23*pulse);
+ const count=2+grade*3;
+ for(let i=0;i<count;i++){
+  const z=(t/(1220+grade*250)+i*.618)%1;
+  const a=x+Math.cos(angle*.5+i*2.4)*(11+4*grade),b=y+8-z*(23+grade*7);
+  ctx.save();ctx.globalAlpha=Math.sin(z*Math.PI);
+  if(i%3===0)star(a,b,i?color:ice,1);else box(a,b,1+i%2,2,color);
+  ctx.restore()
+ }
+ ctx.drawImage(relicArt(id),x-12,y+dy-12,24,24);
+ if(grade===2)star(x+9,y+dy-9,honey,pulse>.82?2:1)
+}
+
+let relicLift=null,relicReadUntil=0;
+// The reward has already been committed once. Interrupting a film can
+// never award it again, and replays never enter this path.
+function liftRelic(id,caption,origin,back){
+ const spec=radiance[id],now=performance.now();
+ stopWalk();target=null;modal=true;clearFieldStrike();burst=null;
+ $('game').inert=true;$('veil').hidden=true;
+ const dx=back?0:stepAnim?.dx||0,dy=back?0:stepAnim?.dy||0;
+ stepAnim=null;
+ relicLift={id,caption,back,...spec,x:origin.x*32+16,y:origin.y*32+16+relicMotion(id,still?0:now).dy,
+  dx,dy,age:0,last:now,duration:still?390:[1110,1440,1840][spec.grade]}
+}
+function relicCrest(id,x,y,p,color,age){
+ ctx.save();ctx.translate(x,y);ctx.globalAlpha=p*.89;
+ const radius=29+10*p;
+ if(['watch','tomorrow','sunhour','sundial'].includes(id)){
+  halo(0,0,radius,color,age,12);
+  for(const a of [p*Math.PI*2-1.57,2.1-p*.5])beam(0,0,Math.cos(a)*radius,Math.sin(a)*radius,honey,1)
+ }else if(id==='seed'){
+  for(let i=0;i<10;i++){
+   ctx.rotate(Math.PI/5);
+   polygon(color+'99',18,0,radius,-5,radius+10,0,radius,5);box(radius+5,0,5,1,ice)
+  }
+ }else if(id==='tusk'){
+  for(let i=0;i<3;i++)arc(0,0,radius+i*4,p*3+i,p*3+i+3.8,color,2-i*.5);
+  disk(0,-radius,5,5,ice);disk(2,-radius-1,4,4,'#254685')
+ }else{
+  for(let i=0;i<12;i++){
+   ctx.rotate(Math.PI/6);
+   const h=radius+((i%2)?5:20)+(id==='heartfire'?6*Math.sin(i+age/110):0);
+   polygon(color+'8c',18,-2,h,0,18,2);
+   if(id==='starhelm'||i%2===0)star(h,0,honey,2)
+  }
+ }
+ ctx.restore()
+}
+function paintRelicLift(now,ax,ay){
+ const lift=relicLift,{id,caption,grade,color,duration}=lift;
+ if(!document.hidden)lift.age+=Math.min(64,Math.max(0,now-lift.last));
+ lift.last=now;
+ const age=lift.age,u=within01(age/duration),up=still?1:ramp((u-.06)/.52),light=still?1:ramp((u-.20)/.55);
+ const x0=lift.x-camX,y0=lift.y-camY;
+ const x=Math.round(x0+(ax-x0)*up),y=Math.round(y0+(Math.max(38,ay-60)-y0)*up-13*Math.sin(up*Math.PI));
+ const shade=still?1:ramp(u/.53);
+ ctx.save();
+ const veil=ctx.createRadialGradient(ax,ay-27,14,ax,ay-27,135);
+ veil.addColorStop(0,'#06112a18');veil.addColorStop(1,'#04081ad9');
+ ctx.globalAlpha=shade;box(0,0,544,352,veil);
+ ctx.globalAlpha=1;
+ if(light>0){
+  const beamLight=ctx.createLinearGradient(0,0,0,ay+18);
+  beamLight.addColorStop(0,color+'00');beamLight.addColorStop(.68,color+'40');beamLight.addColorStop(1,color+'0a');
+  ctx.globalAlpha=light;polygon(beamLight,ax-12,0,ax+12,0,ax+37,ay+16,ax-37,ay+16);
+  ctx.save();ctx.translate(ax,ay+11);ctx.scale(1,.22);arc(0,0,15+light*13,0,6.29,color,1.5);ctx.restore();
+  if(!lift.sounded){lift.sounded=true;fx('loot')}
+  if(grade===1)halo(x,y,21+light*8,color,still?0:age,8);
+  if(grade===2)relicCrest(id,x,y,light,color,still?0:age);
+  const count=10+grade*6;
+  for(let i=0;i<count;i++){
+   const angle=i*2.4+light*.48,r=(20+grade*7)+(i%5+1)*light*5;
+   const a=x+r*Math.cos(angle),b=y+r*Math.sin(angle)*.8-light*6;
+   star(a,b,i%3?color:honey,i%4?1:2)
+  }
+ }
+ glow(x,y,25+light*(34+grade*12),color,.4+.4*light);
+ const size=24+2*Math.round(12*up+3*Math.sin(light*Math.PI));
+ ctx.globalAlpha=1;ctx.drawImage(relicArt(id),x-size/2,y-size/2,size,size);
+ ctx.restore();
+ if(u>=1){
+  relicLift=null;
+  showRelic(id,caption,lift.back);
+  relicReadUntil=performance.now()+(still?130:360)
+ }
+}
+function showRelic(id,caption='',back=null,origin=null){
+ if(origin)return liftRelic(id,caption,origin,back);
  const rank=relicRank(id);
  const sparks=Array.from({length:8+rank*6},(_,i)=>{
   const angle=i*137.508*Math.PI/180,d=39+(i*31%29);
   return '<i style="--x:'+(Math.cos(angle)*d).toFixed(2)+'%;--y:'+(Math.sin(angle)*d*.69).toFixed(2)+'%;--lag:'+((i*53)%400)+'ms"></i>'
  }).join('');
  const art='<div class="relicOrb" aria-hidden="true"><div class="relicRing"></div><div class="relicDust">'+sparks+'</div>'+pix('relic:'+id)+'</div>';
- const main='<div class="relicFace grade'+rank+'">'+art+'<div class="relicBody"><div class="relicName">'+relics[id][0]+'</div>'+relicDescription(id)+'</div></div>';
+ const main='<div class="relicFace grade'+rank+'" style="--tone:'+radiance[id].rgb+'">'+art+'<div class="relicBody"><div class="relicName">'+relics[id][0]+'</div>'+relicDescription(id)+'</div></div>';
  openDialog(caption||['遺物取得','遺物甦醒','傳世遺物'][rank],relics[id][0],main,
   back?[['回到收藏',back]]:[['收下',closeDialog],['查看收藏',()=>forgeUI('relics',id)]]);
  const el=$('dialog');
- el.classList.add('reliquary');el.classList.toggle('quiet',!!still);
+ el.classList.add('reliquary');el.classList.toggle('acquired',!back);el.classList.toggle('quiet',!!still);
  paintIcons($('copy'))
 }
 
@@ -3763,15 +3951,16 @@ function meadowWings(x,y,u,v,t,n){
 // Every room has a present and a remembered layer. Knowledge lives with the
 // player. No read flags are used to decide whether a secret can be reached.
 const packedJourney=typeof document!=='undefined'&&document.body.dataset.journey?JSON.parse(decodeURIComponent(document.body.dataset.journey)):null;
-const slot='kbDusk.mirror.1'+(packedJourney?'.portable.'+packedJourney.id:''),START=idAt(0,58,59);
+const slot='kbDusk.mirror.15.3'+(packedJourney?'.portable.'+packedJourney.id:''),START=idAt(0,58,59);
 function newState(){
- return {...journalState(),powerVersion:15,room:0,phase:0,x:60,y:60,face:'S',hp:160,max:160,atk:10,def:5,keys:0,kills:0,taken:{},read:{},bag:[],marks:[],lit:{[START]:1},dark:{},stag:0,steps:0,beacon:false}
+ return {...journalState(),room:0,phase:0,x:60,y:60,face:'S',hp:160,max:160,atk:10,def:5,keys:0,kills:0,taken:{},read:{},bag:[],marks:[],lit:{[START]:1},dark:{},stag:0,steps:0,beacon:false}
 }
 const copy=o=>JSON.parse(JSON.stringify(o));
 let s=newState(),undoStack=[],endings=[],loaded=false,playing=false,canSave=true,atlas={},pins={},dirty=false;
 let target=null,autoPath=[],lastClick=0,lockUntil=0,held='',repeatAt=0,modal=false;
 const defaultMix={music:35,combat:45,world:8,spots:12,walk:10,clue:27,loot:30,ui:20},mix={...defaultMix};
-let playback=0,subtitles=false;
+let subtitles=false,mapCut=null,fieldLoot=[];
+function clearFieldStrike(){mapCut=null;fieldLoot=[]}
 let sound=true,still=false,confirmAll=false,selectedSave=null,visible=new Set(),lastArea='',rev=0;
 const sheetId=()=>s.room*2+s.phase;
 function readLocal(key){
@@ -3780,9 +3969,9 @@ function readLocal(key){
 function loadStore(){
  try{
   const old=readLocal(slot)||packedJourney?.game;
-  if(old?.state){s=migrate(old.state);loaded=true;undoStack=(old.stack||[]).map(st=>{migrate(st);delete st.legacy;return st});atlas=old.atlas||{};pins=old.pins||{}}
+  if(old?.state){s=old.state;loaded=true;undoStack=old.stack||[];atlas=old.atlas||{};pins=old.pins||{}}
   const opts=readLocal(slot+'.opts')||packedJourney?.options;
-  if(opts){playback=[0,1,2,4].includes(opts.playback)?opts.playback:0;sound=opts.sound!==false;subtitles=!!opts.subtitles;
+  if(opts){sound=opts.sound!==false;subtitles=!!opts.subtitles;
    const legacy=opts.mix&&!('music' in opts.mix);
    for(const key in defaultMix){
     let n=opts.mix?.[key];
@@ -3794,7 +3983,7 @@ function loadStore(){
     mix[key]=Number.isFinite(n)?Math.max(0,Math.min(100,n)):defaultMix[key]
    }
    still=opts.still;confirmAll=opts.confirmAll;endings=opts.endings||[]}
-  selectedSave=migrate(readLocal(slot+'.save')||packedJourney?.manual);
+  selectedSave=readLocal(slot+'.save')||packedJourney?.manual;
  }catch{canSave=false}
 }
 function storeGame(){
@@ -3806,13 +3995,17 @@ function storeGame(){
  }
  dirty=false
 }
-function storeOptions(){try{localStorage.setItem(slot+'.opts',JSON.stringify({sound,still,confirmAll,endings,playback,mix,subtitles}))}catch{canSave=false}}
+function storeOptions(){try{localStorage.setItem(slot+'.opts',JSON.stringify({sound,still,confirmAll,endings,mix,subtitles}))}catch{canSave=false}}
 function checkpoint(){undoStack.push(copy(s));if(undoStack.length>160)undoStack.shift();dirty=true}
 function stopWalk(){autoPath=[];held='';releaseBell()}
 function recover(state){
- stopWalk();s=state;target=null;stepAnim=null;burst=null;lastArea='';reveal();closeDialog();update();storeGame();lockUntil=0
+ clearFieldStrike();stopWalk();s=state;target=null;stepAnim=null;burst=null;lastArea='';reveal();closeDialog();update();storeGame();lockUntil=0
 }
 function undo(){
+ if(!hasRelic('watch'))return;
+ return restoreLastEvent()
+}
+function restoreLastEvent(){
  if(!undoStack.length){toast('還沒有可回溯的事件');return}
  recover(undoStack.pop());toast('已回到上一次事件之前');fx('page')
 }
@@ -3888,8 +4081,14 @@ function reveal(){
   let id=keyAt(u,v);visible.add(id);page[id]=1;markEncounter(objectAt(u,v))
  }
  for(let o of camps)if(o.r===s.room&&visible.has(o.id)&&Math.abs(o.x-s.x)+Math.abs(o.y-s.y)<=2&&!s.lit[o.id]){
-  s.lit[o.id]=1;flash(o.x,o.y);fx('loot')
+  s.lit[o.id]=1;
+  if(watchFires.includes(o)&&s.read.dial&&!hasRelic('watch')){
+   flash(o.x,o.y,'#ffd179');fx('copper');
+   if(watchReady())toast('遠處，傳來了秒針的聲音。')
+  }else{flash(o.x,o.y);fx('loot')}
  }
+ // Chart the first departure automatically, including unmarked exits.
+ if(!atlas.mapped&&(s.room||s.phase||Math.max(Math.abs(s.x-60),Math.abs(s.y-60))>=8||Object.keys(s.lit).length>1))atlas.mapped=true;
  rev++;dirty=true
 }
 function route(x,y){
@@ -3912,7 +4111,7 @@ function focusInfo(x,y){
  let k=tile(x,y),o=objectAt(x,y);
  if(k==='mimic'&&!s.seen[o.id])return ['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'];
  if(k==='smith'||k==='kiln')return ['鐵匠 · '+smiths[o.station][1],s.smiths[o.station]?'走近委託鍛造或拆解裝備。':'走近拜訪，學習鍛造。'];
- if(k==='spring')return [o.name,'一次回復 '+o.amount+' HP。滿血時留在原地。'];
+ if(k==='spring')return [o.name,'一次回復 '+springAmount(o)+' HP。滿血時留在原地。'];
  if(k==='portal'&&o.returnOf!=null)return [o.returnOf===1?'升降臺':'潮門',''];
  if(k==='portal'&&o.style==='border')return [o.name,'通往'+o.bearing+'境，踏入後可原路折返。'];
  if(o?.id===mailSlot.id)return ['紅色郵筒',''];
@@ -3932,10 +4131,11 @@ function focusInfo(x,y){
  if(k==='tomb'&&hasRelic('lantern'))return ['無名墓碑','字跡在燈下浮了起來。'];
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
- return ({r:['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'],'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',beaconLit()?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
+ if(k==='r')return [o.what==='watch'&&!watchReady()?'停住的錶':relics[o.what][0],''];
+ return ({'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',beaconLit()?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
 }
 function moveWorld(room,x,y,phase,msg){
- stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
+ clearFieldStrike();stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
  delete s.wake;delete s.echo;delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
  lockUntil=performance.now()+195;reveal();fx('page');update();storeGame()
 }
@@ -3956,7 +4156,11 @@ function place(x,y){
  target=null;reveal();update()
 }
 function flash(x,y,c=gold){burst={x:x*32+16,y:y*32+15,t:performance.now(),c}}
+function springAmount(o){return o.amount+(hasRelic('fig')?15:0)}
 function pickup(k,x,y){
+ if(s.taken[keyAt(x,y)])return;
+ const relic=k==='r'?things.get(keyAt(x,y)):null;
+ if(relic?.what==='watch'&&!watchReady())return inspectWatch();
  if(k==='p'&&s.hp===s.max){place(x,y);toast('HP MAX');return}
  checkpoint();collect(x,y);let label,desc,atk0=s.atk,def0=s.def,max0=s.max,hp0=s.hp;
  if(items[k]){
@@ -3965,17 +4169,20 @@ function pickup(k,x,y){
   if(k==='p'){let amount=Math.min(s.max-s.hp,75);s.hp+=amount;desc='回復 '+amount+' HP'}
   if(k==='h'){s.hp+=30;s.max+=30}
  }else{
-  grantRelic(things.get(keyAt(x,y)).what)
+  grantRelic(relic.what)
  }
- place(x,y);flash(x,y);fx('loot');storeGame();
+ place(x,y);
+ if(!relic){flash(x,y);fx('loot')}
+ storeGame();
  rewardEffects({atk:s.atk-atk0,def:s.def-def0,max:s.max-max0,hp:s.max===max0?s.hp-hp0:0,keys:Number(k==='k'),bag:Number(k==='r'&&s.atk===atk0&&s.def===def0&&s.max===max0)});
- if(k==='r')showRelic(things.get(keyAt(x,y)).what)
+ if(relic)showRelic(relic.what,'',null,relic)
 }
 function fight(k,x,y,clicked,review=false){
  stopWalk();
  const id=keyAt(x,y),o=things.get(id);
  if(!o||s.taken[id]||Math.abs(x-s.x)+Math.abs(y-s.y)>1)return;
  if(o.invisible&&!s.gear.includes('lamp')){closeDialog();toast('燈光一滅，牠便隱去了。');return}
+ atlas.lastEncounter=id;
  const mimic=k==='mimic'&&!s.seen[id];
  if(mimic){s.seen[id]=1;fx('deny');storeGame()}
  const d=duel(k,x,y),neutral=k==='keeper';
@@ -3984,6 +4191,7 @@ function fight(k,x,y,clicked,review=false){
  // A failed charge plays through the
  // decisive hit, then falls back with no transfer of life or materials.
  const mark=()=>{
+  atlas.mapped=true;
   if(!s.spared[id]&&!s.challenges?.[id]){(s.challenges??={})[id]=1;dirty=true}
  };
  const engage=()=>playClash(d,()=>{
@@ -3997,6 +4205,7 @@ function fight(k,x,y,clicked,review=false){
   if(committed)return;
   if(s.taken[id]||keyAt(x,y)!==id)return;
   let old=knownPlans(),prior=getHaul(),pass=action==='pass',trade=action==='trade';
+  if(action==='quick'&&!canFinishQuickly(d))return;
   if(trade&&(!neutral||!(prior.free[1]>0))||pass&&!d.pass||!trade&&!pass&&d.lethal)return;
   committed=true;closeDialog();checkpoint();
   if(pass){
@@ -4006,7 +4215,9 @@ function fight(k,x,y,clicked,review=false){
   delete s.spared[id];collect(x,y);s.seen[id]=1;
   if(trade)s.trades[id]=1;else{recordStudy(d);s.hp=d.after;s.kills++}
   let seal=enemies[k][6];if(seal)s.marks.push(seal);
-  place(x,y);flash(x,y,trade?'#ffd889':'#ff7764');if(trade)fx('loot');else if(action==='quick')fx('hit');
+  place(x,y);
+  if(action==='quick')quickCut(d);
+  else{flash(x,y,trade?'#ffd889':'#ff7764');if(trade)fx('loot')}
   let learned=findChanges(old);
   if(!trade&&bosses[k])fx('rest');
   let reward=drops[k]+' ×1';
@@ -4016,17 +4227,17 @@ function fight(k,x,y,clicked,review=false){
    let scene=({winter:'王的雙手終於鬆開。掌心的冰裡，封著一枚春天的花苞。',phoenix:'牠最後一次振翅。爐谷下起短短一陣金色的雨。',mother:'樹根收攏，露出了林地深處的一粒種子。',abyss:'潮聲退去。海面上的月亮，第一次圓了。',sleeper:'山脈長長地嘆了一口氣。石縫後透出一點日光。',hollow:'「已經早上了嗎？」他放下工具。樓梯盡頭，發條還在輕輕轉動。',b:'白鹿低下頭，鹿角化作一地粉白花瓣。',c:'最後一盞河燈緩緩駛向岸邊。',y:'大堂的燭火一盞接一盞熄滅。',mimic:'木箱吐出一把生鏽的鑰匙，悄悄合上了蓋子。',beast:'巨獸沉入月色，留下一片發亮的鱗。',wyrm:'餘燼落定，石堆裡卻還有一團跳動的火。',warden:'最後一面旗幟垂了下來。',keeper:trade?'牠抱著凝膠滾了兩圈，從尾巴裡摸出一塊炭交給你。':''})[k]||'';
    let text=(scene?'<p>'+scene+'</p>':'')+'<p class="end">'+(seal?seal+'　·　':'')+reward+'</p>';
    if(!trade)text+='<p class="small">'+combatFindings(d)+'</p>';
-   if(learned.length)text+='<p>學會鍛造　'+learned.join('、')+'</p>';
+   if(learned.length&&menus().forge)text+='<p>學會鍛造　'+learned.join('、')+'</p>';
    if(seal&&s.marks.length===3)text+='<p>三印齊聚。王城衛士將為你讓路。</p>';
    const plan=knownPlans().find(p=>patterns[p].cost[k]&&recipeReady(p))||knownPlans().find(p=>patterns[p].cost[k]);
-   openDialog(here(),trade?'狸的回禮':seal||'取得素材',text,[['繼續探索',closeDialog],[canForge()?'查看鍛造':'查看配方',()=>forgeUI('forge',plan)]])
+   openDialog(here(),trade?'狸的回禮':seal||'取得素材',text,[['繼續探索',closeDialog],...(menus().forge?[[canForge()?'查看鍛造':'查看配方',()=>forgeUI('forge',plan)]]:[])])
   }
  };
- if(d.pass&&!review&&(!clicked||!s.spared[id])){settle('pass');return}
- if(!neutral&&!mimic&&!review&&!clicked&&!d.pass&&!confirmAll&&canFinishQuickly(d)){settle('quick');return}
+ if(d.pass&&!review&&!clicked){settle('pass');return}
+ if(!review&&!clicked&&!confirmAll&&canFinishQuickly(d)){settle('quick');return}
  const specialText=neutral?'牠捧著一顆還熱的炭球，眼睛直盯著你的行囊。':mimic?'寶箱忽然咧開嘴。':'';
  let msg=(specialText?paras(specialText):'')+fieldCard(d);
- if(getHaul().total[k])msg+='<p class="small">戰利品　'+drops[k]+' ×1</p>';
+ if(getHaul().victories[k])msg+='<p class="small">戰利品　'+drops[k]+' ×1</p>';
  let opts=[];
  if(d.pass)opts.push(['和平借道',()=>settle('pass')]);
  if(neutral){
@@ -4034,9 +4245,9 @@ function fight(k,x,y,clicked,review=false){
   if(getHaul().free[1]>0)opts.push(['用凝膠 ×1 交換',()=>settle('trade')])
  }
  opts.push(['迎戰',engage]);
- if(canFinishQuickly(d)&&!d.pass&&!neutral)opts.unshift(['無傷速決',()=>settle('quick')]);
+ if(canFinishQuickly(d))opts.unshift(['無傷速決',()=>settle('quick')]);
  opts.push(['圖鑑',()=>forgeUI('book',o.species,'',null,{k,x,y})]);
- opts.push(['調整裝備',()=>forgeUI(s.crafted.length?'gear':'forge',null,'',null,{k,x,y})]);
+ if(s.crafted.length)opts.push(['調整裝備',()=>forgeUI('gear',null,'',null,{k,x,y})]);
  opts.push(['先離開',()=>{mark();closeDialog();storeGame()}]);
  openDialog(mimic?'箱裡的怪物':d.pass?'借道或交戰':'荒野遭遇',d.name,msg,opts);paintIcons($('copy'))
 }
@@ -4123,10 +4334,11 @@ function interact(x,y,clicked=false){
   case 'crack':case 'seal':return breach(o);
   case 'spring':{
    if(s.hp===s.max){place(x,y);toast('HP MAX');return}
-   checkpoint();const n=Math.min(s.max-s.hp,o.amount);s.hp+=n;collect(x,y);place(x,y);flash(x,y);fx('loot');rewardEffects({hp:n});storeGame();return
+   checkpoint();const n=Math.min(s.max-s.hp,springAmount(o));s.hp+=n;collect(x,y);place(x,y);flash(x,y);fx('loot');rewardEffects({hp:n});storeGame();return
   }
   case 'cache':return takeCache(o);
   case 'camp':
+   atlas.mapped=true;
    if(!s.lit[o.id]){s.lit[o.id]=1;storeGame()}return mapDialog();
   case 'furrow':return sow();
   case 'valve':case 'lamp':{
@@ -4223,7 +4435,7 @@ function numberFX(x,y,n){
  let el=$('damage'),[cx,cy]=focusTile(s.x,s.y);el.textContent='−'+n;el.style.left=(8.5+x-cx)/17*100+'%';el.style.top=(5.18+y-cy)/11*100+'%';el.style.animation='none';void el.offsetWidth;el.style.animation='rise .86s ease-out'
 }
 function openDialog(tag,title,html,options=[]){
- panorama=null;$('dialog').classList.remove('chart','ledger','panorama','reliquary','quiet','relicShelf');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
+ panorama=null;$('dialog').classList.remove('chart','ledger','panorama','reliquary','acquired','quiet','relicShelf');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
  $('copy').innerHTML=html;$('choices').replaceChildren();
  for(let [label,action] of options){
   let btn=document.createElement('button');btn.textContent=label;btn.onclick=action;$('choices').append(btn)
@@ -4303,6 +4515,11 @@ function drawAtlas(canvas,mini=false){
   if(o?.k==='camp'&&s.lit[o.id])badge(x,y,'#ffb044',mini?3:7,'diamond');
   if(o?.k==='smith')badge(x,y,'#ec995e',mini?3:6,'square');
   if(o?.species&&s.track&&o.species===trackedSpecies()&&s.seen[o.id])badge(x,y,'#ff7c9d',mini?3:7);
+  if(o?.k==='r'&&!mini){
+   const size=Math.max(9,Math.min(24,scale+3)),a=left+(x+.5)*scale,b=top+(y+.5)*scale;
+   c.save();c.imageSmoothingEnabled=false;c.shadowColor=radiance[o.what].color;c.shadowBlur=5;
+   c.drawImage(relicArt(o.what),Math.round(a-size/2),Math.round(b-size/2),size,size);c.restore()
+  }
   if(o?.k==='mirror')badge(x,y,'#8aebff',mini?3:6,'diamond');
   if(o&&s.challenges?.[o.id]&&!s.spared[o.id]&&o.profile)badge(x,y,'#ceb3ee',mini?3:6,'diamond');
   if(pins[sheetId()+':'+keyAt(x,y)])badge(x,y,'#ff89b1',mini?3:6)
@@ -4349,15 +4566,31 @@ function mapDialog(){
  };
  for(let btn of document.querySelectorAll('[data-camp]'))btn.onclick=()=>backToFire(things.get(+btn.dataset.camp))
 }
-function bagDialog(){forgeUI('parts')}
+function bagDialog(){forgeUI(menus().parts?'parts':'relics')}
 function notesDialog(){
  let notes=Object.values(s.read);
+ if(s.read.dial&&!hasRelic('watch'))notes=notes.map(n=>n===s.read.dial?[n[0],n[1],n[2]+'\n\n'+watchTrace()]:n);
  let list=notes.reverse().map(([area,title,n])=>'<details class="entry"><summary><span>'+area+'</span>'+title+'</summary>'+paras(n)+'</details>').join('');
  let history=endings.map(i=>endStory[i][0]).join('　·　');
  openDialog('旅人手札','黃昏裡的筆記',openNotebook()+'<div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
 }
 function helpDialog(){
- openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>同一種魔物的體質相同，險地也有熟面孔。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。交戰失利或選擇先離開，足跡會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>交手之後，魔物的攻防和傷勢會留在圖鑑。敗退保留生命，按 Z 回溯時保留觀察。紅晶加攻，藍晶加防。</p><p><b>戰鬥與遺物</b><br>按住空白鍵加速，P 暫停，方向鍵右逐擊觀看。碰面時留意魔物的特性。遺物拿到就生效，按 L 可重看它的能力與來歷。</p><p><b>委託鐵匠</b><br>擊敗魔物會取得素材。按 F 查配方，靠近鐵匠或爐臺可鍛造、拆解。按 I 換裝，G 翻看素材，B 追蹤魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
+ const a=playing?menus():{},lines=[];
+ const tip=(title,text)=>lines.push('<p><b>'+title+'</b><br>'+text+'</p>');
+ tip('讓王城的鐘再次響起','用方向鍵或 WASD 移動，靠近物件按 E 調查，也能直接點選看得見的地方。紅晶加攻，藍晶加防。');
+ tip('離開暮溪村','沿路靠近營火，記下回家的路。斷橋的另一頭、白花與藤蔓之間，偶爾會有小徑。');
+ tip('交手','碰面後可以先離開。落敗會原地退回，生命保留。有些魔物願意借道，往後仍能靠近調查。P 暫停，方向鍵右逐擊觀看。');
+ if(a.map)tip('歸途','按 M 標記地點、尋找上次折返的對手，或回到點亮過的營火。');
+ if(a.notes)tip('手札','按 J 翻閱沿途的見聞。');
+ if(a.book)tip('魔物圖鑑','按 B 追蹤魔物。交手後才會記下攻防與傷勢。');
+ if(a.bag)tip('行囊','按 G 翻看行囊。'+(a.relics?'遺物拿起就會生效，按 L 可重看特性。':''));
+ if(a.forge)tip('鍛造','按 F 翻配方。鐵匠和爐臺可鍛造、拆解。'+(hasRelic('file')?'也能借用點亮的營火。':'')+(travelForge()?'你已能在任何地方開爐。':'')+(a.gear?'按 I 換裝。':''));
+ if(a.undo)tip('撥回指針','按 Z 回到上一件事之前，按 R 選擇更早的記憶。見過的路與交手紀錄依然保留。');
+ if(playing&&highSpeed())tip('逐潮','潮針讓每場交鋒從原速逐漸加快。');
+ if(playing&&hasRelic('fang'))tip('獵手直覺','步行遇見確定能無傷取勝的普通魔物時可直接擊破。點選對手仍可避戰，設定中也能改為每戰詢問。');
+ if(playing&&hasRelic('buckler'))tip('叩盾邀戰','向願意應戰的人舉盾。切磋不計入擊殺。');
+ tip('暮鐘塔','在鐘紋前按 E 或點擊入口。靠近鐘繩後按住 E、調查鍵或鐘本身，放開就會停下。');
+ openDialog('旅人的第一頁','遊玩指南',lines.join(''),[['知道了',closeDialog]])
 }
 function askRestart(){
  openDialog('新的旅程','重新出發？','<p>新的旅程會覆蓋自動存檔。手動存檔與看過的結局將保留。</p>',[['取消',closeDialog],['從頭開始',()=>begin(true)]])
@@ -4368,8 +4601,7 @@ function settingsDialog(){
   [sound?'關閉聲音':'開啟聲音',sound?'volume':'mute',()=>{soundToggle();settingsDialog()}],
   ['音量與提示','wave',mixerDialog],
   [still?'開啟動態':'減少動態','wave',()=>{still=!still;storeOptions();settingsDialog()}],
-  ['戰鬥速度 · ×'+preferredSpeed(),'claw',()=>{cycleSpeed();settingsDialog()}],
-  ...(hasRelic('fang')||s.oldPowers?[[confirmAll?'開啟熟敵速決':'改為每戰詢問','sword',()=>{confirmAll=!confirmAll;storeOptions();settingsDialog()}]]:[]),
+  ...(hasRelic('fang')?[[confirmAll?'開啟無傷速決':'改為每戰詢問','sword',()=>{confirmAll=!confirmAll;storeOptions();settingsDialog()}]]:[]),
   ['遊玩指南','book',helpDialog],
   ['下載離線版','download',offline],
  ];
@@ -4380,7 +4612,7 @@ function settingsDialog(){
  if(playing)actions.push(['回到標題','home',home]);
  let info=canSave?'進度存在這個瀏覽器。':'無法寫入本機儲存空間，關閉前請先備份。';
  if(loaded)info+='「備份遊戲與進度」會下載一份包含目前進度的網頁。開啟後可離線接著玩，進度與原版分開儲存。';
- openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">'+(hasRelic('fang')||s.oldPowers?confirmAll?'每戰都會詢問。':'步行碰到曾擊敗的同種魔物，能無傷取勝時自動速決。點擊仍可選擇迎戰。':'')+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
+ openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">'+(hasRelic('fang')?confirmAll?'每戰都會詢問。':'步行碰到能無傷擊敗的普通魔物時直接速決。點選可避戰。':'')+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
  document.querySelectorAll('.options button').forEach((b,i)=>b.onclick=actions[i][2])
 }
 
@@ -4450,6 +4682,7 @@ function focusSpecies(){
  return [pointed,facing,last,...neighbors(s.x,s.y).map(pt=>objectAt(...pt))].find(o=>o?.species&&fieldGuide(o.species).includes(o))
 }
 function forgeUI(start='forge',item=null,news='',at=null,foe=null){
+ if(!menus(foe)[start])return;
  const focus=foe?things.get(keyAt(foe.x,foe.y)):focusSpecies();
  let instance=focus?.id??null;
  if(start==='book'&&!item)item=focus?.species||trackedSpecies();
@@ -4461,13 +4694,15 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   section=v;sel=index;notice=msg;confirmBreak=false;draw(top)
  }
  function draw(scroll=0){
-  const {free,total}=getHaul(),plans=knownPlans();
+  const {free,total}=getHaul(),plans=knownPlans(),access=menus(foe);
+  if(!access[section]){section='forge';sel=null}
   const mobKeys=Object.keys(bestiary).filter(id=>fieldGuide(id).length);
+  const caches=k=>[...things.values()].filter(o=>o.part===k&&s.taken[o.id]).map(o=>o.name);
   const sourcesFor=k=>mobKeys.filter(id=>bestiary[id].family===k&&fieldGuide(id).some(o=>s.taken[o.id]));
   function sources(k){
-   return sourcesFor(k).map(id=>'<button class="textLink" data-mob="'+id+'">'+bestiary[id].row[0]+'</button>').join('、')
+   return sourcesFor(k).map(id=>'<button class="textLink" data-mob="'+id+'">'+bestiary[id].row[0]+'</button>').concat(caches(k)).join('、')
   }
-  const sourceNames=k=>sourcesFor(k).map(id=>bestiary[id].row[0]).join('、');
+  const sourceNames=k=>sourcesFor(k).map(id=>bestiary[id].row[0]).concat(caches(k)).join('、');
   let keys=section==='forge'?plans:section==='gear'?s.crafted:section==='book'?mobKeys:section==='parts'?Object.keys(total):s.bag.slice().reverse();
   if(!keys.includes(sel))sel=section==='forge'?keys.find(recipeReady)||keys[0]:keys[0];
   const smith=station??nearbyStation(),available=canForge();
@@ -4475,7 +4710,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
   let title=({forge:available?'鍛造委託':'鍛造配方',gear:'旅人裝備',parts:'素材袋',book:'魔物圖鑑',relics:'永久遺物'})[section];
   let banner=section==='forge'?stationName:({gear:'行裝',parts:'行囊',book:'野外觀察',relics:'沿途拾得'})[section];
   const curr=stats();
-  let controls='<div class="ledgerTabs">'+Object.entries(tabs).map(([key,name])=>'<button data-page="'+key+'" aria-pressed="'+(key===section)+'">'+icon(tabIcon[key])+(key==='forge'&&!available?'配方':name)+'</button>').join('')+'</div>';
+  let controls='<div class="ledgerTabs">'+Object.entries(tabs).filter(([key])=>access[key]).map(([key,name])=>'<button data-page="'+key+'" aria-pressed="'+(key===section)+'">'+icon(tabIcon[key])+(key==='forge'&&!available?'配方':name)+'</button>').join('')+'</div>';
   let intro=section==='forge'?(station!=null?smiths[station][2]:available?'拆解會退回全部素材。':'靠近鐵匠或爐臺'+(hasRelic('file')?'、已點亮的營火':'')+'，就能鍛造與拆解。暮溪村的爐火在旅店南邊。'):'';
   let info=notice?'<div class="smithMsg" role="status">'+notice+'</div>':intro?'<div class="smithQuote">'+intro+'</div>':'';
   if(section==='gear')info+='<div class="fullKit">'+slotRow(true)+'</div>';
@@ -4568,15 +4803,15 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
     (dropKnown?uiButton('part','素材用途'):'')+'</div>'
   }else if(sel&&section==='parts'){
    detail=hero('part:'+sel,drops[sel],'可用 '+free[sel]+'　·　累計取得 '+total[sel]);
-   detail+='<p>來源　'+sources(sel)+'</p><div class="ledgerRule">學會的配方</div>';
+   detail+='<p>來源　'+sources(sel)+'</p>'+(access.forge?'<div class="ledgerRule">學會的配方</div>':'');
    let matches=plans.filter(k=>patterns[k].cost[sel]);
-   detail+=matches.length?matches.map(k=>'<button class="matchLine" data-plan="'+k+'">'+pix('gear:'+k)+patterns[k].name+'<small>需要 '+patterns[k].cost[sel]+' 份</small></button>').join(''):'<p class="hint">還沒找到相關圖紙。拜訪其他鐵匠，或留意散落的文獻。</p>'
+   detail+=!access.forge?'<p class="hint">把材料帶到有爐火的地方。</p>':matches.length?matches.map(k=>'<button class="matchLine" data-plan="'+k+'">'+pix('gear:'+k)+patterns[k].name+'<small>需要 '+patterns[k].cost[sel]+' 份</small></button>').join(''):'<p class="hint">還沒找到相關圖紙。拜訪其他鐵匠，或留意散落的文獻。</p>'
   }else if(sel&&section==='relics'){
    detail=hero('relic:'+sel,relics[sel][0],relicSource(sel)+'　·　永久生效')+relicDescription(sel);
    detail+='<div class="smithCommands">'+uiButton('replay','重看取得演出')+'</div>'
   }
-  const empty=({gear:'還沒鍛造裝備，先看看伊芙的配方。',parts:'擊敗魔物後，素材會自動收進袋裡。',book:'走近魔物，圖鑑就會記下牠的樣子。',relics:'打開藏在各地的寶箱，尋找永久遺物。'})[section];
-  let html=controls+info+(keys.length?'<div class="ledgerBody"><div class="ledgerList">'+list+'</div><div class="ledgerDetail">'+detail+'</div></div>':'<div class="emptyLedger">'+pix(section==='book'?'enemy:1':'pixel:chest')+'<span>'+empty+'</span>'+uiButton('toforge',available?'查看鍛造':'查看配方')+'</div>');
+  const empty=({gear:'還沒鍛造裝備，先看看伊芙的配方。',parts:'擊敗魔物後，素材會自動收進袋裡。',book:'走近魔物，圖鑑就會記下牠的樣子。',relics:'留意小徑深處的微光。'})[section];
+  let html=controls+info+(keys.length?'<div class="ledgerBody"><div class="ledgerList">'+list+'</div><div class="ledgerDetail">'+detail+'</div></div>':'<div class="emptyLedger">'+pix(section==='book'?'enemy:1':'pixel:chest')+'<span>'+empty+'</span>'+(access.forge?uiButton('toforge',available?'查看鍛造':'查看配方'):'')+'</div>');
   if(section==='relics'&&s.marks.length)html+='<div class="smithQuote">王國印記　'+s.marks.join('、')+'</div>';
   openDialog(banner,title,html,foe?[['回到交戰',()=>fight(foe.k,foe.x,foe.y,true,true)],['離開',closeDialog]]:[]);
   container.classList.add('ledger');container.classList.toggle('relicShelf',section==='relics');paintIcons(panel);
@@ -4600,7 +4835,7 @@ function forgeUI(start='forge',item=null,news='',at=null,foe=null){
    }
    if(!cmd)return;
    let name=patterns[sel]?.name;
-   if(cmd==='replay')return showRelic(sel,'遺物回憶',()=>draw(oldList.scrollTop));
+   if(cmd==='replay')return showRelic(sel,'遺物回憶',()=>draw(oldList.scrollTop),s);
    if(cmd==='toforge')return move('forge');
    if(cmd==='part')return move('parts',bestiary[sel].family);
    if(cmd==='plan')return move('forge',sel);
@@ -5793,7 +6028,7 @@ function traces(x,y,u,v,t,o,k){
   glow(u+16,v+14,15,'#f9b974',.19+.07*Math.sin(t/608));
   for(let j=6;j<21;j++)box(u+16+Math.sin(j*.44)*3,v+j,1,1,honey)
  }
- if(o?.k==='cache'||o?.k==='r'&&salt(x,y)%3===0){
+ if(o?.k==='cache'){
   for(let j=0;j<4;j++){
    const a=t/1253+j*1.57,px=u+16+Math.cos(a)*17,py=v+5+Math.sin(a*2.36)*7;
    box(px,py,1,1,honey);glow(px,py,5,'#daff93',.33)
@@ -5898,7 +6133,23 @@ function valveArt(o,a,b,t){
  box(a-3,b-(opened?12:16),7,4,col);glow(a,b,25,opened?'#75eefe':'#ee9753',.2)
 }
 function fieldTraces(x,y,u,v,t,o,k){
+ // A broken line of shell chips leads away from the cape's white blossoms.
+ if(!s.room&&((y===75&&x===46)||(y===76&&x>=46&&x<=52))){
+  for(let i=0;i<3;i++){
+   const a=u+6+i*9,b=v+13+(x*3+i*7)%9;
+   box(a,b,3,2,'#f3bb83');box(a+1,b-1,2,1,'#ffe4b9')
+  }
+  if(!still&&Math.sin(t/390-x*1.2-y)>.86)star(u+15,v+13,honey,1)
+ }
  const a=u+16,b=v+16;
+ if(o?.k==='camp'&&s.read.dial&&!hasRelic('watch')&&watchFires.includes(o)){
+  const lit=s.lit[o.id];
+  arc(a,b+3,14,0,6.29,lit?'#ffd179af':'#d8e6ff6b',1);
+  for(let i=0;i<4;i++){
+   const q=i*Math.PI/2;
+   star(a+Math.sin(q)*14,b+3-Math.cos(q)*14,s.lit[watchFires[i].id]?honey:'#879ab5',1)
+  }
+ }
  if(s.room===0&&x>=81&&x<=83&&y===57){
   const wet=s.dark[idAt(0,81,57)];
   box(u,v+13,32,7,'#301e2c');box(u,v+13,32,2,'#be754a');box(u,v+18,32,2,bronze);
@@ -6642,26 +6893,42 @@ function twinSteps(d,t,start,lit){
  glow(xx-10,99,26,lit,.22)
 }
 
-// The same settlement closure handles both the arena and familiar no-loss victories.
-let film=null,mapCut=null;
+// Only the settlement path changes inventory. These samples are visual
+// receipts: a new encounter cannot cancel an earlier drop or pay it twice.
+let film=null;
 function playClash(d,done){
  if(film)return;
- // Slay trivial foes on the field, without interrupting travel.
- if(!d.spar&&!d.lethal&&!d.boss&&d.hits===1&&d.beats[0].kind==='hero'&&!['beast','wyrm'].includes(d.k)){
-  const [dx,dy]=dirs[s.face];
-  done();
-  acoustic.strike(d,d.beats[0],dx*.38);
-  if(d.heal)acoustic.play('drain',.24,dx*.45,1,'combat',.091,-dx*.24);
-  if(!modal&&!still)mapCut={x:s.x,y:s.y,room:s.room,t:performance.now(),dx,dy,d};
-  return
- }
+ clearFieldStrike();
  startFilm(d,{done})
+}
+function quickCut(d){
+ const [dx,dy]=dirs[s.face],hit=d.beats.find(e=>e.finish);
+ acoustic.strike(d,hit,dx*.38);
+ if(d.heal)acoustic.play('drain',.24,dx*.45,1,'combat',.091,-dx*.24);
+ if(still)return;
+ const t=performance.now();
+ mapCut={x:s.x,y:s.y,room:s.room,t,dx,dy,d,hit};
+ fieldLoot.push({t,x:d.x*32+16+dx*11,y:d.y*32+4+dy*9,k:d.k,side:dx||dy})
+}
+function drawFieldLoot(now,heroX,heroY){
+ fieldLoot=fieldLoot.filter(drop=>now-drop.t<685);
+ for(const {x,y,t,k,side} of fieldLoot){
+  const u=within01((now-t-80)/605);if(u<=0)continue;
+  const reach=ramp((u-.21)/.79),arc=Math.sin(Math.PI*u);
+  const a=x+(heroX-x)*reach+side*arc*14,b=y+(heroY-y-6)*reach-arc*32;
+  const size=Math.round(12+arc*18),alpha=ramp(u*6)*(1-ramp((u-.81)/.19));
+  ctx.save();ctx.globalAlpha=alpha;
+  glow(a,b,18,honey,.4*alpha);
+  for(let j=1;j<=3;j++)star(a+side*j*3,b+(u<.5?1:-1)*j*3,j===2?ice:gold,1);
+  ctx.drawImage(littleArt('part:'+k),Math.round(a-size/2),Math.round(b-size/2),size,size);
+  ctx.restore()
+ }
 }
 function fieldStrike(now){
  if(!mapCut)return;
- const {t,x,y,dx,dy,d}=mapCut,u=within01((now-t)/538);
+ const {t,x,y,dx,dy,d,hit}=mapCut,u=within01((now-t)/538);
  if(u===1||mapCut.room!==s.room||Math.hypot(s.x-x,s.y-y)>5){mapCut=null;return}
- const X=x*32+16,Y=y*32+14,heavy=d.beats[0].overkill;
+ const X=x*32+16,Y=y*32+14,heavy=hit.overkill;
  const id=d.skin,pic=sprites[id],edge=itemLooks[d.kit[0]]?.[1]||skyBlue;
  const q=within01((u-.17)/.75);
  if(u<.35){
@@ -6678,34 +6945,48 @@ function fieldStrike(now){
   ctx.restore()
  }
  ctx.save();ctx.translate(X,Y);ctx.scale(.58,.58);ctx.globalAlpha=1-u;
- slash({frame:{style:weaponClass(d.kit[0]),event:d.beats[0]},d,edge,time:now},0,0,u,20);
+ slash({frame:{style:weaponClass(d.kit[0]),event:hit},d,edge,time:now},0,0,u,20);
  sparks(0,0,u,heavy?gold:edge,heavy);ctx.restore();
  ctx.save();ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.globalAlpha=within01((1-u)*3);
- ctx.fillStyle=heavy?gold:ice;const tag=(heavy?'碾壓 ':'一擊 ')+d.strike+(d.heal?'　+'+d.heal:'');
+ ctx.fillStyle=heavy?gold:ice;const tag=(heavy?'碾壓':d.hits===1?'一擊':'速決')+(d.heal?'　+'+d.heal:'');
  ctx.strokeText(tag,X,Y-16-19*u);ctx.fillText(tag,X,Y-16-19*u);ctx.restore()
 }
+// Each fight owns its clock. Interpolate the round anchors with matching
+// slopes so successive attacks gather speed without a jump at a milestone.
+function tideRate(round){
+ const knots=[[1,1,0],[3,1.3,.19],[5,1.8,.24],[8,2.5,.28],[12,4,0]];
+ if(round<=1)return 1;
+ if(round>=12)return 4;
+ const i=knots.findIndex(row=>round<=row[0]);
+ const [a,va,ma]=knots[i-1],[b,vb,mb]=knots[i],span=b-a;
+ const t=(round-a)/span;
+ return va+(vb-va)*t*t*(3-2*t)+span*t*(1-t)*((1-t)*ma-t*mb)
+}
 function schedule(d){
- const kind=weaponClass(d.kit[0]),boss=!!d.boss;
- const intro=boss?1250:230;
- const events=d.beats.map(e=>{
-  const mine=e.kind==='hero',next=e.extra||e.second;
-  const style=mine?kind:'foe';
+ const kind=weaponClass(d.kit[0]),boss=!!d.boss,tide=highSpeed();
+ const intro=boss?1250:230,counts=new Map();
+ const attack=e=>e.kind==='hero'||e.kind==='foe';
+ for(const e of d.beats)if(attack(e))counts.set(e.round,(counts.get(e.round)||0)+1);
+ let t=intro,round=0,strike=0;
+ const frames=d.beats.map(e=>{
+  if(e.round!==round){round=e.round;strike=0}
+  const mine=e.kind==='hero',next=e.extra||e.second,style=mine?kind:'foe';
   const heavy=mine?['hammer','axe'].includes(style):boss||['6','beast','wyrm'].includes(d.k);
-  let span=next?270:heavy?561:mine&&style==='knife'?310:mine&&style==='pair'?351:401;
-  return {event:e,span,heavy,style,next}
- });
- const span=events.reduce((v,f)=>v+(['hero','foe'].includes(f.event.kind)?f.span:0),0);
- const pace=Math.min(1,(boss?11800:4400)/Math.max(1,span));
- let t=intro;
- const frames=events.map(({event:e,span,heavy,style,next})=>{
-  const stop=e.finish?(boss?131:78):!e.damage?44:heavy||e.broken?67:next?30:47;
-  const length=e.kind==='shift'?914:e.kind==='heal'?596:e.finish?Math.max(boss?889:452,span*pace):span*pace;
+  const span=next?270:heavy?561:mine&&style==='knife'?310:mine&&style==='pair'?351:401;
+  const progress=strike/(counts.get(round)||1);
+  if(attack(e))strike++;
+  const speed=tide?tideRate(round+(round>1?progress:0)):1;
+  // Keep phase names, the finishing blow and healing readable even at full tide.
+  const decisive=e.finish||!e.life;
+  const length=e.kind==='shift'?914:e.kind==='heal'?596:decisive?Math.max(boss?889:452,span/speed):
+   Math.max(next?82:94,span/speed);
   const pct=e.kind==='shift'?.2:e.kind==='heal'?.7:e.finish&&boss?.32:heavy?.48:next?.31:.395;
-  const impact=t+length*pct,release=impact+Math.min(stop,length*.16);
-  const part={event:e,at:t,length,impact,release,heavy,style};
+  const stop=decisive?(boss?131:78):!e.damage?44:heavy||e.broken?67:next?30:47;
+  const impact=t+length*pct,release=impact+Math.min(stop,length*.18);
+  const part={event:e,at:t,length,impact,release,heavy,style,speed,progress,step:attack(e)?1/counts.get(round):0};
   t+=length;return part
  });
- return {frames,intro,end:t,total:t+(boss?752:419)}
+ return {frames,intro,end:t,total:t+(boss?752:419),tide}
 }
 function weaponClass(id){
  return ({sprout:'knife',hammer:'hammer',axe:'axe',fang:'pair',gale:'pair',dawn:'pair',mute:'rune',eclipse:'rune',emberblade:'rune'})[id]||'sword'
@@ -6718,7 +6999,7 @@ function startFilm(d,options){
  const biome=battleBiome(d);
  const b=film={...options,d,biome,backdrop:backdrop(biome),edge:itemLooks[d.kit[0]]?.[1]||'#a4e2ff',
   accent:bossColors[d.k]||({b:'#a1ffa2',c:'#79d7ff',y:'#fd9754','7':'#85fff2','3':'#c7ff57',moth:'#a689ff',frost:'#7bdfff','1':'#73edd0'})[d.k]||'#ffac69',
-  ...schedule(d),time:0,last:0,hit:-1,paused:false,rush:false,speed:preferredSpeed(),skippable:canFinishQuickly(d)};
+  ...schedule(d),time:0,last:0,hit:-1,paused:false,skippable:canFinishQuickly(d)};
  $('battleMode').textContent=d.spar?'叩盾切磋':d.boss?'首領戰':'交鋒';
  $('zoneName').textContent=here();
  $('battleTag').textContent=d.ability||'近戰';
@@ -6728,9 +7009,11 @@ function startFilm(d,options){
  $('pHit').hidden=$('mHit').hidden=$('phaseTitle').hidden=true;
  $('impactNote').textContent=foundField(d.k,d.field)?d.field.detail:(d.ward?d.boss.gift:d.first?'敵方搶先出手':'旅人先手');
  $('skipClash').hidden=!b.skippable;
- $('speedClash').title='按住空白鍵暫時加速至 '+(highSpeed()?4:2)+' 倍';
+ $('clash').classList.toggle('tide',b.tide);
+ $('clash').style.setProperty('--tide-angle','0deg');
+ $('clash').style.setProperty('--tide-glow','0');
  $('battleDur').firstElementChild.style.width='0%';
- $('holdClash').textContent='暫停';$('speedClash').textContent='速度 ×'+b.speed;
+ $('holdClash').textContent='暫停';
  $('clash').style.setProperty('--accent',b.accent);
  $('arena').classList.toggle('bossDuel',!!d.boss);
  $('introName').textContent=d.name;
@@ -6802,7 +7085,7 @@ function impact(b,e,quiet){
  const tag=e.kind==='heal'?'回復':e.dodge||!e.damage?'':e.broken?'破防':e.extra?'追擊':e.twice?'反制':e.overkill?'碾壓':e.venom?'毒 +'+e.venom:e.piercing?'穿甲':e.second?'連擊':e.pierce?'穿透':'';
  if(tag){const sub=document.createElement('span');sub.textContent=tag;el.append(sub)}
  el.dataset.time=b.frames[b.hit].impact;el.dataset.index=b.hit;
- if(!quiet)acoustic.strike(b.d,e)
+ if(!quiet)acoustic.strike(b.d,e,undefined,b.frames[b.hit].speed)
 }
 function stopFilm(finish){
  const b=film;if(!b)return;
@@ -6820,13 +7103,23 @@ function advanceFilm(b,ms,quiet=false){
  if(frame?.event.kind!=='shift')$('phaseTitle').hidden=true;
  if(!quiet&&frame&&!frame.started&&b.time<frame.impact&&frame.length>=195&&['foe','hero'].includes(frame.event.kind)){
   frame.started=true;
-  if(!b.rush&&b.speed===1)acoustic.windup(b.d,frame.event)
+  acoustic.windup(b.d,frame.event,frame.speed)
  }
  b.frame=frame;b.active=frame?.event;
  b.u=frame?(b.time-frame.at)/frame.length:0;
+ if(b.tide&&frame){
+  const power=(frame.speed-1)/3;
+  $('clash').style.setProperty('--tide-glow',String(power));
+  if(!still){
+   const clock=frame.event.round-1+frame.progress;
+   const turn=clock+(frame.step||0)*b.u;
+   $('clash').style.setProperty('--tide-angle',(turn*90)+'deg')
+  }
+ }
  for(let el of [$('pHit'),$('mHit')]){
   if(el.hidden)continue;
-  const t=within01((b.time-Number(el.dataset.time))/535);
+  const life=Math.max(212,535/Math.sqrt(b.frames[Number(el.dataset.index)].speed));
+  const t=within01((b.time-Number(el.dataset.time))/life);
   el.style.opacity=t<.68?1:(1-t)/.32;
   el.style.transform=still?'translate(-50%,0)':'translate(-50%,'+(-t*68)+'%) scale('+(1+.36*Math.max(0,1-t*4))+')';
   if(t===1)el.hidden=true
@@ -6836,8 +7129,8 @@ function advanceFilm(b,ms,quiet=false){
  if(b.time>=b.total)stopFilm(true)
 }
 function runClash(t){
- const b=film,elapsed=b.last?Math.max(0,Math.min(180,t-b.last)):0;
- b.last=t;if(!b.paused)advanceFilm(b,b.time+elapsed*(b.rush?(highSpeed()?4:2):b.speed))
+ const b=film,elapsed=b.last?Math.max(0,Math.min(72,t-b.last)):0;
+ b.last=t;if(!b.paused)advanceFilm(b,b.time+elapsed)
 }
 function pauseFilm(){
  if(!film)return;
@@ -6848,18 +7141,6 @@ function stepFilm(){
  if(!b.paused)pauseFilm();
  const part=b.frames[b.hit+1];advanceFilm(b,part?part.impact+part.length*.105:b.total)
 }
-function fastFilm(){
- if(!film)return;
- cycleSpeed();
- film.speed=preferredSpeed();
- $('speedClash').textContent='速度 ×'+film.speed
-}
-function preferredSpeed(){
- return playback===4&&highSpeed()?4:playback?2:1
-}
-function cycleSpeed(){
- const n=preferredSpeed();playback=n===1?1:n===2&&highSpeed()?4:0;storeOptions()
-}
 function skipFilm(){
  if(film?.skippable)stopFilm(true)
 }
@@ -6867,13 +7148,12 @@ function battleKeys(ev,k){
  const b=film;
  if(k==='enter'&&ev.target.tagName==='BUTTON'){if(ev.repeat)ev.preventDefault();return}
  ev.preventDefault();
- if(k===' '){b.rush=true;return}
  if(ev.repeat)return;
  if(k==='escape')skipFilm();
  if(k==='p')pauseFilm();
  if(k==='arrowright')stepFilm()
 }
-$('holdClash').onclick=pauseFilm;$('stepClash').onclick=stepFilm;$('speedClash').onclick=fastFilm;
+$('holdClash').onclick=pauseFilm;$('stepClash').onclick=stepFilm;
 $('skipClash').onclick=skipFilm;
 
 // Draw from the playback clock, including hit stop and boss reveals.
@@ -7174,25 +7454,28 @@ const acoustic=(()=>{
   if(!bus||bus==='combat')lastHit=-1;
   for(const v of voices)if(!bus||v.bus===bus){ease(v.amp.gain,0,.006);v.node.stop(ac.currentTime+.03);voices.delete(v)}
  }
- function strike(d,e,pan){
+ function strike(d,e,pan,speed=1){
   if(e.kind==='shift'){phase(d,e.phase);return}
   const mine=e.kind==='hero',id=d.kit[0],heavy=mine?['hammer','axe','scale'].includes(id):!!(d.boss||['6','8','9','beast'].includes(d.k));
-  const p=pan??(mine?.38:-.38),chain=e.extra||e.second,rate=chain?1.21:heavy?.78:mine&&id==='sprout'?1.25:1;
+  const p=pan??(mine?.38:-.38),chain=e.extra||e.second;
+  const rate=(chain?1.21:heavy?.78:mine&&id==='sprout'?1.25:1)*(1+.075*(speed-1));
+  const soften=e.finish?1:1/Math.pow(speed,.27);
   const volume=Math.min(.9,.45+Math.sqrt(e.damage/(mine?d.hp:d.maximum))*.44)*(chain?.91:1);
   if(e.kind==='heal'){play('drain',.38,.35,1,'combat',0,-.48);return}
-  if(e.dodge){play('veil',.37,p,1.26,'combat',0,-.92);return}
+  if(e.dodge){play('veil',.37*soften,p,1.26,'combat',0,-.92);return}
   const gap=ac?ac.currentTime-lastHit:1;
   if(gap<.085&&!e.finish)return;
   if(ac)lastHit=ac.currentTime;
-  if(!e.damage){play('guard',.63,p,mine?1.03:.89);return}
+  if(!e.damage){play('guard',.63*soften,p,mine?1.03:.89);return}
   const texture=mine?['1','gild','3','nettle','mother'].includes(d.k)?'gel':
    ['5','9','Y','rime','winter','warden','scarab','hollow'].includes(d.k)?'metal':
    ['6','beast'].includes(d.k)?'stone':['4','mimic'].includes(d.k)?'bone':
    ['7','moth','c'].includes(d.k)?'veil':'chop':d.kit[1]&&!e.piercing?'metal':'chop';
-  const gain=volume*(gap<.165 ? .71 : 1),hard=e.broken||e.overkill||d.boss&&e.finish;
+  const gain=volume*soften*(gap<.165&&!e.finish ? .71 : 1),hard=e.broken||e.overkill||d.boss&&e.finish;
   const impact=hard?'crush':mine&&id==='hammer'?'stone':texture;
   play(impact,gain*1.08,p,rate);
-  if(hard||e.finish||heavy)play('thump',gain*.51,p*.45,heavy ? .83 : 1.02);
+  if(hard||e.finish||heavy&&speed<2.2)play('thump',gain*.51,p*.45,heavy ? .83 : 1.02);
+  if(speed>=2.5&&!e.finish&&!e.broken)return;
   if(e.pierce||e.broken||e.piercing)play('break',e.broken ? .39 : .23,p,1,'combat',.018);
   else if(e.sewn||e.absorb||e.stopCombo)play('guard',.24,p,1.15);
   else if(e.venom)play('venom',.26,p,1,'combat',.04);
@@ -7203,10 +7486,10 @@ const acoustic=(()=>{
   play('crush',n===2?.6:.44,.22,n===2?.77:.94);
   play(sound||'gust',.54,.48,n===1?.88:.72,'combat',.031,-.4)
  }
- function windup(d,e){
+ function windup(d,e,speed=1){
   const hero=e.kind==='hero',p=hero?-.42:.42,id=d.kit[0],rapid=e.extra||e.second||hero&&id==='sprout',heavy=hero?['hammer','axe','scale'].includes(id):d.boss||d.k==='6';
   if(ac&&ac.currentTime-lastHit<.095)return;
-  play(rapid?'fast':heavy?'heave':'air',.17,p,rapid?1.26:heavy?.85:1.1,'combat',0,-p)
+  play(rapid?'fast':heavy?'heave':'air',.17/Math.sqrt(speed),p,(rapid?1.26:heavy?.85:1.1)*(1+.12*(speed-1)),'combat',0,-p)
  }
  function fx(type){
   if(!sound||!channels)return;
@@ -7375,11 +7658,11 @@ const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
-  const journey={id:Date.now(),game:{state:s,stack:undoStack,atlas,pins},manual:selectedSave,options:{sound,still,confirmAll,endings,playback,mix,subtitles}};
+  const journey={id:Date.now(),game:{state:s,stack:undoStack,atlas,pins},manual:selectedSave,options:{sound,still,confirmAll,endings,mix,subtitles}};
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V15'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V15.3'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
@@ -7397,8 +7680,14 @@ function update(){
  $('location').textContent=name;$('notice').textContent=s.phase?'昨日':'';
  if(lastArea!==name){lastArea=name;$('location').animate?.([{opacity:.25},{opacity:1}],{duration:still?0:670})}
  const tracking=trackedSpecies();if(tracking)$('notice').textContent=bestiary[tracking].row[0];
- drawAtlas($('mini'),true);
- updateGearBar();
+ const access=menus();
+ for(const el of document.querySelectorAll('#game [data-act]')){
+  const act=el.dataset.act;
+  if(act in access)el.hidden=!access[act]
+ }
+ if(access.map)drawAtlas($('mini'),true);
+ $('kit').hidden=!access.gear;
+ if(access.gear)updateGearBar();
  const retry=challenges(),mapBtn=$('retryCount');
  mapBtn.textContent=retry.length||'';mapBtn.hidden=!mapBtn.textContent;
  mapBtn.parentElement.title=retry.length?'再挑戰 · '+(mapBtn.textContent||0)+' 處足跡':'足跡地圖';
@@ -7411,7 +7700,7 @@ function update(){
  $('max').textContent='/ '+s.max;$('life').style.width=s.hp/s.max*100+'%';
  document.querySelector('[data-act="undo"]').disabled=undoStack.length===0;
  const watch=document.querySelector('[data-act="rewind"]');
- watch.hidden=!hasRelic('watch');watch.disabled=!undoStack.length;
+ watch.disabled=!undoStack.length;
  $('forgeAction').textContent=canForge()?'鍛造':'配方';
  updateLook()
 }
@@ -7420,16 +7709,12 @@ function titleState(){
  $('app').classList.toggle('playing',playing);$('game').hidden=!playing;$('title').hidden=playing
 }
 function begin(fresh){
- mapCut=null;passage=null;pendingPrize=null;
+ clearFieldStrike();passage=null;pendingPrize=null;
  if(fresh){s=newState();undoStack=[];atlas={};pins={}}
  lastArea='';reveal();
  playing=true;loaded=true;target=null;stepAnim=null;burst=null;lockUntil=0;titleState();closeDialog();storeGame();
  paintGame(performance.now());fx('page');
 
- if(s.legacy){
-  let n=s.legacy;delete s.legacy;storeGame();
-  openDialog('舊旅程　·　素材補發','鐵匠送來的包裹','<p>依舊存檔已清除的 '+n+' 個魔物位置，各補發一份素材。舊紀錄沒有區分借道與擊殺，兩種都會收到材料。</p><p>按 F 鍛造，I 換裝，B 查看圖鑑。</p>',[['收下',closeDialog],['查看鍛造',()=>forgeUI()]])
- }
 }
 function home(){
  storeGame();playing=false;titleState();closeDialog();syncTools()
@@ -7437,6 +7722,7 @@ function home(){
 function nav(action){
  if(modal)return;
  if(!playing&&!['sound','full','settings','help'].includes(action))return;
+ if(playing&&menus()[action]===false)return;
  stopWalk();
  ({map:mapDialog,notes:notesDialog,bag:bagDialog,relics:()=>forgeUI('relics'),forge:()=>forgeUI(),gear:()=>forgeUI('gear'),book:()=>forgeUI('book'),undo,rewind:rewindMenu,settings:settingsDialog,help:helpDialog,sound:soundToggle,full:()=>{try{(document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen())?.catch(()=>{if(playing)toast('這個視窗無法切換全螢幕')})}catch{}}})[action]?.()
 }
@@ -7487,16 +7773,21 @@ const dirKeys={arrowup:'N',w:'N',arrowdown:'S',s:'S',arrowleft:'W',a:'W',arrowri
 document.addEventListener('keydown',ev=>{
  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
  const k=ev.key.toLowerCase();initFX();
+ if(relicLift||performance.now()<relicReadUntil){ev.preventDefault();return}
  if(k==='tab')return;
  if(playing&&!modal&&passage?.kind==='cable'){if(!ev.repeat)dismissRide();ev.preventDefault();return}
  if(film){battleKeys(ev,k);return}
  if(modal){
+  if($('dialog').classList.contains('acquired')&&['e','enter',' '].includes(k)&&!ev.repeat&&
+     (k==='e'||document.activeElement.tagName!=='BUTTON')){
+   ev.preventDefault();$('choices').firstElementChild.click();return
+  }
   if(k==='b'&&!ev.repeat){
    const openBook=[...$('choices').children].find(btn=>btn.textContent==='圖鑑');
    if(openBook){ev.preventDefault();openBook.click();return}
   }
   if(ev.target.type==='range'&&k!=='escape')return;
-  if(ev.repeat&&(k==='enter'||k===' ')){ev.preventDefault();return}
+  if(ev.repeat&&(k==='enter'||k===' '||$('dialog').classList.contains('acquired'))){ev.preventDefault();return}
   if(k==='escape'){ev.preventDefault();closeDialog();return}
   if(!ev.repeat&&$('dialog').classList.contains('ledger')){
    const other=({f:'forge',i:'gear',b:'book',g:'parts',l:'relics'})[k];
@@ -7529,11 +7820,13 @@ document.addEventListener('keydown',ev=>{
  let act=({z:'undo',r:'rewind',m:'map',j:'notes',i:'gear',b:'book',g:'bag',l:'relics',f:'forge',escape:'settings','?':'help'})[k];
  if(act){ev.preventDefault();nav(act)}
 });
-document.addEventListener('keyup',e=>{releaseBell(e.key.toLowerCase());if(e.key===' '&&film)film.rush=false;if(dirKeys[e.key.toLowerCase()]===held)held=''});
+document.addEventListener('keyup',e=>{releaseBell(e.key.toLowerCase());if(dirKeys[e.key.toLowerCase()]===held)held=''});
 document.addEventListener('pointerdown',initFX,{capture:true});
-document.addEventListener('click',e=>{if(e.target.closest('button:not([data-check])'))fx('click')},true);
+document.addEventListener('click',e=>{
+ if(relicLift||performance.now()<relicReadUntil){e.preventDefault();e.stopImmediatePropagation();return}
+ if(e.target.closest('button:not([data-check])'))fx('click')},true);
 document.addEventListener('fullscreenchange',syncTools);
-window.addEventListener('blur',()=>{if(film)film.rush=false;stopWalk();storeGame()});
+window.addEventListener('blur',()=>{stopWalk();storeGame()});
 window.addEventListener('pagehide',storeGame);
 document.addEventListener('visibilitychange',()=>{acoustic.refresh();if(document.hidden){stopWalk();storeGame()}if(film)film.last=0});
 let titleCanvas=$('stars'),sky=titleCanvas.getContext('2d');
@@ -7554,7 +7847,7 @@ function run(t){
  tendBell(t);acoustic.world(t);
  if(film){runClash(t)}else if(t-lastFrame>22){
   lastFrame=t;
-  if(playing){if(!modal){tickWalk(t);paintGame(t)}else if(panorama)viewDistance(t)}
+  if(playing){if(!modal){tickWalk(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
   else titleFrame(t)
  }
  requestAnimationFrame(run)
@@ -7576,7 +7869,7 @@ $('search').onclick=()=>{if(!modal&&!besideBell()){stopWalk();investigate()}};
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 for(let el of document.querySelectorAll('[data-act]'))el.onclick=()=>nav(el.dataset.act);
 $('play').onclick=()=>begin(!loaded);$('newTitle').onclick=askRestart;$('close').onclick=closeDialog;
-$('veil').addEventListener('click',e=>{if(e.target===$('veil'))closeDialog()});
+$('veil').addEventListener('click',e=>{if(e.target===$('veil')&&!$('dialog').classList.contains('acquired'))closeDialog()});
 document.documentElement.style.setProperty('--vista',getComputedStyle($('landscape')).backgroundImage);still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;loadStore();titleState();syncTools();requestAnimationFrame(run);
 
 setInterval(()=>{if(playing&&dirty)storeGame()},2200);

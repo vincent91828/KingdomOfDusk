@@ -45,7 +45,7 @@ function numberFX(x,y,n){
  let el=$('damage'),[cx,cy]=focusTile(s.x,s.y);el.textContent='−'+n;el.style.left=(8.5+x-cx)/17*100+'%';el.style.top=(5.18+y-cy)/11*100+'%';el.style.animation='none';void el.offsetWidth;el.style.animation='rise .86s ease-out'
 }
 function openDialog(tag,title,html,options=[]){
- panorama=null;$('dialog').classList.remove('chart','ledger','panorama','reliquary','quiet','relicShelf');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
+ panorama=null;$('dialog').classList.remove('chart','ledger','panorama','reliquary','acquired','quiet','relicShelf');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
  $('copy').innerHTML=html;$('choices').replaceChildren();
  for(let [label,action] of options){
   let btn=document.createElement('button');btn.textContent=label;btn.onclick=action;$('choices').append(btn)
@@ -125,6 +125,11 @@ function drawAtlas(canvas,mini=false){
   if(o?.k==='camp'&&s.lit[o.id])badge(x,y,'#ffb044',mini?3:7,'diamond');
   if(o?.k==='smith')badge(x,y,'#ec995e',mini?3:6,'square');
   if(o?.species&&s.track&&o.species===trackedSpecies()&&s.seen[o.id])badge(x,y,'#ff7c9d',mini?3:7);
+  if(o?.k==='r'&&!mini){
+   const size=Math.max(9,Math.min(24,scale+3)),a=left+(x+.5)*scale,b=top+(y+.5)*scale;
+   c.save();c.imageSmoothingEnabled=false;c.shadowColor=radiance[o.what].color;c.shadowBlur=5;
+   c.drawImage(relicArt(o.what),Math.round(a-size/2),Math.round(b-size/2),size,size);c.restore()
+  }
   if(o?.k==='mirror')badge(x,y,'#8aebff',mini?3:6,'diamond');
   if(o&&s.challenges?.[o.id]&&!s.spared[o.id]&&o.profile)badge(x,y,'#ceb3ee',mini?3:6,'diamond');
   if(pins[sheetId()+':'+keyAt(x,y)])badge(x,y,'#ff89b1',mini?3:6)
@@ -171,15 +176,31 @@ function mapDialog(){
  };
  for(let btn of document.querySelectorAll('[data-camp]'))btn.onclick=()=>backToFire(things.get(+btn.dataset.camp))
 }
-function bagDialog(){forgeUI('parts')}
+function bagDialog(){forgeUI(menus().parts?'parts':'relics')}
 function notesDialog(){
  let notes=Object.values(s.read);
+ if(s.read.dial&&!hasRelic('watch'))notes=notes.map(n=>n===s.read.dial?[n[0],n[1],n[2]+'\n\n'+watchTrace()]:n);
  let list=notes.reverse().map(([area,title,n])=>'<details class="entry"><summary><span>'+area+'</span>'+title+'</summary>'+paras(n)+'</details>').join('');
  let history=endings.map(i=>endStory[i][0]).join('　·　');
  openDialog('旅人手札','黃昏裡的筆記',openNotebook()+'<div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
 }
 function helpDialog(){
- openDialog('旅人的第一頁','遊玩指南','<p><b>讓王城的鐘再次響起</b><br>按方向鍵或 WASD 移動，走向物件或按 E 調查。點擊看到的地點也能走過去。屋門、石階和山洞都值得靠近看看。</p><p><b>從暮溪村向四方走</b><br>同一種魔物的體質相同，險地也有熟面孔。往北找護甲、東邊找武器、西邊補生命、南邊尋找穿甲飾品。交戰失利或選擇先離開，足跡會記在 M 地圖的「再挑戰」。藍色泉水瓶只能用一次，營火可免費往返。</p><p><b>留意交戰的代價</b><br>交手之後，魔物的攻防和傷勢會留在圖鑑。敗退保留生命，按 Z 回溯時保留觀察。紅晶加攻，藍晶加防。</p><p><b>戰鬥與遺物</b><br>按住空白鍵加速，P 暫停，方向鍵右逐擊觀看。碰面時留意魔物的特性。遺物拿到就生效，按 L 可重看它的能力與來歷。</p><p><b>委託鐵匠</b><br>擊敗魔物會取得素材。按 F 查配方，靠近鐵匠或爐臺可鍛造、拆解。按 I 換裝，G 翻看素材，B 追蹤魔物。拜訪鐵匠和閱讀圖紙能學到新配方。</p><p><b>借道</b><br>有些魔物會在特定情況讓路。想回頭挑戰，就站在牠旁邊按 E 或點擊牠。借道不掉素材。</p><p><b>鐘樓</b><br>在鐘紋前按 E 或點擊入口。靠近鐘繩，按住 E、調查鍵或鐘本身即可拉動，放開就會停下。</p><p><b>聽聽周圍的動靜</b><br>有些岔路藏在水面或藤蔓後。牆裡的碰撞聲、井中的回音都值得留意。可在「音量與提示」開啟方位字幕。</p><p><b>沿著足跡回來</b><br>靠近營火即可記下位置。M 開啟地圖，可做標記或回到營火旁。J 翻手札，Z 回到上次事件之前。地圖會記得你看過的路。</p>',[['知道了',closeDialog]])
+ const a=playing?menus():{},lines=[];
+ const tip=(title,text)=>lines.push('<p><b>'+title+'</b><br>'+text+'</p>');
+ tip('讓王城的鐘再次響起','用方向鍵或 WASD 移動，靠近物件按 E 調查，也能直接點選看得見的地方。紅晶加攻，藍晶加防。');
+ tip('離開暮溪村','沿路靠近營火，記下回家的路。斷橋的另一頭、白花與藤蔓之間，偶爾會有小徑。');
+ tip('交手','碰面後可以先離開。落敗會原地退回，生命保留。有些魔物願意借道，往後仍能靠近調查。P 暫停，方向鍵右逐擊觀看。');
+ if(a.map)tip('歸途','按 M 標記地點、尋找上次折返的對手，或回到點亮過的營火。');
+ if(a.notes)tip('手札','按 J 翻閱沿途的見聞。');
+ if(a.book)tip('魔物圖鑑','按 B 追蹤魔物。交手後才會記下攻防與傷勢。');
+ if(a.bag)tip('行囊','按 G 翻看行囊。'+(a.relics?'遺物拿起就會生效，按 L 可重看特性。':''));
+ if(a.forge)tip('鍛造','按 F 翻配方。鐵匠和爐臺可鍛造、拆解。'+(hasRelic('file')?'也能借用點亮的營火。':'')+(travelForge()?'你已能在任何地方開爐。':'')+(a.gear?'按 I 換裝。':''));
+ if(a.undo)tip('撥回指針','按 Z 回到上一件事之前，按 R 選擇更早的記憶。見過的路與交手紀錄依然保留。');
+ if(playing&&highSpeed())tip('逐潮','潮針讓每場交鋒從原速逐漸加快。');
+ if(playing&&hasRelic('fang'))tip('獵手直覺','步行遇見確定能無傷取勝的普通魔物時可直接擊破。點選對手仍可避戰，設定中也能改為每戰詢問。');
+ if(playing&&hasRelic('buckler'))tip('叩盾邀戰','向願意應戰的人舉盾。切磋不計入擊殺。');
+ tip('暮鐘塔','在鐘紋前按 E 或點擊入口。靠近鐘繩後按住 E、調查鍵或鐘本身，放開就會停下。');
+ openDialog('旅人的第一頁','遊玩指南',lines.join(''),[['知道了',closeDialog]])
 }
 function askRestart(){
  openDialog('新的旅程','重新出發？','<p>新的旅程會覆蓋自動存檔。手動存檔與看過的結局將保留。</p>',[['取消',closeDialog],['從頭開始',()=>begin(true)]])
@@ -190,8 +211,7 @@ function settingsDialog(){
   [sound?'關閉聲音':'開啟聲音',sound?'volume':'mute',()=>{soundToggle();settingsDialog()}],
   ['音量與提示','wave',mixerDialog],
   [still?'開啟動態':'減少動態','wave',()=>{still=!still;storeOptions();settingsDialog()}],
-  ['戰鬥速度 · ×'+preferredSpeed(),'claw',()=>{cycleSpeed();settingsDialog()}],
-  ...(hasRelic('fang')||s.oldPowers?[[confirmAll?'開啟熟敵速決':'改為每戰詢問','sword',()=>{confirmAll=!confirmAll;storeOptions();settingsDialog()}]]:[]),
+  ...(hasRelic('fang')?[[confirmAll?'開啟無傷速決':'改為每戰詢問','sword',()=>{confirmAll=!confirmAll;storeOptions();settingsDialog()}]]:[]),
   ['遊玩指南','book',helpDialog],
   ['下載離線版','download',offline],
  ];
@@ -202,7 +222,7 @@ function settingsDialog(){
  if(playing)actions.push(['回到標題','home',home]);
  let info=canSave?'進度存在這個瀏覽器。':'無法寫入本機儲存空間，關閉前請先備份。';
  if(loaded)info+='「備份遊戲與進度」會下載一份包含目前進度的網頁。開啟後可離線接著玩，進度與原版分開儲存。';
- openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">'+(hasRelic('fang')||s.oldPowers?confirmAll?'每戰都會詢問。':'步行碰到曾擊敗的同種魔物，能無傷取勝時自動速決。點擊仍可選擇迎戰。':'')+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
+ openDialog('旅程選單','遊戲設定','<div class="options">'+actions.map(([label,ic])=>'<button class="option">'+icon(ic)+label+'</button>').join('')+'</div><p class="small">'+(hasRelic('fang')?confirmAll?'每戰都會詢問。':'步行碰到能無傷擊敗的普通魔物時直接速決。點選可避戰。':'')+info+'</p>'+(selectedSave?'<p class="small">手動存檔　'+label(rooms[selectedSave.room],selectedSave.x,selectedSave.y)+' · '+selectedSave.steps+' 步</p>':''),[['返回',closeDialog]]);
  document.querySelectorAll('.options button').forEach((b,i)=>b.onclick=actions[i][2])
 }
 

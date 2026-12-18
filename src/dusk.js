@@ -160,7 +160,7 @@ function traces(x,y,u,v,t,o,k){
   glow(u+16,v+14,15,'#f9b974',.19+.07*Math.sin(t/608));
   for(let j=6;j<21;j++)box(u+16+Math.sin(j*.44)*3,v+j,1,1,honey)
  }
- if(o?.k==='cache'||o?.k==='r'&&salt(x,y)%3===0){
+ if(o?.k==='cache'){
   for(let j=0;j<4;j++){
    const a=t/1253+j*1.57,px=u+16+Math.cos(a)*17,py=v+5+Math.sin(a*2.36)*7;
    box(px,py,1,1,honey);glow(px,py,5,'#daff93',.33)

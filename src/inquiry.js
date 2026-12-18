@@ -64,12 +64,10 @@ function fieldCard(d){
  const level=insight(d),o=things.get(entryId(d));
  const stats=level&&o?baseNumbers(o):'初見';
  const tactic=foundField(d.k,d.field)?'<div class="tactic">'+d.field.detail+'</div>':'';
- const note=bestiary[d.species]?.note;
- const ability=o?.profile[4]||'近戰';
- const stamp=ability==='近戰'?'':pix('trait:'+ability);
- const effect=ability!==d.ability?'已化解':traitText[ability]||'';
- return '<div class="encounterBand">'+pix('enemy:'+d.species)+'<div><span>'+stats+'</span><div class="abilitySeal">'+stamp+'<b>'+ability+'</b> '+effect+'</div>'+
-  (note?'<small>'+note+'</small>':'')+'</div></div>'+tactic+(level&&o?bossNote(d):'')
+ const ability=d.ability;
+ const seal=ability&&traitText[ability]?'<div class="abilitySeal">'+pix('trait:'+ability)+'<b>'+ability+'</b> '+traitText[ability]+'</div>':'';
+ return '<div class="encounterBand">'+pix('enemy:'+d.species)+'<div><span>'+stats+'</span>'+seal+
+  '</div></div>'+tactic+(level&&o?bossNote(d):'')
 }
 // Combat and the encounter panel share a single plan.
 // Direction-only actions require actual adjacency; travel time never

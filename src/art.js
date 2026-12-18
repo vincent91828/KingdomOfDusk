@@ -120,7 +120,7 @@ function drawObject(k,x,y,time){
   glow(a,b,17,k==='a'?'#ff374f':'#378bff',.62);sprite('gem',a,z-2,k==='a'?{l:'#ff6374',k:'#ce1f51',z:'#862349'}:{l:'#65ceff',k:'#2482fb',z:'#3441b4'});star(a-5,b-5+f,ice,1);
  }else if(k==='m'||k==='n'){
   sprite('note',a,z);if(!s.read[pos])star(a+6,b-12+f,honey)
- }else if(k==='r'||k==='t'){
+ }else if(k==='t'){
   glow(a,b,25,'#ffb73f',.44);sprite('chest',a,b+10);star(a+6,b-11+f,honey);star(a-8,b-9-f,gold,1)
  }else if(k==='B'){
   glow(a,b,49,'#ffc251',.8);sprite('bell',a,b+11+f);star(a-14,b-8+f,honey)
@@ -351,8 +351,12 @@ function special(o,t){
  if(k==='valve'){valveArt(o,a,b,t);return}
  if(k==='B'){greatBell(a,b,t);return}
  if(k==='portal'&&(o.to[0]===tower.id||o.r===tower.id)){threshold(o,a,b,t);return}
+ if(k==='r'){
+  if(o.what==='watch')dialFires(a,b,t);
+  return wildRelic(o.what,a,b,t)
+ }
  if(borderArt(o,t,a,b)||smithArt(o,t,a,b))return;
- if(enemies[k]||items[k]||['r','m','g','B','girl','priest','host','well'].includes(k)){drawObject(k,x,y,t);return}
+ if(enemies[k]||items[k]||['m','g','B','girl','priest','host','well'].includes(k)){drawObject(k,x,y,t);return}
  if(k==='cat'){
   const fur=s.phase?'#d98942':'#e8ab65';
   disk(a,b+6,10,5,'#1f273c77');disk(a,b+3,8,5,fur);
@@ -430,7 +434,9 @@ function special(o,t){
 function camera(t){
  let phase=1;
  if(stepAnim&&!still){phase=Math.min(1,Math.max(0,(t-stepAnim.time)/100));if(phase>=1)stepAnim=null}
- const a=(s.x-(stepAnim?.dx||0)*(1-phase))*32+16,b=(s.y-(stepAnim?.dy||0)*(1-phase))*32+16;
+ // Keep the last approach tile in view while the relic leaves its pedestal.
+ const offset=relicLift||(phase<1?stepAnim:null),fraction=relicLift?1:1-phase;
+ const a=(s.x-(offset?.dx||0)*fraction)*32+16,b=(s.y-(offset?.dy||0)*fraction)*32+16;
  let [u,v]=focusTile((a-16)/32,(b-16)/32);camX=Math.round((u-8)*32);camY=Math.round((v-5)*32);return [Math.round(a),Math.round(b),phase]
 }
 function drawFog(){
@@ -526,6 +532,7 @@ function paintGame(now){
  traveler(a,b,t,phase,stepAnim,mapCut);
  if(s.bag.includes('letter')&&!s.discoveries.post)paperBird(a-11,b-15+Math.sin(t/410)*2,ice,Math.sin(t/215)*2);
  if(mapCut&&!still)fieldStrike(now);
+ if(fieldLoot.length&&!still)drawFieldLoot(now,a,b);
  if(phase===1){box(a-5,b+17,11,1,'#ffe8a1');box(a-2,b+18,5,1,'#ffe8a1')}
  if(burst&&now-burst.t<390&&!still){
   let q=(now-burst.t)/390;
@@ -540,7 +547,8 @@ function paintGame(now){
   let x=(i*179+Math.sin(t/1800+i)*10+11+(petal?t/85:0))%544,y=(i*109+Math.sin(t/2300+i)*15+16+(petal?t/41:0))%352;
   let val=Math.sin(t/850+i*4);if(val>.05){ctx.globalAlpha=val*.76;if(petal&&garden)box(x,y,3,2,'#ffc2cd');else{glow(x,y,6,themes[hue][12],.32);box(x,y,1,1,honey)}ctx.globalAlpha=1}
  }
- let g=ctx.createRadialGradient(272,176,r.dark?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,r.dark?'#040a1cbf':'#0612262b');g.addColorStop(1,r.dark?'#030918ff':'#04112893');box(0,0,544,352,g);lowLife(t,s.hp/s.max);gestureMark(now)
+ let g=ctx.createRadialGradient(272,176,r.dark?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,r.dark?'#040a1cbf':'#0612262b');g.addColorStop(1,r.dark?'#030918ff':'#04112893');box(0,0,544,352,g);if(relicLift)paintRelicLift(now,a-camX,b-camY);
+ else{lowLife(t,s.hp/s.max);gestureMark(now)}
 }
 // A color pair and a small hand-pixeled silhouette for every new encounter.
 Object.assign(sprites,{

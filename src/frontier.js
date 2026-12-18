@@ -58,12 +58,19 @@ function frontierGate(x,y,r,u,v,dx,dy){
  gate.name=r.title;gate.bearing=r.axis.bearing;
  door(r,u-dx,v-dy,'out',L,x-dx,y-dy)
 }
-things.get(idAt(0,62,59)).story='往北的孩子，出門時敲了三下圓盾。往東的孩子，只帶了一柄銼刀，說是有火就夠了。\n\n西邊的獵人用一顆琥珀牙記住獵物。南邊的船夫說，潮針轉起來，時間也會跟著跑。\n\n四個送信的孩子分頭去，黃昏前總會在火旁重逢。';
+things.get(idAt(0,62,59)).story='北風送來鐵甲聲。東邊有爐火，西邊的山果已經熟了。\n\n南方的孩子添了一筆。「潮水把一根會跑的針沖到小礁上了。」';
 things.get(idAt(0,60,78)).story='東邊那段棧橋在霧裡。往西走到繫船的石柱，腳下的船會把你帶到沉月群島。';
-treasure(L,62,50,'buckler','北關圓盾',0,2,0);
-treasure(L,72,58,'file','礦工的銼刀',2,0,0);
-treasure(L,47,60,'fig','蜜色山果',0,0,45);
-treasure(L,58,70,'pin','潮針',0,0,0,'無視 1 點防禦');
+// The first ring offers single-use supplies. Only the western footbridge
+// leads to a passive fruit. The tide path starts west of the visible reef.
+put(L,62,50,'d');
+put(L,72,58,'cache',{name:'學徒的鐵盒',text:'一團乾淨的凝膠。盒蓋上有伊芙的爐印。',part:'1'});
+supply(L,58,70,45);
+treasure(L,47,60,'fig','蜜色山果',0,0,45,'泉水瓶多回復 15 HP');
+path(L,'v',0,[46,75,46,76,51,76],6);
+rect(L,52,76,2,1,'.',6);
+treasure(L,53,76,'pin','潮針',0,0,0,'無視 1 點防禦');
+treasure(D,66,37,'file','礦工的銼刀',2,0,0);
+things.get(idAt(1,62,36)).story+='\n\n銼刀鎖在斜坑東邊的小庫房。大鎚太重，留在爐谷那截斷軌上了。';
 treasure(L,61,39,'pauldron','舊軍團肩甲',0,4,0);
 treasure(L,87,57,'lance','貫岩槍',5,0,0);
 treasure(L,31,58,'plum','長青果',0,0,80,'擊殺後回復 3 HP');
@@ -79,7 +86,7 @@ tale(L,78,58,'m','沾灰的包裹','蟲顎上兩道斷口，一道新，一道�
 tale(L,61,47,'sign','守橋人的筆記','橋上有雙白靴子。雨打爛了背後的皮帶，朝南那片甲卻還亮著。');
 fire(L,77,61,'梨園');fire(L,41,60,'林邊小徑');fire(L,59,48,'南岸哨火');
 rect(L,56,76,4,1,'-',6);fire(L,59,75,'候潮碼頭');
-tale(L,57,75,'sign','航路牌','棧橋西端的小渡船每天都往南走。島上的人習慣把鰩翅磨成薄片，專門拿來對付重甲。');
+tale(L,57,75,'sign','航路牌','往南的船今天照開。西邊那塊礁石離棧橋只差兩步，偏得從岸上那堆碎貝繞過去。');
 rect(L,54,46,3,4,'#',0);rect(L,55,46,1,5,'.',0);
 guard(L,55,49,'sleeper');
 treasure(L,55,47,'sundial','眠龍的寶玉',11,9,90);
@@ -108,13 +115,15 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  path(r,'.',0,[13,32,16,32,16,29],9);put(r,15,32,'crack');
  fire(r,18,40,'凍土營盤');fire(r,21,17,'北風堡');
  scatter(r,'!',[16,39,22,39,7,30,11,30,27,32,31,32,11,18,27,18,17,6,21,6,18,10,20,10]);
- tale(r,21,39,'sign','長城輪值表','破不開雪甲，就往東尋赤鐵、往南尋鰩翅。\n\n西塔的木橋還在，東塔下卻只剩淺水。');
+ tale(r,21,39,'sign','長城輪值表','老軍官把圓盾留在霜王身後的東哨。破不開雪甲，就往東尋赤鐵、往南尋鰩翅。\n\n西塔的木橋還在，東塔下卻只剩淺水。');
  tale(r,27,31,'grave','鑲在城垛的玻璃','鐵匠洛恩曾用谷底的風箱熔化王的冰甲。有人問他怎麼還留著一塊冰，他說是要拿去滅火的。');
  tale(r,9,19,'m','無星夜哨','凌晨之前，地下船塢西北的礦道常傳出第零聲鐘響。送貨的孩子說，他在紫晶裡找到了通往那裡的階梯。');
  guard(r,19,32,'rime');guard(r,8,26,'8');guard(r,30,24,'frost');
  guard(r,19,23,'rime');guard(r,13,15,'6');guard(r,25,15,'rime');guard(r,19,12,'9');guard(r,19,9,'winter');
  treasure(r,9,31,'visor','雪盔',0,4,0);treasure(r,16,29,'rivets','寒鐵扣',0,5,0);
  treasure(r,13,13,'aegis','城門大盾',0,8,25);treasure(r,25,13,'frostglass','霜玻璃',0,6,25);
+ path(r,'+',0,[22,7,26,7],9);rect(r,25,5,3,3,'.',9);
+ treasure(r,26,6,'buckler','北關圓盾',0,2,0);
  treasure(r,19,5,'starhelm','星紋甲',2,10,60);
  supply(r,23,37,90);supply(r,8,16,140);
  named(r,19,11,10,9,'冰封王座','冰層底下像是有一座倒過來的王城。');
@@ -138,6 +147,9 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  put(r,14,8,'seal');guard(r,19,18,'scarab');guard(r,9,25,'7');
  guard(r,19,26,'6');guard(r,33,11,'scarab');guard(r,29,29,'wyrm');
  guard(r,31,17,'scarab');guard(r,35,17,'phoenix');
+ // The short rail only connects to the far bank. Its anvil is visible from the valve.
+ rect(r,18,15,1,1,'.',10);rect(r,19,15,3,1,'-',10);
+ loot(r,18,15,'pick');
  treasure(r,8,6,'flux','紅銅砥石',4,0,0);treasure(r,16,28,'crucible','迷你坩堝',5,0,0);
  treasure(r,22,6,'spark','爐心鑰',6,0,0);treasure(r,37,7,'bellows','矮人的風箱',8,0,0);
  treasure(r,41,27,'obsidian','黑曜刃',6,2,0);treasure(r,41,17,'heartfire','白焰',10,2,60);
@@ -164,6 +176,7 @@ things.get(idAt(sea.id,22,3)).to=[0,57,76];
  guard(r,40,14,'nettle');guard(r,27,10,'nettle');guard(r,40,26,'8');
  guard(r,23,29,'beast');guard(r,17,12,'nettle');
  guard(r,16,26,'4');guard(r,14,20,'nettle');guard(r,12,20,'mother');
+ rect(r,14,27,2,1,'.',11);loot(r,14,27,'fang');
  treasure(r,30,16,'ginseng','人參精',0,0,85);treasure(r,33,7,'acorn','老樹果實',0,0,95);
  treasure(r,33,31,'fruitline','藥師的圍巾',0,2,65,'每次擊殺後回復 7 HP');
  treasure(r,14,7,'bark','萬根樹皮',2,3,85);treasure(r,11,30,'elder','晚開的花',4,0,55);

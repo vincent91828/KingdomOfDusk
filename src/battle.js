@@ -1,23 +1,39 @@
-// The same settlement closure handles both the arena and familiar no-loss victories.
-let film=null,mapCut=null;
+// Only the settlement path changes inventory. These samples are visual
+// receipts: a new encounter cannot cancel an earlier drop or pay it twice.
+let film=null;
 function playClash(d,done){
  if(film)return;
- // Slay trivial foes on the field, without interrupting travel.
- if(!d.spar&&!d.lethal&&!d.boss&&d.hits===1&&d.beats[0].kind==='hero'&&!['beast','wyrm'].includes(d.k)){
-  const [dx,dy]=dirs[s.face];
-  done();
-  acoustic.strike(d,d.beats[0],dx*.38);
-  if(d.heal)acoustic.play('drain',.24,dx*.45,1,'combat',.091,-dx*.24);
-  if(!modal&&!still)mapCut={x:s.x,y:s.y,room:s.room,t:performance.now(),dx,dy,d};
-  return
- }
+ clearFieldStrike();
  startFilm(d,{done})
+}
+function quickCut(d){
+ const [dx,dy]=dirs[s.face],hit=d.beats.find(e=>e.finish);
+ acoustic.strike(d,hit,dx*.38);
+ if(d.heal)acoustic.play('drain',.24,dx*.45,1,'combat',.091,-dx*.24);
+ if(still)return;
+ const t=performance.now();
+ mapCut={x:s.x,y:s.y,room:s.room,t,dx,dy,d,hit};
+ fieldLoot.push({t,x:d.x*32+16+dx*11,y:d.y*32+4+dy*9,k:d.k,side:dx||dy})
+}
+function drawFieldLoot(now,heroX,heroY){
+ fieldLoot=fieldLoot.filter(drop=>now-drop.t<685);
+ for(const {x,y,t,k,side} of fieldLoot){
+  const u=within01((now-t-80)/605);if(u<=0)continue;
+  const reach=ramp((u-.21)/.79),arc=Math.sin(Math.PI*u);
+  const a=x+(heroX-x)*reach+side*arc*14,b=y+(heroY-y-6)*reach-arc*32;
+  const size=Math.round(12+arc*18),alpha=ramp(u*6)*(1-ramp((u-.81)/.19));
+  ctx.save();ctx.globalAlpha=alpha;
+  glow(a,b,18,honey,.4*alpha);
+  for(let j=1;j<=3;j++)star(a+side*j*3,b+(u<.5?1:-1)*j*3,j===2?ice:gold,1);
+  ctx.drawImage(littleArt('part:'+k),Math.round(a-size/2),Math.round(b-size/2),size,size);
+  ctx.restore()
+ }
 }
 function fieldStrike(now){
  if(!mapCut)return;
- const {t,x,y,dx,dy,d}=mapCut,u=within01((now-t)/538);
+ const {t,x,y,dx,dy,d,hit}=mapCut,u=within01((now-t)/538);
  if(u===1||mapCut.room!==s.room||Math.hypot(s.x-x,s.y-y)>5){mapCut=null;return}
- const X=x*32+16,Y=y*32+14,heavy=d.beats[0].overkill;
+ const X=x*32+16,Y=y*32+14,heavy=hit.overkill;
  const id=d.skin,pic=sprites[id],edge=itemLooks[d.kit[0]]?.[1]||skyBlue;
  const q=within01((u-.17)/.75);
  if(u<.35){
@@ -34,34 +50,48 @@ function fieldStrike(now){
   ctx.restore()
  }
  ctx.save();ctx.translate(X,Y);ctx.scale(.58,.58);ctx.globalAlpha=1-u;
- slash({frame:{style:weaponClass(d.kit[0]),event:d.beats[0]},d,edge,time:now},0,0,u,20);
+ slash({frame:{style:weaponClass(d.kit[0]),event:hit},d,edge,time:now},0,0,u,20);
  sparks(0,0,u,heavy?gold:edge,heavy);ctx.restore();
  ctx.save();ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.globalAlpha=within01((1-u)*3);
- ctx.fillStyle=heavy?gold:ice;const tag=(heavy?'碾壓 ':'一擊 ')+d.strike+(d.heal?'　+'+d.heal:'');
+ ctx.fillStyle=heavy?gold:ice;const tag=(heavy?'碾壓':d.hits===1?'一擊':'速決')+(d.heal?'　+'+d.heal:'');
  ctx.strokeText(tag,X,Y-16-19*u);ctx.fillText(tag,X,Y-16-19*u);ctx.restore()
 }
+// Each fight owns its clock. Interpolate the round anchors with matching
+// slopes so successive attacks gather speed without a jump at a milestone.
+function tideRate(round){
+ const knots=[[1,1,0],[3,1.3,.19],[5,1.8,.24],[8,2.5,.28],[12,4,0]];
+ if(round<=1)return 1;
+ if(round>=12)return 4;
+ const i=knots.findIndex(row=>round<=row[0]);
+ const [a,va,ma]=knots[i-1],[b,vb,mb]=knots[i],span=b-a;
+ const t=(round-a)/span;
+ return va+(vb-va)*t*t*(3-2*t)+span*t*(1-t)*((1-t)*ma-t*mb)
+}
 function schedule(d){
- const kind=weaponClass(d.kit[0]),boss=!!d.boss;
- const intro=boss?1250:230;
- const events=d.beats.map(e=>{
-  const mine=e.kind==='hero',next=e.extra||e.second;
-  const style=mine?kind:'foe';
+ const kind=weaponClass(d.kit[0]),boss=!!d.boss,tide=highSpeed();
+ const intro=boss?1250:230,counts=new Map();
+ const attack=e=>e.kind==='hero'||e.kind==='foe';
+ for(const e of d.beats)if(attack(e))counts.set(e.round,(counts.get(e.round)||0)+1);
+ let t=intro,round=0,strike=0;
+ const frames=d.beats.map(e=>{
+  if(e.round!==round){round=e.round;strike=0}
+  const mine=e.kind==='hero',next=e.extra||e.second,style=mine?kind:'foe';
   const heavy=mine?['hammer','axe'].includes(style):boss||['6','beast','wyrm'].includes(d.k);
-  let span=next?270:heavy?561:mine&&style==='knife'?310:mine&&style==='pair'?351:401;
-  return {event:e,span,heavy,style,next}
- });
- const span=events.reduce((v,f)=>v+(['hero','foe'].includes(f.event.kind)?f.span:0),0);
- const pace=Math.min(1,(boss?11800:4400)/Math.max(1,span));
- let t=intro;
- const frames=events.map(({event:e,span,heavy,style,next})=>{
-  const stop=e.finish?(boss?131:78):!e.damage?44:heavy||e.broken?67:next?30:47;
-  const length=e.kind==='shift'?914:e.kind==='heal'?596:e.finish?Math.max(boss?889:452,span*pace):span*pace;
+  const span=next?270:heavy?561:mine&&style==='knife'?310:mine&&style==='pair'?351:401;
+  const progress=strike/(counts.get(round)||1);
+  if(attack(e))strike++;
+  const speed=tide?tideRate(round+(round>1?progress:0)):1;
+  // Keep phase names, the finishing blow and healing readable even at full tide.
+  const decisive=e.finish||!e.life;
+  const length=e.kind==='shift'?914:e.kind==='heal'?596:decisive?Math.max(boss?889:452,span/speed):
+   Math.max(next?82:94,span/speed);
   const pct=e.kind==='shift'?.2:e.kind==='heal'?.7:e.finish&&boss?.32:heavy?.48:next?.31:.395;
-  const impact=t+length*pct,release=impact+Math.min(stop,length*.16);
-  const part={event:e,at:t,length,impact,release,heavy,style};
+  const stop=decisive?(boss?131:78):!e.damage?44:heavy||e.broken?67:next?30:47;
+  const impact=t+length*pct,release=impact+Math.min(stop,length*.18);
+  const part={event:e,at:t,length,impact,release,heavy,style,speed,progress,step:attack(e)?1/counts.get(round):0};
   t+=length;return part
  });
- return {frames,intro,end:t,total:t+(boss?752:419)}
+ return {frames,intro,end:t,total:t+(boss?752:419),tide}
 }
 function weaponClass(id){
  return ({sprout:'knife',hammer:'hammer',axe:'axe',fang:'pair',gale:'pair',dawn:'pair',mute:'rune',eclipse:'rune',emberblade:'rune'})[id]||'sword'
@@ -74,7 +104,7 @@ function startFilm(d,options){
  const biome=battleBiome(d);
  const b=film={...options,d,biome,backdrop:backdrop(biome),edge:itemLooks[d.kit[0]]?.[1]||'#a4e2ff',
   accent:bossColors[d.k]||({b:'#a1ffa2',c:'#79d7ff',y:'#fd9754','7':'#85fff2','3':'#c7ff57',moth:'#a689ff',frost:'#7bdfff','1':'#73edd0'})[d.k]||'#ffac69',
-  ...schedule(d),time:0,last:0,hit:-1,paused:false,rush:false,speed:preferredSpeed(),skippable:canFinishQuickly(d)};
+  ...schedule(d),time:0,last:0,hit:-1,paused:false,skippable:canFinishQuickly(d)};
  $('battleMode').textContent=d.spar?'叩盾切磋':d.boss?'首領戰':'交鋒';
  $('zoneName').textContent=here();
  $('battleTag').textContent=d.ability||'近戰';
@@ -84,9 +114,11 @@ function startFilm(d,options){
  $('pHit').hidden=$('mHit').hidden=$('phaseTitle').hidden=true;
  $('impactNote').textContent=foundField(d.k,d.field)?d.field.detail:(d.ward?d.boss.gift:d.first?'敵方搶先出手':'旅人先手');
  $('skipClash').hidden=!b.skippable;
- $('speedClash').title='按住空白鍵暫時加速至 '+(highSpeed()?4:2)+' 倍';
+ $('clash').classList.toggle('tide',b.tide);
+ $('clash').style.setProperty('--tide-angle','0deg');
+ $('clash').style.setProperty('--tide-glow','0');
  $('battleDur').firstElementChild.style.width='0%';
- $('holdClash').textContent='暫停';$('speedClash').textContent='速度 ×'+b.speed;
+ $('holdClash').textContent='暫停';
  $('clash').style.setProperty('--accent',b.accent);
  $('arena').classList.toggle('bossDuel',!!d.boss);
  $('introName').textContent=d.name;
@@ -158,7 +190,7 @@ function impact(b,e,quiet){
  const tag=e.kind==='heal'?'回復':e.dodge||!e.damage?'':e.broken?'破防':e.extra?'追擊':e.twice?'反制':e.overkill?'碾壓':e.venom?'毒 +'+e.venom:e.piercing?'穿甲':e.second?'連擊':e.pierce?'穿透':'';
  if(tag){const sub=document.createElement('span');sub.textContent=tag;el.append(sub)}
  el.dataset.time=b.frames[b.hit].impact;el.dataset.index=b.hit;
- if(!quiet)acoustic.strike(b.d,e)
+ if(!quiet)acoustic.strike(b.d,e,undefined,b.frames[b.hit].speed)
 }
 function stopFilm(finish){
  const b=film;if(!b)return;
@@ -176,13 +208,23 @@ function advanceFilm(b,ms,quiet=false){
  if(frame?.event.kind!=='shift')$('phaseTitle').hidden=true;
  if(!quiet&&frame&&!frame.started&&b.time<frame.impact&&frame.length>=195&&['foe','hero'].includes(frame.event.kind)){
   frame.started=true;
-  if(!b.rush&&b.speed===1)acoustic.windup(b.d,frame.event)
+  acoustic.windup(b.d,frame.event,frame.speed)
  }
  b.frame=frame;b.active=frame?.event;
  b.u=frame?(b.time-frame.at)/frame.length:0;
+ if(b.tide&&frame){
+  const power=(frame.speed-1)/3;
+  $('clash').style.setProperty('--tide-glow',String(power));
+  if(!still){
+   const clock=frame.event.round-1+frame.progress;
+   const turn=clock+(frame.step||0)*b.u;
+   $('clash').style.setProperty('--tide-angle',(turn*90)+'deg')
+  }
+ }
  for(let el of [$('pHit'),$('mHit')]){
   if(el.hidden)continue;
-  const t=within01((b.time-Number(el.dataset.time))/535);
+  const life=Math.max(212,535/Math.sqrt(b.frames[Number(el.dataset.index)].speed));
+  const t=within01((b.time-Number(el.dataset.time))/life);
   el.style.opacity=t<.68?1:(1-t)/.32;
   el.style.transform=still?'translate(-50%,0)':'translate(-50%,'+(-t*68)+'%) scale('+(1+.36*Math.max(0,1-t*4))+')';
   if(t===1)el.hidden=true
@@ -192,8 +234,8 @@ function advanceFilm(b,ms,quiet=false){
  if(b.time>=b.total)stopFilm(true)
 }
 function runClash(t){
- const b=film,elapsed=b.last?Math.max(0,Math.min(180,t-b.last)):0;
- b.last=t;if(!b.paused)advanceFilm(b,b.time+elapsed*(b.rush?(highSpeed()?4:2):b.speed))
+ const b=film,elapsed=b.last?Math.max(0,Math.min(72,t-b.last)):0;
+ b.last=t;if(!b.paused)advanceFilm(b,b.time+elapsed)
 }
 function pauseFilm(){
  if(!film)return;
@@ -204,18 +246,6 @@ function stepFilm(){
  if(!b.paused)pauseFilm();
  const part=b.frames[b.hit+1];advanceFilm(b,part?part.impact+part.length*.105:b.total)
 }
-function fastFilm(){
- if(!film)return;
- cycleSpeed();
- film.speed=preferredSpeed();
- $('speedClash').textContent='速度 ×'+film.speed
-}
-function preferredSpeed(){
- return playback===4&&highSpeed()?4:playback?2:1
-}
-function cycleSpeed(){
- const n=preferredSpeed();playback=n===1?1:n===2&&highSpeed()?4:0;storeOptions()
-}
 function skipFilm(){
  if(film?.skippable)stopFilm(true)
 }
@@ -223,13 +253,12 @@ function battleKeys(ev,k){
  const b=film;
  if(k==='enter'&&ev.target.tagName==='BUTTON'){if(ev.repeat)ev.preventDefault();return}
  ev.preventDefault();
- if(k===' '){b.rush=true;return}
  if(ev.repeat)return;
  if(k==='escape')skipFilm();
  if(k==='p')pauseFilm();
  if(k==='arrowright')stepFilm()
 }
-$('holdClash').onclick=pauseFilm;$('stepClash').onclick=stepFilm;$('speedClash').onclick=fastFilm;
+$('holdClash').onclick=pauseFilm;$('stepClash').onclick=stepFilm;
 $('skipClash').onclick=skipFilm;
 
 // Draw from the playback clock, including hit stop and boss reveals.

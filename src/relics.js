@@ -7,13 +7,13 @@ const heirlooms={
 };
 for(const [key,row] of Object.entries(heirlooms))relics[key]=[...row,0,0,0];
 const relicPowers={
- pin:['逐潮','戰鬥速度可調至 4 倍。按住空白鍵也能加速。','海潮停了，針尖還往前走了三格。'],
- fang:['獵手直覺','曾擊敗的同種魔物，能無傷取勝時可直接結算。','被咬過的地方，留下了下一次咬合的痕跡。'],
- buckler:['叩盾邀戰','與願意應戰的人交談，舉盾切磋。','盾緣有三道凹痕，一道鎬印、一道箭痕，還有一記軍刀。'],
+ pin:['逐潮','每場交鋒從原速起步，回合越多，出手越快，最快達四倍。','海潮停了，針尖還往前走了三格。'],
+ fang:['獵手直覺','步行遇到能無傷擊敗的普通魔物時直接出手。點選仍可避戰，能借道時優先讓路。','被咬過的地方，留下了下一次咬合的痕跡。'],
+ buckler:['叩盾邀戰','向東礦的礦工、昨日的獵人與北關老軍官舉盾，邀他們切磋。','盾緣有三道凹痕，一道鎬印、一道箭痕，還有一記軍刀。'],
  file:['借火','靠近已點亮的營火，按 F 即可鍛造、拆解。','銼齒裡的鐵屑，一靠近火便亮起來。'],
  pick:['隨身鍛造','隨時按 F 鍛造、拆解，鐵匠仍會傳授新配方。','鎚頭輕輕一碰，石頭就紅了。'],
  hearth:['隨身鍛造','隨時按 F 鍛造、拆解，鐵匠仍會傳授新配方。','他從掌心倒出一爐火，手套卻沒燒穿。'],
- watch:['撥回指針','開啟懷錶（R）可從最近十二次事件挑選回溯點，也能將戰鬥加速至 4 倍。','那根總是遲到的秒針，終於追上了你。'],
+ watch:['撥回指針','按 Z 回到上一次事件之前，或按 R 從最近十二次事件選擇回溯點。','那根總是遲到的秒針，終於追上了你。'],
  whistle:['雙聲','從任何方向都能借道雙首獵犬。','高的那一聲喚左耳，低的那一聲喚右耳。'],
  orders:['免檢','赤盔衛兵在黃昏也會讓路。','「我守了半輩子的關。今天，換我送一個人出去。」'],
  lantern:['聽墓','靠近無名墓碑調查，聽見死者留下的話。','燈罩的霧氣裡，慢慢浮出一行字。'],
@@ -49,8 +49,36 @@ function grantRelic(id){
  return true
 }
 const hasRelic=id=>s.bag.includes(id);
-const highSpeed=()=>hasRelic('pin')||hasRelic('watch')||!!s.oldPowers;
-const travelForge=()=>hasRelic('hearth')||hasRelic('pick')||!!s.oldPowers;
+const highSpeed=()=>hasRelic('pin');
+const travelForge=()=>hasRelic('hearth')||hasRelic('pick');
+// The dial looks outward from the village. Arrival is enough, in either
+// time layer, and the two flames need not follow a prescribed order.
+const watchFires=[[58,38],[88,59],[35,82],[32,59]].map(([x,y])=>things.get(idAt(0,x,y)));
+function watchReady(){return watchFires.filter(o=>s.lit[o.id]).length>=2}
+function watchTrace(){
+ const lit=watchFires.filter(o=>s.lit[o.id]).map(o=>o.name);
+ if(!lit.length)return '四圈刻痕都是冷的。';
+ if(lit.length===1)return lit[0]+'的刻痕亮了，錶針輕輕顫了一下。';
+ return lit.slice(0,2).join('與')+'的火光交疊了。禮拜堂裡，那根秒針又走了一格。'
+}
+function inspectWatch(){
+ const line='錶蓋上刻著四座營火。底下有一行小字。「讓兩處遠方的火光在這裡相遇。」';
+ remember('dial','鐘匠的錶蓋',line+'\n\n北關、東礦、岬角、獵屋。');
+ const fires=watchFires.map((o,i)=>'<span class="'+(s.lit[o.id]?'burning':'')+'">'+icon('flame')+
+  (s.lit[o.id]?o.name:['北關','東礦','岬角','獵屋'][i])+'</span>').join('');
+ openDialog('紅頂禮拜堂','停在黃昏的錶','<div class="watchSeal">'+pix('relic:watch')+fires+'</div>'+paras(line),[['放回去',closeDialog]]);
+ paintIcons($('copy'));storeGame()
+}
+function menus(foe=null){
+ const hasParts=Object.keys(getHaul().total).length>0,hasGear=s.crafted.length>0;
+ const time=hasRelic('watch'),relics=s.bag.length>0;
+ return {
+  map:!!atlas.mapped,notes:Object.keys(s.read).length>0,bag:hasParts||relics,
+  parts:hasParts,relics,book:!!(foe||atlas.lastEncounter||challenges().length),
+  forge:canForge()||!!Object.keys(s.smiths).length||hasGear,gear:hasGear,
+  undo:time,rewind:time
+ }
+}
 function nearbyStation(){
  return smithSites.findIndex(([r,x,y])=>s.room===r&&Math.abs(y-s.y)+Math.min(Math.abs(x-s.x),Math.abs(x-1-s.x))<=1)
 }
@@ -58,9 +86,12 @@ function byFire(){
  return hasRelic('file')&&camps.some(o=>o.r===s.room&&s.lit[o.id]&&Math.abs(s.x-o.x)+Math.abs(s.y-o.y)<=2)
 }
 function canForge(){return travelForge()||nearbyStation()>=0||byFire()}
+// A drain is not protection. A passage, a bargain, an ambush, a unique
+// guardian or a story reward always keeps its own interaction.
+const deliberateFoes=new Set(['keeper','mimic','beast','wyrm','gild','frost','moth','9','Y','warden']);
 function canFinishQuickly(d){
- return (hasRelic('fang')||s.oldPowers)&&!d.boss&&!d.lethal&&!d.cost&&!d.spar&&
-  (habitats[d.species]||[]).some(o=>s.taken[o.id]&&!s.trades[o.id]&&o.id!==entryId(d))
+ return hasRelic('fang')&&!d.pass&&!d.boss&&!d.spar&&!d.lethal&&d.cost===0&&
+  !deliberateFoes.has(d.k)&&!!enemies[d.k]&&!enemies[d.k][6]&&d.beats.some(e=>e.finish)
 }
 function rewindMenu(){
  if(!hasRelic('watch')||!undoStack.length)return;
@@ -83,9 +114,9 @@ function rewindMenu(){
 // A match leaves the witness on the map. The prize and the HP spent are
 // one reversible event, separate from monster drops and the kill counter.
 const contenders={
- miner:{from:'交班的礦工',row:['交班的礦工',128,25,13,'鐵壁','npc'],reward:'hearth',line:'「我打了十年的石頭。你若敲得動我這雙手，爐子給你帶走。」',won:'「爐子歸你了。別燙著手啊。」'},
- hunter:{from:'昨日的獵人',row:['獵人',193,35,18,'先攻','npc'],reward:'whistle',line:'「弓弦一響，就算開始。那兩個腦袋可從來不等人。」',won:'「那支哨子啊，兩個孔得一起吹。」'},
- officer:{from:'北關老軍官',row:['北關老軍官',250,39,23,'連擊','npc'],reward:'orders',line:'「當年教新兵，這一刀總要補第二下。擋得住，就拿走我的軍令。」',won:'「我已經下令，黃昏也得給你讓道。」'}
+ miner:{from:'交班的礦工',row:['交班的礦工',530,86,54,'鐵壁','npc'],reward:'hearth',line:'「我打了十年的石頭。你若敲得動我這雙手，爐子給你帶走。」',won:'「爐子歸你了。別燙著手啊。」'},
+ hunter:{from:'昨日的獵人',row:['獵人',690,97,61,'先攻','npc'],reward:'whistle',line:'「弓弦一響，就算開始。那兩個腦袋可從來不等人。」',won:'「那支哨子啊，兩個孔得一起吹。」'},
+ officer:{from:'北關老軍官',row:['北關老軍官',770,98,65,'連擊','npc'],reward:'orders',line:'「當年教新兵，這一刀總要補第二下。擋得住，就拿走我的軍令。」',won:'「我已經下令，黃昏也得給你讓道。」'}
 };
 function inviteMatch(o){
  return hasRelic('buckler')&&contenders[o.role]&&(o.role!=='hunter'||s.phase)
@@ -101,7 +132,7 @@ function offerMatch(o){
    }
    if(hasRelic(c.reward))return;
    checkpoint();s.hp=d.after;grantRelic(c.reward);remember('spar'+o.role,c.from+'的贈禮',c.won);
-   reveal();update();storeGame();fx('loot');showRelic(c.reward,'切磋勝出　·　'+(d.cost?'生命 −'+d.cost:'無傷'))
+   reveal();update();storeGame();stepAnim=null;showRelic(c.reward,'切磋勝出　·　'+(d.cost?'生命 −'+d.cost:'無傷'),null,o)
   })],['收起盾牌',()=>visitPerson(o)]
  ]);
  paintIcons($('copy'))

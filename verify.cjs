@@ -3,7 +3,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const source=fs.readFileSync('dist/index.html','utf8').match(/<script>([\s\S]*)<\/script>/)[1];new Function(source);
 const part=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
-const rules=part("'use strict';","// All world art")+part('const packedJourney=',"const icons=")+part("const endStory","// Only the area")+part("function backToFire","function bagDialog")+part("function schedule(d)","function startFilm(d,options)");
+const rules=part("'use strict';","// All world art")+part('const packedJourney=',"const icons=")+part("const endStory","// Only the area")+part("function backToFire","function bagDialog")+part("function tideRate(round)","function startFilm(d,options)");
 const test=()=>{
  let d,stepAnim,burst,gold='gold',lastToast,backing={};
  const localStorage={setItem:(k,v)=>backing[k]=v,getItem:k=>backing[k]??null};
@@ -16,7 +16,7 @@ const test=()=>{
  function playClash(plan,done){assert.ok(plan.beats.length);done()}
  function fx(){}
  function showRelic(id){openDialog('遺物',relics[id][0],'',[['收下',closeDialog]])}
- function rewardEffects(){}
+ function rewardEffects(){} function quickCut(){}
  function sceneryEvent(){}
  function toast(n){lastToast=n}
  function home(){}
@@ -62,9 +62,24 @@ const test=()=>{
  function status(n){console.log(n,JSON.stringify({room:s.room,phase:s.phase,hp:s.hp,max:s.max,atk:s.atk,def:s.def,relics:s.bag.length,marks:s.marks.length,kills:s.kills,steps:s.steps}))}
  function start(){s=newState();modal=false;d=null;playing=true;loaded=true;undoStack=[];atlas={};pins={};reveal()}
  // V15. Only the learned powers may change the rules, never a menu visit.
+ // Four new journeys, each walking out from the village and returning by fire.
+ for(const [x,y,loot] of [[62,50,''],[72,58,''],[47,60,'fig'],[58,70,'']]){
+  start();assert.ok(!Object.values(menus()).some(Boolean));go(x,y);
+  assert.equal(s.bag.join(),loot);assert.ok(!highSpeed()&&!menus().undo&&!travelForge()&&!inviteMatch({role:'miner'}));
+  if(x===72){assert.equal(getHaul().free[1],1);assert.ok(!getHaul().victories[1]&&!s.kills)}
+  assert.ok(menus().map);fireAt(58,59);assert.ok(s.room===0&&walkable(tile(s.x,s.y)));
+ }
+ start();trip(53,76);assert.ok(highSpeed()&&!menus().undo&&!s.kills);
+ undo();assert.ok(highSpeed());fireAt(58,59);
+ trip(66,58,64,58,68,53,11,7);interact(11,6);
+ assert.ok(!menus().undo&&!hasRelic('watch')&&s.read.dial);closeDialog();fireAt(58,59);
+ trip(42,75,42,82,36,82);assert.ok(!watchReady());fireAt(58,59);
+ trip(64,58,48,64,36,58,33,59);assert.ok(watchReady()&&!s.kills);fireAt(58,59);
+ trip(64,58,68,53,11,6);assert.ok(menus().undo&&menus().rewind&&!s.kills);
+ undo();assert.ok(!menus().undo&&tile(11,6)==='r');
  start();s.taken[keyAt(55,61)]=1;
  assert.ok(!canForge()&&!commitGear('craft','sprout'));assert.ok(!highSpeed());
- checkpoint();grantRelic('pin');assert.ok(highSpeed());undo();assert.ok(!highSpeed());
+ checkpoint();grantRelic('pin');assert.ok(highSpeed());restoreLastEvent();assert.ok(!highSpeed());
  s.x=57;s.y=63;assert.ok(canForge()&&commitGear('craft','sprout'));
  s.x=58;s.y=60;assert.ok(!commitGear('break','sprout'));grantRelic('file');
  assert.ok(byFire()&&commitGear('break','sprout'));s.x=70;assert.ok(!canForge());
@@ -72,23 +87,37 @@ const test=()=>{
  s.atk=120;s.def=85;
  const second=atFoe(habitats['1'].find(o=>!s.taken[o.id]));
  assert.ok(!canFinishQuickly(second));grantRelic('fang');
- assert.ok(canFinishQuickly(second));assert.ok(!canFinishQuickly(atFoe(habitats.moss[0])));
- start();s.atk=120;s.def=60;
+ assert.ok(canFinishQuickly(second)&&canFinishQuickly(atFoe(habitats.moss[0])));
+ for(const k of ['mimic','keeper','winter'])assert.ok(!canFinishQuickly(atFoe(habitats[k][0])));
+ const beforeBattle=()=>{
+  start();s.x=55;s.y=60;s.hp=120;s.atk=18;s.def=19;s.bag=['pin','fang','watch'];reveal()
+ };
+ beforeBattle();interact(55,61);
+ assert.equal(s.kills,1);assert.equal(s.hp,126);assert.equal(getHaul().free[1],1);
+ const settled=copy({s,atlas,undoStack});undo();assert.ok(!s.kills&&!getHaul().total[1]);
+ beforeBattle();interact(55,61,true);choose('先離開');assert.ok(!s.kills);
+ beforeBattle();interact(55,61,true);choose('迎戰');assert.deepEqual({s,atlas,undoStack},settled);
+ beforeBattle();confirmAll=true;interact(55,61);assert.ok(!s.kills&&d);choose('無傷速決');confirmAll=false;
+ assert.deepEqual({s,atlas,undoStack},settled);
+ beforeBattle();s.atk=10;s.def=8;
+ assert.ok(!canFinishQuickly(duel('1',55,61))); // healing cannot disguise incoming damage
+ s.x=72;s.y=52;s.def=99;s.atk=190;interact(72,51);
+ assert.ok(!s.kills&&s.spared[keyAt(72,51)]);
+ start();s.atk=150;s.def=110;
  for(const [r,x,y,role] of witnesses){
   const o=things.get(idAt(r,x,y)),match=contenders[role];if(!match)continue;
   s.room=r;s.x=x;s.y=y+1;s.phase=+(role==='hunter');
   assert.ok(!inviteMatch(o));grantRelic('buckler');visitPerson(o);choose('叩盾邀戰');choose('切磋');
   assert.ok(hasRelic(match.reward)&&!s.taken[o.id]&&!s.kills);closeDialog();
-  undo();assert.ok(!hasRelic(match.reward));s.bag=[]
+  restoreLastEvent();assert.ok(!hasRelic(match.reward));s.bag=[]
  }
- const previous=copy(s);delete previous.powerVersion;
- assert.ok(migrate(previous).oldPowers&&!newState().oldPowers);
+ assert.equal(relicSite.size,54);
  start();
  for(const id of Object.keys(relics)){
   assert.ok(grantRelic(id)&&!grantRelic(id));assert.ok(relicSource(id))
  }
  assert.equal(s.bag.length,57);
- console.log('V15: powers, forging, challenges, rewards, undo and migration passed');
+ console.log('V15.2 · four departures, camp returns, zero-kill tide and watch, powers, forge and NPC rewards passed');
  if(relicsOnly)return;
  // V14. Every individual must share its species row with its neighbours,
  // even on a return trip at the other end of the world.
@@ -162,7 +191,7 @@ const test=()=>{
  s.atk=100;s.hp=s.max;interact(55,61);choose('迎戰');assert.equal(s.kills,1);assert.equal(s.hp,s.max);
  s.x=45;s.y=60;reveal();go(45,61);assert.equal(getHaul().total[1],2);
  assert.ok(fieldGuide('moss').some(o=>o.x===45));
- undo();assert.equal(getHaul().total[1],1);assert.ok(insight(duel('1',45,61)));
+ restoreLastEvent();assert.equal(getHaul().total[1],1);assert.ok(insight(duel('1',45,61)));
  start();s.atk=180;s.def=0;s.max=s.hp=1000;
  const shell=atFoe(habitats.logcap[0]);
  assert.ok(shell.beats[0].shed&&!shell.beats[0].damage&&!shell.blocked&&shell.beats[1].kind==='foe');
@@ -170,7 +199,7 @@ const test=()=>{
  console.log('Fixed species, mixed clearings, hidden outcomes, fallback and shared drops passed',types.length,all.length);
  start();s.x=55;s.y=50;const glade=keyAt(55,50);assert.ok(quietGrove(glade));
  checkpoint();s.taken[keyAt(55,49)]=1;assert.ok(!quietGrove(glade));
- undo();assert.ok(quietGrove(glade));
+ restoreLastEvent();assert.ok(quietGrove(glade));
  // The hound must offer a real attempt without disclosing the outcome.
  start();go(70,51);assert.ok(nowVisible(75,51));
  interact(71,51);interact(72,51);
@@ -189,15 +218,15 @@ const test=()=>{
  trip(7,16,72,52,71,54);assert.equal(s.phase,1);assert.equal(s.room,0);
  start();trip(71,49,72,49);assert.ok(s.echo);go(71,51);
  assert.ok(hound().pass);storeGame();delete s.echo;loadStore();assert.ok(hound().pass);
- interact(72,51);assert.ok(atlas.ways.echo&&!atlas.ways.tail);undo();
+ interact(72,51);assert.ok(atlas.ways.echo&&!atlas.ways.tail);restoreLastEvent();
  assert.ok(!s.spared[keeperDog.id]&&atlas.ways.echo);
  for(let i=0;i<4;i++)trip(70,51,71,51);
  assert.ok(!hound().pass);assert.equal(s.hp,160);
  console.log('Ore car, two quiet approaches, expiration, no preview leak and rewind passed');
  start();trip(61,57,58,56);assert.equal(s.kills,0);assert.ok(atlas.ways.wings);
  go(57,54);assert.equal(s.room,1);assert.ok(s.shaft);interact(54,41);
- assert.equal(s.room,0);assert.equal(s.hp,160);undo();assert.equal(s.room,1);
- undo();assert.ok(!s.shaft);assert.equal(s.room,0);assert.equal(s.x,57);
+ assert.equal(s.room,0);assert.equal(s.hp,160);restoreLastEvent();assert.equal(s.room,1);
+ restoreLastEvent();assert.ok(!s.shaft);assert.equal(s.room,0);assert.equal(s.x,57);
  start();s.x=81;s.y=58;reveal();trip(81,57,83,58);assert.ok(atlas.ways.drain);assert.equal(s.kills,0);
  go(84,58);assert.equal(s.hp,160);assert.equal(s.x,84);
  start();s.x=37;s.y=58;s.phase=1;reveal();go(36,58);assert.ok(atlas.ways.bud);assert.equal(s.hp,160);
@@ -211,12 +240,12 @@ const test=()=>{
   assert.deepEqual([s.x,s.y,s.phase],[25,83,phase]);assert.equal(tile(19,83),'~');
   assert.equal(route(18,83),null);go(21,83);
   storeGame();s.wake=[];loadStore();assert.equal(s.wake.length,4);
-  interact(20,83);assert.ok(s.channels.east);undo();assert.ok(!s.channels.east);
+  interact(20,83);assert.ok(s.channels.east);restoreLastEvent();assert.ok(!s.channels.east);
   go(20,83);trip(16,83,16,84,16,82);assert.ok(!s.channels.north);
   interact(16,81);interact(16,80);assert.equal(s.y,81);
   trip(16,84,15,84,15,82,16,82);assert.ok(s.channels.north);
   assert.equal(tile(14,79),'~');trip(16,78,16,77);assert.ok(s.underbell);
-  undo();assert.ok(!s.underbell);interact(16,77,true);
+  restoreLastEvent();assert.ok(!s.underbell);interact(16,77,true);
   trip(14,79);assert.deepEqual([s.x,s.y,s.phase],[62,20,phase]);
   interact(62,21);assert.equal(s.x,15);assert.equal(s.y,79);
   trip(16,83,13,83);assert.deepEqual([s.x,s.y],[30,81]);interact(29,81);
@@ -229,7 +258,7 @@ const test=()=>{
  endings=[];storeOptions();
  start();s.room=loft.id;s.x=10;s.y=7;reveal();interact(10,6);closeDialog();
  assert.ok(beaconLit());interact(10,6);assert.ok(!beaconLit()&&activeFerry());
- undo();assert.ok(beaconLit());interact(10,6);interact(10,6);assert.ok(beaconLit());
+ restoreLastEvent();assert.ok(beaconLit());interact(10,6);interact(10,6);assert.ok(beaconLit());
  console.log('Both water layers, step echo, failed attempt, undo, exits, lighthouse and sixth ending passed');
  // Field observations belong to this journey, not the rewound inventory.
  start();s.x=55;s.y=60;reveal();
@@ -238,14 +267,14 @@ const test=()=>{
  recordStudy(slime());assert.equal(insight(slime()),2);
  assert.equal(s.hp,160);assert.equal(s.kills,0);assert.equal(insight(duel('1',50,60)),1);
  interact(55,61,true);choose('迎戰');assert.equal(s.hp,148);assert.ok(atlas.field[1][keyAt(55,61)].last);
- undo();assert.equal(s.hp,160);assert.equal(s.kills,0);assert.equal(getHaul().total[1],undefined);
+ restoreLastEvent();assert.equal(s.hp,160);assert.equal(s.kills,0);assert.equal(getHaul().total[1],undefined);
  assert.equal(insight(slime()),2);storeGame();atlas={};loadStore();assert.equal(insight(slime()),2);
  s.read[folio.id]=['','',''];assert.equal(insight(duel('1',50,60)),2);
  start();s.x=60;s.y=57;reveal();assert.ok(duel('2',58,56).first);interact(61,57);
- assert.ok(!duel('2',58,56).first);undo();assert.ok(duel('2',58,56).first);
+ assert.ok(!duel('2',58,56).first);restoreLastEvent();assert.ok(duel('2',58,56).first);
  start();s.x=81;s.y=58;reveal();s.atk=23;s.hp=s.max=900;
  const iron=()=>duel('scarab',83,58),hot=iron();interact(81,57);
- assert.ok(iron().cost<hot.cost&&!iron().beats.some(e=>e.second));undo();assert.equal(iron().cost,hot.cost);
+ assert.ok(iron().cost<hot.cost&&!iron().beats.some(e=>e.second));restoreLastEvent();assert.equal(iron().cost,hot.cost);
  start();s.x=60;s.y=42;assert.equal(duel('4',60,43).def,7);
  s.y=44;assert.equal(duel('4',60,43).def,13);
  start();s.x=60;s.y=20;s.phase=1;s.steps=8;s.atk=70;s.hp=s.max=3000;
@@ -260,15 +289,15 @@ const test=()=>{
  trip(72,69);assert.ok(s.read[pearGrave.id]);homeSeed();
  function homeSeed(){fireAt(58,59);trip(66,58,64,58,67,61)}
  assert.equal(s.phase,1);assert.ok(s.discoveries.orchard);assert.equal(ground(67,62),'~');
- undo();assert.ok(!s.discoveries.orchard);interact(67,61);
+ restoreLastEvent();assert.ok(!s.discoveries.orchard);interact(67,61);
  fireAt(58,59);assert.equal(ground(67,62),'-');let oldDef=s.def;
  trip(68,64);assert.equal(s.def,oldDef+2);storeGame();loadStore();
  assert.equal(ground(69,69),'+');assert.equal(tile(68,64),'-');
- undo();assert.equal(s.def,oldDef);assert.equal(tile(68,64),'cache');
+ restoreLastEvent();assert.equal(s.def,oldDef);assert.equal(tile(68,64),'cache');
  start();s.x=57;s.y=33;s.phase=1;reveal();
  trip(57,32,57,33,59,33,59,32);assert.ok(!s.chime);assert.equal(ground(57,31),'~');
  trip(59,33,57,33,57,32,57,33,55,33,55,32,55,33,59,33,59,32);
- assert.equal(ground(57,31),'-');undo();assert.equal(ground(57,31),'~');assert.equal(s.chime,2);
+ assert.equal(ground(57,31),'-');restoreLastEvent();assert.equal(ground(57,31),'~');assert.equal(s.chime,2);
  go(59,32);storeGame();loadStore();trip(57,32,57,20,60,20);
  assert.ok(duel('Y',60,21).field.name.includes('繞背'));assert.equal(s.kills,0);
  s.phase=0;assert.equal(ground(57,31),'+');trip(57,20,57,32);assert.equal(s.kills,0);
@@ -281,7 +310,7 @@ const test=()=>{
  trip(56,57,5,11,11,13,68,53,13,7);
  assert.equal(stops(s),2);interact(13,7,true);choose('伸出停著紙鳥的手');closeDialog();
  assert.ok(s.discoveries.post&&s.bag.includes('letter'));storeGame();loadStore();
- assert.ok(s.discoveries.post);undo();assert.ok(!s.discoveries.post&&s.bag.includes('letter'));
+ assert.ok(s.discoveries.post);restoreLastEvent();assert.ok(!s.discoveries.post&&s.bag.includes('letter'));
  for(const [room,x,y,role] of witnesses){
   const npc=things.get(idAt(room,x,y));s.phase=0;const line=witnessLine(npc);s.phase=1;assert.notEqual(line,witnessLine(npc),role)
  }
@@ -290,7 +319,7 @@ const test=()=>{
  s.discoveries.post=1;interact(58,77);choose('岬角孤燈');
  assert.deepEqual([s.x,s.y,s.phase],[36,83,1]);assert.ok(walkable(tile(36,83)));
  interact(36,84);choose('候潮碼頭');assert.deepEqual([s.x,s.y,s.phase],[58,76,1]);
- undo();assert.equal(s.x,36);
+ restoreLastEvent();assert.equal(s.x,36);
  console.log('Ferry docks, return layer and rewind passed');
  start();s.x=58;s.y=76;s.beacon=true;reveal();
  interact(58,77);assert.ok(!d.options.some(a=>a[0]==='回信礁'));closeDialog();
@@ -301,7 +330,7 @@ const test=()=>{
  for(let n=0;n<7&&!inspectorPlan().pass;n++)trip(50,83,50,82);
  assert.ok(inspectorPlan().pass);
  const a0=s.atk;trip(50,81,50,78);assert.equal(s.kills,0);assert.equal(s.atk,a0+2);
- undo();assert.equal(s.atk,a0);go(50,78);assert.equal(s.atk,a0+2);
+ restoreLastEvent();assert.equal(s.atk,a0);go(50,78);assert.equal(s.atk,a0+2);
  trip(50,86);interact(50,87);choose('候潮碼頭');assert.deepEqual([s.x,s.y],[58,76]);
  console.log('Mail island, light, porter timing, zero-kill reward and return passed');
  // A plausible early kit and late kit should each be able to overturn a
@@ -335,13 +364,13 @@ const test=()=>{
   interact(o.x,o.y);choose('使用鑰匙');assert.equal(s.keys,1);
   storeGame();loadStore();assert.ok(walkable(tile(o.x,o.y)));
   interact(x,y);interact(o.x,o.y);assert.equal(s.keys,1);
-  s.phase=1-phase;assert.ok(walkable(tile(o.x,o.y)));undo();assert.equal(s.keys,2);assert.equal(tile(o.x,o.y),'g')
+  s.phase=1-phase;assert.ok(walkable(tile(o.x,o.y)));restoreLastEvent();assert.equal(s.keys,2);assert.equal(tile(o.x,o.y),'g')
  }
  for(const [r,x,y,u,v,backX,backY,phase] of [[0,60,16,60,17,12,31,0],[1,46,3,46,4,10,13,1],[8,32,9,31,9,13,23,1]]){
   start();Object.assign(s,{room:r,x:u,y:v,phase});reveal();interact(x,y);assert.equal(s.room,r);
   interact(x,y,true);assert.equal(s.room,7);assert.ok(nowVisible(backX,backY));
   storeGame();loadStore();interact(backX,backY);assert.deepEqual([s.room,s.x,s.y,s.phase],[r,u,v,phase]);
-  undo();delete s.towerWays;reveal();assert.equal(tile(backX,backY),'portal')
+  restoreLastEvent();delete s.towerWays;reveal();assert.equal(tile(backX,backY),'portal')
  }
  console.log('Locks in both layers, three tower returns, legacy recovery and incidental contact passed');
  // Run the real map and retry menus on old saves and on both sides of a stat threshold.
@@ -359,7 +388,7 @@ const test=()=>{
  console.log('Map, retry state and camp shortcuts passed.');
  start();assert.equal(duel('2').loss,35);assert.ok(!known(30,57));assert.equal(route(43,51),null);
  assert.equal(focusInfo(43,51),null);
- trip(66,58,64,58);assert.equal(s.phase,1);undo();assert.equal(s.phase,0);
+ trip(66,58,64,58);assert.equal(s.phase,1);restoreLastEvent();assert.equal(s.phase,0);
  trip(64,58,63,63,63,64);assert.equal(s.room,1);trip(46,3);assert.equal(s.room,7);go(12,6);choose('敲響暮鐘');closeDialog();assert.equal(s.kills,0);assert.equal(s.bag.length,0);status('secret');
  function forgeUI(){} // only the DOM ledger is omitted here
  function need(k,n=1){return (getHaul().free[k]||0)>=n}
@@ -382,12 +411,12 @@ const test=()=>{
  function homeFire(){fireAt(58,59)}
  function basics(mirror=false){
   start();
-  // These V14 route fixtures continue an existing journey with its forge.
-  delete s.powerVersion;migrate(s);
-  trip(52,61,53,58,55,65,58,52,71,59,72,58,62,50,58,70,56,73,51,71);
+  // Extended late-game equipment sweeps assume a portable forge.
+  grantRelic('hearth');
+  trip(52,61,53,58,55,65,58,52,71,59,72,58,62,50,58,70,56,73,51,71,53,76);
   trip(55,61,55,63,61,66,50,60,69,60,45,61,47,60,44,59,41,66,37,58);
   create('sprout');create('dew');homeFire();trip(61,58);
-  if(mirror){trip(66,58,64,58,66,60,56,57,5,11,11,13,68,53,11,6,11,21);homeFire()}
+  if(mirror){trip(66,58,64,58,66,60,56,57,5,11,11,13,68,53,11,7,11,21);homeFire()}
  }
  function north(){homeFire();trip(60,43,61,39,60,38,53,38,56,34,65,36,67,39,66,38,64,32);trip(9,31,23,37)}
  function south(){homeFire();trip(56,76,18,11,10,12);create('brine',3)}
@@ -400,6 +429,7 @@ const test=()=>{
  }
  function gather(){
   fireAt(58,38);trip(46,37,49,37,75,32,73,38,78,35,93,29,99,29,87,26,97,31,94,24);
+  homeFire();trip(66,58,64,58,68,53,11,6,11,21);
   fireAt(32,59);trip(35,65,43,51,23,66,21,57,13,65,15,54,15,66,8,65);
   trip(30,16);
   fireAt(88,59);trip(86,65,97,60,90,59,90,56);
@@ -438,12 +468,12 @@ const test=()=>{
  homeFire();trip(42,75,42,82,34,80,10,6,13,10,10,13);
  fireAt(58,38);trip(60,16,12,6);choose('帶莉亞去海邊');closeDialog();assert.equal(endings.length,4);
  homeFire();trip(36,51,32,51);fireAt(58,38);trip(46,33);hunt(46,28);
- fireAt(7,20,10);hunt(19,18);trip(41,27);
+ fireAt(7,20,10);hunt(19,18);trip(18,15,41,27);
  fireAt(18,25,12);hunt(11,20);create('brine',2);trip(10,35);
  fireAt(18,40,9);hunt(19,23);scrap('hammer');create('flint',3);trip(13,13,25,13);
  fireAt(7,20,10);trip(37,7);
- fireAt(21,17,9);trip(19,12,19,9,19,5,8,16);
- fireAt(19,18,11);trip(11,30);assert.ok(commitGear('equip','mosscloak',1));trip(14,7);
+ fireAt(21,17,9);trip(19,12,19,9,19,5,26,6,8,16);
+ fireAt(19,18,11);trip(14,27,11,30);assert.ok(commitGear('equip','mosscloak',1));trip(14,7);
  trip(14,20,12,20,6,20);create('eclipseMail');
  fireAt(18,25,12);trip(31,41,24,45,22,49,22,53);
  fireAt(7,20,10);trip(31,17,35,17,41,17);create('dawn');
@@ -460,35 +490,20 @@ const test=()=>{
  homeFire();trip(60,77);assert.equal(tile(61,77),'mist');
  trip(61,77);scrap('lamp');assert.equal(tile(61,77),'mist');create('lamp',3);
  hunt(68,82);trip(68,84);scrap('lamp');
- assert.deepEqual(new Set(s.bag),new Set(relicSite.keys()));
+ assert.deepEqual(new Set(s.bag),new Set([...relicSite.keys(),'hearth']));
  for(const p of Object.keys(patterns))testplan(p);
  console.log('All plans earned, forged and reclaimed',knownPlans().length);
  const expected=copy(s);storeGame();s=newState();loadStore();assert.deepEqual(s,expected);
-// Mirror saves did not distinguish a defeated enemy from a peaceful passage.
-// Check old automatic, manual and undo slots, then reload and reclaim a drop.
- start();
- assert.equal(duel('1',55,61).cost,12);
- const old=copy(s);delete old.powerVersion;
- for(const name of Object.keys(journalState()))delete old[name];
- for(const pt of [[50,60],[60,28],[52,61]])old.taken[idAt(0,...pt)]=1;
- old.kills=1;
- backing[slot]=JSON.stringify({state:old,stack:[old],atlas:{},pins:{}});
- backing[slot+'.save']=JSON.stringify(old);
- loadStore();
- assert.equal(s.legacy,2);
- assert.equal(getHaul().free[1],1);
- assert.equal(getHaul().free[9],1);
- assert.equal(getHaul(selectedSave).free[9],1);
- assert.equal(getHaul(undoStack[0]).free[1],1);
- delete s.legacy;
- storeGame();loadStore();
- assert.equal(s.legacy,undefined);
+// Only this edition's automatic and manual journeys use this storage key.
+ start();s.x=57;s.y=63;s.taken[keyAt(55,61)]=1;
+ selectedSave=copy(s);backing[slot+'.save']=JSON.stringify(selectedSave);
  create('sprout');assert.equal(getHaul().free[1],0);assert.equal(stats().atk,12);
  assert.equal(duel('1',55,61).cost,8);
  storeGame();loadStore();assert.equal(getHaul().free[1],0);
+ assert.equal(getHaul(selectedSave).free[1],1);
  scrap('sprout');assert.equal(getHaul().free[1],1);
- undo();assert.equal(s.gear[0],'sprout');assert.equal(getHaul().free[1],0);
- console.log('Legacy auto/manual/undo, gear persistence and damage prediction passed.');
+ restoreLastEvent();assert.equal(s.gear[0],'sprout');assert.equal(getHaul().free[1],0);
+ console.log('Auto/manual, gear persistence and damage prediction passed.');
 // Every playback path, at early to late stats, with all recipes.
  start();
  const predict=(k,gear=gearSlots)=>duel(k,undefined,undefined,gear);

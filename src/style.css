@@ -329,6 +329,9 @@ aside{padding:1.05em 1em;gap:.55em}
 .foe .armament span{margin-left:0;margin-right:auto}
 .roundBox{width:3.92em;text-align:center;display:grid;gap:.15em;color:#e3c891;position:relative;isolation:isolate}
 .roundBox:before{content:'';z-index:-1;position:absolute;inset:50% auto auto 50%;width:2.95em;height:2.95em;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #d3aa6b;box-shadow:inset 0 0 0 3px #0a1727,inset 0 0 0 4px #785c45;background:#142338}
+.tide .roundBox:before{border-color:#83e4de;box-shadow:inset 0 0 0 3px #0a1727,inset 0 0 0 4px #428486,0 0 .95em rgb(64 241 222 / var(--tide-glow))}
+.tide .roundBox:after{content:'';position:absolute;top:50%;left:50%;width:4.65em;height:4.65em;border-radius:50%;background:conic-gradient(transparent 78%,#4ae9e1ab 98%,#ffefba 99%);mask-image:radial-gradient(circle,transparent 65%,black 66%);transform:translate(-50%,-50%) rotate(var(--tide-angle));pointer-events:none}
+.tide .gauge div:first-child{transition-duration:.18s;transition-delay:.025s}
 .roundBox span{font:500 .77em var(--serif)}
 .roundBox b{font:700 1.36em/1 Georgia,serif;color:#fff0b8}
 #arena{position:relative;border-block:1px solid var(--edge);overflow:hidden}
@@ -486,6 +489,15 @@ aside{padding:1.05em 1em;gap:.55em}
 /* V15 | A single frame of gilded clockwork for the inventory and the field. */
 .actions:has([data-act=rewind]:not([hidden])) [data-act=undo]{grid-column:auto}
 .actions [data-act=rewind]{color:#f5ce9d}
+@media(min-aspect-ratio:6/5){
+ #game aside:has(.quest[hidden]) #look{min-height:9em;max-height:16em;flex:1}
+ .actions button:nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])){grid-column:1/-1}
+}
+.watchSeal{display:grid;grid-template-columns:1fr 1fr;gap:.4em 1.2em;max-width:22em;margin:.5em auto 1em}
+.watchSeal .pix{grid-column:1/-1;width:4.4em;height:4.4em;margin:.6em auto;filter:drop-shadow(0 0 1em #ffd17966)}
+.watchSeal span{display:flex;align-items:center;gap:.55em;border-bottom:1px solid #a4977f42;padding:.42em .1em;color:#bac5d5}
+.watchSeal .burning{color:#ffda88;text-shadow:0 0 10px #ffac57aa}
+.watchSeal .burning .ico{fill:#995927}
 .memoryRow{display:flex;justify-content:space-between;gap:.5em;width:100%;align-items:center;padding:.6em .8em;background:#152b40;border-bottom:1px solid #9b835d66;text-align:left}
 .memoryRow:hover{background:#1d3953}
 .memoryRow small{color:#c6dcec;white-space:nowrap}
@@ -494,6 +506,9 @@ aside{padding:1.05em 1em;gap:.55em}
 .encounterBand .abilitySeal .pix{width:1.45em;height:1.45em}
 #dialog.reliquary{width:min(90vw,27em);padding:1.55em 1.65em;background:linear-gradient(0deg,#081525 0%,transparent 68%),radial-gradient(ellipse at 50% 34%,#25405c,#101d35 53%,#0a1123 80%);isolation:isolate}
 .reliquary #close{z-index:2}
+.reliquary.acquired .relicOrb .pix{animation:inkReveal .24s ease-out both}
+.reliquary.acquired .relicBody{animation-delay:.08s}
+.reliquary.acquired #choices{animation:inkReveal .22s .16s ease-out both}
 .reliquary #heading{position:absolute;clip-path:inset(100%);width:1px;height:1px;margin:0;overflow:hidden}
 .reliquary #eyebrow{display:flex;align-items:center;justify-content:center;gap:.9em;font-size:.88em;letter-spacing:.34em}
 .reliquary #eyebrow:before,.reliquary #eyebrow:after{content:"";height:1px;width:3em;background:linear-gradient(90deg,transparent,#ebc58c)}

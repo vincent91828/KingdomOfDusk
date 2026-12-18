@@ -157,25 +157,28 @@ const acoustic=(()=>{
   if(!bus||bus==='combat')lastHit=-1;
   for(const v of voices)if(!bus||v.bus===bus){ease(v.amp.gain,0,.006);v.node.stop(ac.currentTime+.03);voices.delete(v)}
  }
- function strike(d,e,pan){
+ function strike(d,e,pan,speed=1){
   if(e.kind==='shift'){phase(d,e.phase);return}
   const mine=e.kind==='hero',id=d.kit[0],heavy=mine?['hammer','axe','scale'].includes(id):!!(d.boss||['6','8','9','beast'].includes(d.k));
-  const p=pan??(mine?.38:-.38),chain=e.extra||e.second,rate=chain?1.21:heavy?.78:mine&&id==='sprout'?1.25:1;
+  const p=pan??(mine?.38:-.38),chain=e.extra||e.second;
+  const rate=(chain?1.21:heavy?.78:mine&&id==='sprout'?1.25:1)*(1+.075*(speed-1));
+  const soften=e.finish?1:1/Math.pow(speed,.27);
   const volume=Math.min(.9,.45+Math.sqrt(e.damage/(mine?d.hp:d.maximum))*.44)*(chain?.91:1);
   if(e.kind==='heal'){play('drain',.38,.35,1,'combat',0,-.48);return}
-  if(e.dodge){play('veil',.37,p,1.26,'combat',0,-.92);return}
+  if(e.dodge){play('veil',.37*soften,p,1.26,'combat',0,-.92);return}
   const gap=ac?ac.currentTime-lastHit:1;
   if(gap<.085&&!e.finish)return;
   if(ac)lastHit=ac.currentTime;
-  if(!e.damage){play('guard',.63,p,mine?1.03:.89);return}
+  if(!e.damage){play('guard',.63*soften,p,mine?1.03:.89);return}
   const texture=mine?['1','gild','3','nettle','mother'].includes(d.k)?'gel':
    ['5','9','Y','rime','winter','warden','scarab','hollow'].includes(d.k)?'metal':
    ['6','beast'].includes(d.k)?'stone':['4','mimic'].includes(d.k)?'bone':
    ['7','moth','c'].includes(d.k)?'veil':'chop':d.kit[1]&&!e.piercing?'metal':'chop';
-  const gain=volume*(gap<.165 ? .71 : 1),hard=e.broken||e.overkill||d.boss&&e.finish;
+  const gain=volume*soften*(gap<.165&&!e.finish ? .71 : 1),hard=e.broken||e.overkill||d.boss&&e.finish;
   const impact=hard?'crush':mine&&id==='hammer'?'stone':texture;
   play(impact,gain*1.08,p,rate);
-  if(hard||e.finish||heavy)play('thump',gain*.51,p*.45,heavy ? .83 : 1.02);
+  if(hard||e.finish||heavy&&speed<2.2)play('thump',gain*.51,p*.45,heavy ? .83 : 1.02);
+  if(speed>=2.5&&!e.finish&&!e.broken)return;
   if(e.pierce||e.broken||e.piercing)play('break',e.broken ? .39 : .23,p,1,'combat',.018);
   else if(e.sewn||e.absorb||e.stopCombo)play('guard',.24,p,1.15);
   else if(e.venom)play('venom',.26,p,1,'combat',.04);
@@ -186,10 +189,10 @@ const acoustic=(()=>{
   play('crush',n===2?.6:.44,.22,n===2?.77:.94);
   play(sound||'gust',.54,.48,n===1?.88:.72,'combat',.031,-.4)
  }
- function windup(d,e){
+ function windup(d,e,speed=1){
   const hero=e.kind==='hero',p=hero?-.42:.42,id=d.kit[0],rapid=e.extra||e.second||hero&&id==='sprout',heavy=hero?['hammer','axe','scale'].includes(id):d.boss||d.k==='6';
   if(ac&&ac.currentTime-lastHit<.095)return;
-  play(rapid?'fast':heavy?'heave':'air',.17,p,rapid?1.26:heavy?.85:1.1,'combat',0,-p)
+  play(rapid?'fast':heavy?'heave':'air',.17/Math.sqrt(speed),p,(rapid?1.26:heavy?.85:1.1)*(1+.12*(speed-1)),'combat',0,-p)
  }
  function fx(type){
   if(!sound||!channels)return;

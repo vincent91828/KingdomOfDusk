@@ -3,11 +3,11 @@ const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
-  const journey={id:Date.now(),game:{state:s,stack:undoStack,atlas,pins},manual:selectedSave,options:{sound,still,confirmAll,endings,playback,mix,subtitles}};
+  const journey={id:Date.now(),game:{state:s,stack:undoStack,atlas,pins},manual:selectedSave,options:{sound,still,confirmAll,endings,mix,subtitles}};
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V15'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V15.3'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
@@ -25,8 +25,14 @@ function update(){
  $('location').textContent=name;$('notice').textContent=s.phase?'昨日':'';
  if(lastArea!==name){lastArea=name;$('location').animate?.([{opacity:.25},{opacity:1}],{duration:still?0:670})}
  const tracking=trackedSpecies();if(tracking)$('notice').textContent=bestiary[tracking].row[0];
- drawAtlas($('mini'),true);
- updateGearBar();
+ const access=menus();
+ for(const el of document.querySelectorAll('#game [data-act]')){
+  const act=el.dataset.act;
+  if(act in access)el.hidden=!access[act]
+ }
+ if(access.map)drawAtlas($('mini'),true);
+ $('kit').hidden=!access.gear;
+ if(access.gear)updateGearBar();
  const retry=challenges(),mapBtn=$('retryCount');
  mapBtn.textContent=retry.length||'';mapBtn.hidden=!mapBtn.textContent;
  mapBtn.parentElement.title=retry.length?'再挑戰 · '+(mapBtn.textContent||0)+' 處足跡':'足跡地圖';
@@ -39,7 +45,7 @@ function update(){
  $('max').textContent='/ '+s.max;$('life').style.width=s.hp/s.max*100+'%';
  document.querySelector('[data-act="undo"]').disabled=undoStack.length===0;
  const watch=document.querySelector('[data-act="rewind"]');
- watch.hidden=!hasRelic('watch');watch.disabled=!undoStack.length;
+ watch.disabled=!undoStack.length;
  $('forgeAction').textContent=canForge()?'鍛造':'配方';
  updateLook()
 }
@@ -48,16 +54,12 @@ function titleState(){
  $('app').classList.toggle('playing',playing);$('game').hidden=!playing;$('title').hidden=playing
 }
 function begin(fresh){
- mapCut=null;passage=null;pendingPrize=null;
+ clearFieldStrike();passage=null;pendingPrize=null;
  if(fresh){s=newState();undoStack=[];atlas={};pins={}}
  lastArea='';reveal();
  playing=true;loaded=true;target=null;stepAnim=null;burst=null;lockUntil=0;titleState();closeDialog();storeGame();
  paintGame(performance.now());fx('page');
 
- if(s.legacy){
-  let n=s.legacy;delete s.legacy;storeGame();
-  openDialog('舊旅程　·　素材補發','鐵匠送來的包裹','<p>依舊存檔已清除的 '+n+' 個魔物位置，各補發一份素材。舊紀錄沒有區分借道與擊殺，兩種都會收到材料。</p><p>按 F 鍛造，I 換裝，B 查看圖鑑。</p>',[['收下',closeDialog],['查看鍛造',()=>forgeUI()]])
- }
 }
 function home(){
  storeGame();playing=false;titleState();closeDialog();syncTools()
@@ -65,6 +67,7 @@ function home(){
 function nav(action){
  if(modal)return;
  if(!playing&&!['sound','full','settings','help'].includes(action))return;
+ if(playing&&menus()[action]===false)return;
  stopWalk();
  ({map:mapDialog,notes:notesDialog,bag:bagDialog,relics:()=>forgeUI('relics'),forge:()=>forgeUI(),gear:()=>forgeUI('gear'),book:()=>forgeUI('book'),undo,rewind:rewindMenu,settings:settingsDialog,help:helpDialog,sound:soundToggle,full:()=>{try{(document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen())?.catch(()=>{if(playing)toast('這個視窗無法切換全螢幕')})}catch{}}})[action]?.()
 }
@@ -115,16 +118,21 @@ const dirKeys={arrowup:'N',w:'N',arrowdown:'S',s:'S',arrowleft:'W',a:'W',arrowri
 document.addEventListener('keydown',ev=>{
  if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
  const k=ev.key.toLowerCase();initFX();
+ if(relicLift||performance.now()<relicReadUntil){ev.preventDefault();return}
  if(k==='tab')return;
  if(playing&&!modal&&passage?.kind==='cable'){if(!ev.repeat)dismissRide();ev.preventDefault();return}
  if(film){battleKeys(ev,k);return}
  if(modal){
+  if($('dialog').classList.contains('acquired')&&['e','enter',' '].includes(k)&&!ev.repeat&&
+     (k==='e'||document.activeElement.tagName!=='BUTTON')){
+   ev.preventDefault();$('choices').firstElementChild.click();return
+  }
   if(k==='b'&&!ev.repeat){
    const openBook=[...$('choices').children].find(btn=>btn.textContent==='圖鑑');
    if(openBook){ev.preventDefault();openBook.click();return}
   }
   if(ev.target.type==='range'&&k!=='escape')return;
-  if(ev.repeat&&(k==='enter'||k===' ')){ev.preventDefault();return}
+  if(ev.repeat&&(k==='enter'||k===' '||$('dialog').classList.contains('acquired'))){ev.preventDefault();return}
   if(k==='escape'){ev.preventDefault();closeDialog();return}
   if(!ev.repeat&&$('dialog').classList.contains('ledger')){
    const other=({f:'forge',i:'gear',b:'book',g:'parts',l:'relics'})[k];
@@ -157,11 +165,13 @@ document.addEventListener('keydown',ev=>{
  let act=({z:'undo',r:'rewind',m:'map',j:'notes',i:'gear',b:'book',g:'bag',l:'relics',f:'forge',escape:'settings','?':'help'})[k];
  if(act){ev.preventDefault();nav(act)}
 });
-document.addEventListener('keyup',e=>{releaseBell(e.key.toLowerCase());if(e.key===' '&&film)film.rush=false;if(dirKeys[e.key.toLowerCase()]===held)held=''});
+document.addEventListener('keyup',e=>{releaseBell(e.key.toLowerCase());if(dirKeys[e.key.toLowerCase()]===held)held=''});
 document.addEventListener('pointerdown',initFX,{capture:true});
-document.addEventListener('click',e=>{if(e.target.closest('button:not([data-check])'))fx('click')},true);
+document.addEventListener('click',e=>{
+ if(relicLift||performance.now()<relicReadUntil){e.preventDefault();e.stopImmediatePropagation();return}
+ if(e.target.closest('button:not([data-check])'))fx('click')},true);
 document.addEventListener('fullscreenchange',syncTools);
-window.addEventListener('blur',()=>{if(film)film.rush=false;stopWalk();storeGame()});
+window.addEventListener('blur',()=>{stopWalk();storeGame()});
 window.addEventListener('pagehide',storeGame);
 document.addEventListener('visibilitychange',()=>{acoustic.refresh();if(document.hidden){stopWalk();storeGame()}if(film)film.last=0});
 let titleCanvas=$('stars'),sky=titleCanvas.getContext('2d');
@@ -182,7 +192,7 @@ function run(t){
  tendBell(t);acoustic.world(t);
  if(film){runClash(t)}else if(t-lastFrame>22){
   lastFrame=t;
-  if(playing){if(!modal){tickWalk(t);paintGame(t)}else if(panorama)viewDistance(t)}
+  if(playing){if(!modal){tickWalk(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
   else titleFrame(t)
  }
  requestAnimationFrame(run)
@@ -204,7 +214,7 @@ $('search').onclick=()=>{if(!modal&&!besideBell()){stopWalk();investigate()}};
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 for(let el of document.querySelectorAll('[data-act]'))el.onclick=()=>nav(el.dataset.act);
 $('play').onclick=()=>begin(!loaded);$('newTitle').onclick=askRestart;$('close').onclick=closeDialog;
-$('veil').addEventListener('click',e=>{if(e.target===$('veil'))closeDialog()});
+$('veil').addEventListener('click',e=>{if(e.target===$('veil')&&!$('dialog').classList.contains('acquired'))closeDialog()});
 document.documentElement.style.setProperty('--vista',getComputedStyle($('landscape')).backgroundImage);still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;loadStore();titleState();syncTools();requestAnimationFrame(run);
 
 setInterval(()=>{if(playing&&dirty)storeGame()},2200);
