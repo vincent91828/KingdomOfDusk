@@ -4,7 +4,7 @@
 
 ## 現在
 
-V15.1 至 V15.3 已完成並在[原私人網址](https://kingdom-of-dusk-f445d6.vincent91828.chatgpt.site)發布，原有可見性不變。[GitHub 發布提交 41e592e](https://github.com/vincent91828/KingdomOfDusk/commit/41e592ed0ba2b6ac3f40651491d05b5b51841ec2) 已與網站原始碼、離線遊戲核對。發布後只更新這份交接。下一步聽取新旅程的開局節奏與回合演出回饋，再進入 V16 的林間小徑。
+V15.1 至 V15.3 已完成並在[原私人網址](https://kingdom-of-dusk-f445d6.vincent91828.chatgpt.site)發布，原有可見性不變。[GitHub 發布提交 41e592e](https://github.com/vincent91828/KingdomOfDusk/commit/41e592ed0ba2b6ac3f40651491d05b5b51841ec2) 已與網站原始碼、離線遊戲核對。已將 V15.3 試玩回饋寫入 [ROADMAP.md](ROADMAP.md)（[e786daf](https://github.com/vincent91828/KingdomOfDusk/commit/e786daf23e906ab5e911390eb77183b73901f85a)）。本次只更新規劃與交接，未改動或測試遊戲。下一步先在 V16 林間小徑試做魔物遊蕩、巡邏與畏懼，接著沿用小徑測試連續拾取。
 
 ## 工作順序
 - [x] V8　情報、交手紀錄、特性圖示、戰鬥環境和多條解法
@@ -20,7 +20,11 @@ V15.1 至 V15.3 已完成並在[原私人網址](https://kingdom-of-dusk-f445d6.
 - [x] V15.1　看得見的遺物
 - [x] V15.2　得來不易的權能
 - [x] V15.3　漸快的交鋒
-- [ ] 玩家實際試玩新開局後，接續 V16
+- [ ] V16　活著的荒野
+- [ ] V16.1　一路拾取
+- [ ] V16.2　敗退與回溯、移除減少動態選項
+- [ ] V16.3　潮針與逆流齒輪
+- [ ] V16.4　荒野的留白
 
 ## 歷史基準（V7）
 - GitHub main 的 V7 提交為 084a76971bd1a4859ff89befdcea3b12c0dc0882。私人網站原始碼 c22648a414f4de1eb2882144a7080c5ea329acac 與 V7 離線檔相同，起始線上版 V6。
