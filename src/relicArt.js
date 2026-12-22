@@ -301,6 +301,35 @@ function drawHeirloom(id){
    shape('G1',2,15,10,10,21,12,19,18,11,21,3,18);shape('G3',2,15,10,10,21,12,12,18);
    for(let i=0;i<5;i++)dot('X1',5+i*3,15-Math.abs(i-2));
    shape('W1',7,13,15,4,14,15);path('G4',7,13,15,4);path('S0',14,15,19,13);flare(7,6);break;
+  case 'felt':
+   jewel('G',12,5,3);oval('X0',12,5,1);
+   shape('G1',3,17,6,13,7,8,10,6,14,6,17,8,18,13,21,17);
+   shape('G3',5,16,8,12,8,8,11,7,14,7,16,11,17,16);
+   path('G4',8,14,10,8,12,7);
+   oval('G0',12,17,9,3);jewel('G',12,19,2);
+   shape('P1',4,11,17,8,19,10,8,15,5,14);
+   path('P3',5,11,17,9);path('P2',5,13,18,10);
+   path('P3',8,13,4,17,2,16);jewel('S',6,13,2);flare(15,8);break;
+  case 'swallow':
+   for(let d of [-1,1]){
+    const x=12+7*d;
+    shape('A0',12,9,x,12,x+2*d,21,x-d,18,x-4*d,20,11,12);
+    shape('A2',12,10,x-d,13,x+d,19,x-d,16,x-3*d,18,12,11);
+    path('G3',x-3*d,16,x-d,15,x,16);
+    shape('S1',12,9,12+4*d,5,x+3*d,3,x+2*d,8,x-d,12,12,13);
+    path('S4',12,9,x-2*d,6,x+3*d,3);
+    path('S3',12,10,x,8,x+2*d,6);path('A3',12,12,x-d,10)
+   }
+   jewel('G',12,10,4);jewel('A',12,10,2);flare(10,8);break;
+  case 'knot':
+   for(const side of [-1,1]){
+    const x=11+side*5;
+    oval('R0',x,9,5,4);oval('R2',x,9,4,3);oval('',x,9,2,1);
+    path('R4',x-2,7,x+1,6,x+3,7);
+    stick('R',11,10,x,17);rect('G2',x-2,16,5,2);
+    for(let i=-1;i<=1;i++)rect(i?'R2':'R3',x+i*2,18,1,3-i*i)
+   }
+   jewel('G',11,9,3);flare(10,8);break;
   case 'hearth':
    oval('W0',12,15,9,6);flame('R',12,18);oval('X3',12,17,8,4);
    rect('W1',3,13,19,3);rect('G3',4,13,17,1);rect('X0',8,16,9,4);
@@ -360,7 +389,7 @@ const relicLight={
  flux:'ff9166',crucible:'ff9951',spark:'ffcc55',bellows:'ff6a41',obsidian:'c589fc',heartfire:'fff1cf',
  ginseng:'f2ecad',acorn:'f4bf73',fruitline:'ff7a78',bark:'aad66e',elder:'ffa8d9',seed:'bcff62',
  wave:'5bbdff',silk:'dce8ff',wind:'9cffdf',saltrose:'ffa7ba',coral:'ff8c8a',tusk:'8bafff',tomorrow:'ffe095',
- sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73',windback:'85f9cc'
+ sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73',windback:'85f9cc',knot:'ff7273',swallow:'72ffde',felt:'ffacd6'
 };
 const radiance=Object.fromEntries(Object.entries(relicLight).map(([id,hex],i)=>{
  const grade=relicRank(id),rgb=hex.match(/../g).map(n=>parseInt(n,16)).join(',');

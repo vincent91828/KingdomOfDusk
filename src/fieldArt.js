@@ -50,6 +50,14 @@ function fieldTraces(x,y,u,v,t,o,k){
   if(Math.sin(t/390-x*1.2-y)>.86)star(u+15,v+13,honey,1)
  }
  const a=u+16,b=v+16;
+ if(hasRelic('knot')&&s.echo&&s.echo.x===x&&s.echo.y===y&&listening(s.room,x,y)){
+  const n=s.echo.until-s.steps;
+  for(let j=0;j<n;j++){
+   const q=j*Math.PI/7+t/1380;
+   box(a+Math.sin(q)*14,b+10+Math.cos(q)*5,2,2,j%2?honey:'#ff6963')
+  }
+  glow(a,b+5,22,'#ff795d',.26)
+ }
  if(o?.k==='camp'&&s.read.dial&&!hasRelic('watch')&&watchFires.includes(o)){
   const lit=s.lit[o.id];
   arc(a,b+3,14,0,6.29,lit?'#ffd179af':'#d8e6ff6b',1);

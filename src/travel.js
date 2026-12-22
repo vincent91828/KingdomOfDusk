@@ -61,7 +61,7 @@ function traveler(a,b,t,phase,step,cut){
   }
   ctx.globalAlpha=1
  }
- if(s.room===9){
+ if(snowCountry(rooms[s.room])){
   for(let i=0;i<5;i++){
    const q=((t+i*78)%2210)/935;
    if(q>=1)continue;
@@ -75,7 +75,7 @@ function traveler(a,b,t,phase,step,cut){
   const x=a-step.dx*phase*16,y=b+11-step.dy*phase*16;
   ctx.save();ctx.globalAlpha=1-phase;
   if(under){ctx.translate(x,y);ctx.scale(1,.38);arc(0,0,4+14*phase,0,6.28,ice,2)}
-  else for(let j=0;j<4;j++)box(x+(j-2)*(3+phase*5),y-j*phase*3,2,1,s.room===9?ice:'#f2cc81');
+  else for(let j=0;j<4;j++)box(x+(j-2)*(3+phase*5),y-j*phase*3,2,1,snowCountry(rooms[s.room])?ice:'#f2cc81');
   ctx.restore()
  }
 }
@@ -193,13 +193,23 @@ function sceneryEvent(kind,x,y){
 }
 function drawPassage(t){
  if(!passage)return;
- const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='cable'?2350:kind==='mill'?2440:568));
+ const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='cable'?2350:kind==='mill'?2440:kind==='watchfire'?1210:kind==='basket'?790:568));
  if(page!==sheetId()||u===1){passage=null;return}
  if(kind==='mill')return;
+ if(kind==='watchfire'||kind==='basket')return watchPassage(kind,t,u);
  if(kind==='cable')return cableView(t,u);
  const a=x*32+16-camX,b=y*32+16-camY;
  ctx.save();ctx.globalAlpha=1-u*u;
- if(kind==='windback'){
+ if(kind==='embers'){
+  // The last red shadow of the hit opens onto the light of the destination.
+  const iris=ctx.createRadialGradient(a,b,0,a,b,24+u*390);
+  iris.addColorStop(0,'#ffc27228');iris.addColorStop(.48,'#4c1628b8');iris.addColorStop(1,'#120e22');
+  box(0,0,544,352,iris);glow(a,b,33+u*64,'#ed7629',.5);
+  for(let i=0;i<28;i++){
+   const v=(i*.319+u*.6)%1,r=(1-v)*(15+i%6*6);
+   box(a+Math.cos(i*2.4+u)*r,b+14-69*v,2,i%3+1,i%2?honey:'#ff7748')
+  }
+ }else if(kind==='windback'){
   for(let i=0;i<8;i++){
    const angle=i*2.4+u*3,r=8+u*24;
    const px=a+r*Math.cos(angle),py=b+9-42*u+Math.sin(angle)*r*.38;

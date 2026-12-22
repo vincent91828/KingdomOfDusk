@@ -1,5 +1,5 @@
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V16 活著的荒野</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V18 雲海上的哨火</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -7,12 +7,17 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V16'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V18'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
- const hover=target&&nowVisible(...target)?target:null;
- const pt=hover;
+ const pt=target&&nowVisible(...target)?target:null;
+ const cue=fieldCue(pt);
+ if(cue){
+  const [name,detail,tone]=cue;
+  $('look').innerHTML='<strong class="'+tone+'">'+name+'</strong><div>'+detail+'</div>';
+  return
+ }
  if(!pt)return quietView();
  const k=tile(...pt),data=focusInfo(...pt);
  if(!data)return quietView();
@@ -43,9 +48,12 @@ function update(){
   if(k==='atk'||k==='def')$(k).title='基礎 '+s[k]+'　裝備後 '+values[k]
  }
  $('max').textContent='/ '+s.max;$('life').style.width=s.hp/s.max*100+'%';
- document.querySelector('[data-act="undo"]').disabled=undoStack.length===0;
- const watch=document.querySelector('[data-act="rewind"]');
- watch.disabled=!undoStack.length;
+ const watch=document.querySelector('[data-act="rewind"]'),back=document.querySelector('[data-act="undo"]');
+ const left=watchLeft(),hint=left?'剩餘 '+left+' 次，靠近營火補滿':'回到火邊為懷錶上弦';
+ watch.disabled=back.disabled=!left||!undoStack.length;
+ watch.title=back.title=hint;
+ watch.setAttribute('aria-label','懷錶，'+hint);
+ $('winding').textContent='◆'.repeat(left)+'◇'.repeat(WATCH_LIMIT-left);
  $('forgeAction').textContent=canForge()?'鍛造':'配方';
  updateLook()
 }
@@ -75,12 +83,12 @@ function dismissRide(){
  if(passage?.kind!=='cable')return false;
  passage=null;stopWalk();return true
 }
-function walkDir(key){
+function walkDir(key,queued=false){
  if(dismissRide())return;
  if(performance.now()<lockUntil)return;
  const [dx,dy]=dirs[key];
  const auto=held,previousCut=mapCut;
- interact(s.x+dx,s.y+dy);
+ interact(s.x+dx,s.y+dy,false,queued);
  if(!modal&&mapCut&&mapCut!==previousCut)held=auto;
 }
 function pointing(ev){
@@ -119,9 +127,10 @@ board.onpointerdown=ev=>{
  autoPath=path;lastClick=0;tickWalk(performance.now())
 };
 function tickWalk(t){
- if(held&&t>repeatAt){walkDir(held);repeatAt=t+122}
+ if(held&&t>repeatAt){walkDir(held,true);repeatAt=t+122}
  if(autoPath.length&&t-lastClick>=100){
-  let [x,y]=autoPath.shift();lastClick=t;interact(x,y,true);
+  const queued=lastClick!==0||autoPath.length>1;
+  let [x,y]=autoPath.shift();lastClick=t;interact(x,y,true,queued);
   if(autoPath.length){target=autoPath[autoPath.length-1];updateLook()}
  }
 }

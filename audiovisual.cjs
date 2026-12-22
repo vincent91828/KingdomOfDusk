@@ -36,6 +36,38 @@ class AudioContext{
  }
 }
 const runtime=js.slice(0,js.indexOf('let lastFrame='));
+// Focused entry point for the switchback, its shared sight/cursor camera
+// and its one-way changes. No long route or audio run is required.
+const passTest=()=>{
+ playing=loaded=true;s=newState();sound=false;
+ Object.assign($('mini'),{width:220,height:80});
+ const draw=()=>{paintGame(performance.now()+180);assert.equal(drawDepth(),0)};
+ const at=(x,y)=>{s.x=x;s.y=y;breakHunt();stepAnim=null;reveal();draw()};
+ s.room=ridge.id;at(7,35);interact(6,35);draw();
+ assert.equal(s.room,highPass.id);
+ at(44,16);interact(43,16);assert.equal(windLeft(),5);
+ for(let x=42;x>=38;x--)interact(x,16);
+ assert.equal(s.x,38);assert.equal(windLeft(),0);
+ at(26,13);at(26,9);
+ s.phase=1;at(45,16);s.phase=0;at(6,9);
+ interact(6,8);at(10,9);interact(10,8);draw();
+ assert.ok(gateLit()&&walkable(tile(8,11)));
+ at(8,10);interact(8,11);interact(8,12);assert.equal(tile(8,13),'r');draw();
+ grantRelic('swallow');at(13,9);interact(14,9);assert.equal(windLeft(),8);
+ at(6,9);interact(6,10);assert.equal(s.x,46);draw();
+ interact(46,17);assert.equal(s.x,6);at(5,9);interact(4,9);assert.equal(s.room,ridge.id);
+ interact(4,17);at(24,9);interact(24,8);assert.equal(s.room,priory.id);
+ at(14,29);interact(14,28);draw();
+ at(8,25);interact(8,24);assert.equal(s.sunPorts,1);
+ at(14,25);interact(14,24);
+ at(20,25);interact(20,24);assert.ok(windowsLit());
+ at(14,21);interact(14,20);assert.equal(s.y,20);draw();
+ at(14,10);interact(14,9);assert.equal(panorama.kind,'twoHomes');
+ throughNorth('home');assert.equal(s.room,0);interact(63,56);assert.equal(s.room,priory.id);
+ throughNorth('copy');at(14,12);interact(14,11);draw();assert.equal(tile(14,10),'r');
+ at(8,15);interact(8,16);assert.equal(s.room,priory.id);
+ console.log('V18 · pass, windbreak, lights, basket, priory and both villages passed')
+};
 const quickTest=()=>{
  playing=true;loaded=true;s=newState();sound=false;
  Object.assign($('mini'),{width:220,height:80});
@@ -123,8 +155,9 @@ const quickTest=()=>{
   playClash(d,()=>fallBack(d));
   const last=film.frames.at(-1);
   advanceFilm(film,last.impact);advanceFilm(film,last.release);advanceFilm(film,film.total);
-  assert.equal(mapEcho.kind,'retreat');paintGame(mapEcho.t+110);paintGame(mapEcho.t+400);
-  assert.ok(!modal&&!mapEcho&&s.hp===1&&s.y===y+1)
+  assert.equal(passage.kind,'embers');paintGame(passage.t+110);paintGame(passage.t+600);
+  assert.ok(!modal&&!mapEcho&&s.hp===1&&!undoStack.length);
+  assert.deepEqual([s.x,s.y],campLanding(things.get(START)))
  }
  s.room=sea.id;s.x=9;s.y=49;reveal();touchMill();paintGame(performance.now()+155);
  for(const [dx,dy] of [...rim.slice(1),rim[0]])interact(dx+8,dy+49);
@@ -149,7 +182,7 @@ const quickTest=()=>{
  s=newState();s.room=hut.id;s.x=6;s.y=7;undoStack=[];reveal();
  assert.equal(objectAt(6,6).what,'windback');interact(6,6);
  for(let i=0;i<35&&relicLift;i++)paintGame(relicLift.last+60);
- closeDialog();assert.ok(hasRelic('windback'));const bag=[...s.bag];restoreLastEvent();
+ closeDialog();assert.ok(hasRelic('windback'));const bag=[...s.bag];recover(undoStack.pop());
  assert.ok(!hasRelic('windback'));s.room=0;s.x=55;s.y=60;reveal();
  const foe=duel('1',55,61);let paid=0;
  playClash(foe,()=>paid++);escapeClash();assert.ok(film&&$('escapeClash').hidden);stopFilm(false);
@@ -166,6 +199,22 @@ const test=()=>{
  initFX();playing=true;loaded=true;
  const fight=(d)=>{startFilm(d,{done:()=>{modal=false}});assert.ok(film);return film};
  const shut=()=>{assert.equal(film,null);assert.equal(drawDepth(),0)};
+ Object.assign($('mini'),{width:220,height:80});
+ for(const [id,line] of seams){
+  s=newState();s.room=line.owner.r;
+  const {cycle,closed,warn}=seamTypes[line.kind];
+  for(const gap of [200,closed+warn/2,closed+warn+100])
+   drawCrossing(line,16,16,2*cycle-line.offset-gap);
+  assert.equal(drawDepth(),0)
+ }
+ s=newState();s.room=ridge.id;s.x=15;s.y=36;reveal();interact(14,36);
+ assert.ok(currentHunter());paintGame(advance(105));assert.equal(drawDepth(),0);
+ s.bag=['windback'];interact(13,36);
+ assert.ok(film?.d.intercept);escapeClash();
+ assert.ok(!modal&&s.x===14&&s.y===36&&ambush(13,36)&&!s.kills);
+ interact(15,36);assert.ok(!currentHunter());
+ console.log('V17 · terrain, shadow interception, escape and cover passed');
+ s=newState();
  const modes=new Set(),phases=new Set(),clips=new Set();
  // Sample every monster at charge, contact, hit stop and resolution.
  const images=new Set();
@@ -221,7 +270,7 @@ const test=()=>{
  }
  for(const u of [0,.1,.4,.7,.95,1]){cableView(advance(90),u);assert.equal(drawDepth(),0)}
  for(const k in enemies)idleCreature(k,15,15,advance(1),!!bosses[k]);
- for(const [room,x,y] of [...witnesses,...girlSpots.map(([r,x,y])=>[r.id,x,y]),[0,66,61],[0,21,83],[0,16,81],[0,30,81],[0,57,55],[1,54,40],[0,36,58],[10,17,18],[0,71,51],[9,7,17],[0,57,33],[0,67,60],[0,82,58],[0,50,82],[0,58,76],[0,60,22],[4,11,7],[2,10,9]]){
+ for(const [room,x,y] of [...witnesses,[shore.id,18,8],[0,93,34],...girlSpots.map(([r,x,y])=>[r.id,x,y]),[0,66,61],[0,21,83],[0,16,81],[0,30,81],[0,57,55],[1,54,40],[0,36,58],[10,17,18],[0,71,51],[9,7,17],[0,57,33],[0,67,60],[0,82,58],[0,50,82],[0,58,76],[0,60,22],[4,11,7],[2,10,9]]){
   for(const phase of [0,1])for(const alternate of [0,1]){
    s=newState();Object.assign(s,{room,x,y,phase});s.bag=['letter','watch'];
    if(alternate){s.wake=[[16,84],[15,84],[15,83],[15,82]];s.underbell=true;s.shaft=true;s.channels={north:true,east:true};for(const [rr,u,v] of [[0,66,58],[0,61,57],[10,15,17]])s.dark[idAt(rr,u,v)]=true;s.echo={x:72,y:49,r:0,phase,until:10};s.meet={0:1};s.discoveries={orchard:1,causeway:1};s.dark[idAt(0,81,57)]=1}
@@ -243,9 +292,9 @@ const test=()=>{
 };
 const names=Array.from(js.slice(js.indexOf('function render(name)'),js.indexOf('function play(name,')).matchAll(/case '(\w+)'/g),m=>m[1]);
 names.push(...Array.from(js.matchAll(/"fx_(\w+)":"/g),m=>m[1]));
-new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(process.argv.includes('--v16')?quickTest:test)+')()')
+new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(process.argv.includes('--v18')?passTest:process.argv.includes('--v16')?quickTest:test)+')()')
  (document,assert,{addEventListener:noop},AudioContext,()=>starts,names,noop,noop,noop,()=>depth,dt=>(clock+=dt));
-if(process.argv.includes('--v16'))process.exit(0);
+if(process.argv.includes('--v16')||process.argv.includes('--v18'))process.exit(0);
 for(const wave of samples){
  let sum=0;
  for(const v of wave){assert.ok(Math.abs(v)<=1);sum+=v*v}

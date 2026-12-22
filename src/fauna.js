@@ -30,13 +30,13 @@ function speciesAt(k,x,y,r){
  return o?.k===k?o.species:k
 }
 const habitats=Object.create(null);
+function registerFoe(o){
+ o.species??=o.k;o.profile=bestiary[o.species].row;
+ (habitats[o.species]??=[]).push(o);
+ o.radius=radiusOf(o) // sorting the journal only
+}
 function bindFauna(){
- for(const o of things.values()){
-  if(!enemies[o.k])continue;
-  o.species??=o.k;o.profile=bestiary[o.species].row;
-  (habitats[o.species]??=[]).push(o);
-  o.radius=radiusOf(o) // sorting the journal only
- }
+ for(const o of things.values())if(enemies[o.k])registerFoe(o)
 }
 
 // North. Old weapons and flowers outlast the soldiers who carried them.

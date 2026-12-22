@@ -12,7 +12,7 @@ const wetPrints=new Map(catSteps.map(([x,y],i)=>[idAt(wharf.id,x,y),i]));
 const waterStep=(x,y)=>s.room===wharf.id&&wetPrints.has(keyAt(x,y));
 for(const x of [4,11,23,30])put(wharf,x,9,'lamp');
 put(wharf,24,11,'stool');put(wharf,25,11,'stool');
-tale(wharf,26,11,'sign','末班船','等船的人請坐。若是貓，仍照平常那樣走。',{pastStory:'岬角往暮溪村。兩名大人，一名小孩。籃子不另收費。'});
+tale(wharf,26,11,'sign','末班船','等船的人請坐。若是貓，仍照平常那樣走。',{pastStory:'岬角往暮溪村。兩名大人，一名小孩。籃子不另收費。\n\n小票的背面畫了一條床單，中間那條打了紅結。'});
 tale(wharf,6,9,'m','留在船上的票根','西窗的牆太薄了，夜裡聽得見旅店客人的鼾聲。\n\n有時也聽得見磨坊的水輪。落潮燈西岸的花，還是那麼白。');
 put(wharf,8,11,'cache',{name:'繫著紅繩的飯盒',text:'魚骨頭排成了兩列。盒底有張小紙條。「記得送牠回旅店。」',part:'1'});
 things.get(idAt(0,56,62)).story='鬍鬚沾著一點白灰，腳掌上還黏著一小片貝殼。你抬起頭，牠正看著旅店的西牆。';

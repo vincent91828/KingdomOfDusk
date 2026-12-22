@@ -117,11 +117,14 @@ function drawAtlas(canvas,mini=false){
  }
  for(let [x,y] of points){
   let o=objectAt(x,y);
-  if(o?.k==='portal'&&!hiddenDoor(o))badge(x,y,'#fff2c1',mini?2:5,'square');
+  if(o&&(hemOpen(o)||o.k==='portal'&&!hiddenDoor(o)))badge(x,y,'#fff2c1',mini?2:5,'square');
   if(o?.k==='silver'&&s.channels?.[o.link])badge(x,y,'#93fcf3',mini?3:6,'diamond');
   if(o?.k==='car'&&s.read.skycar||o?.k==='draft'&&s.shaft)badge(x,y,'#ffe3a1',mini?2:5,'square');
+  if(o===homeLens&&s.discoveries.pole||o?.k==='northGlass')badge(x,y,'#b7fdff',mini?3:5,'square');
+  if(o?.k==='basket'&&gateLit())badge(x,y,'#ffba64',mini?2:5,'square');
   if(o?.k==='boat')badge(x,y,'#e66155',mini?2:5,'square');
   if(o?.k==='g')badge(x,y,'#ffce59',mini?2:5,'square');
+  if(havens.has(keyAt(x,y)))badge(x,y,'#61eac9',mini?2:4,'diamond');
   if(o?.k==='camp'&&s.lit[o.id])badge(x,y,'#ffb044',mini?3:7,'diamond');
   if(o?.k==='smith')badge(x,y,'#ec995e',mini?3:6,'square');
   if(o?.species&&s.track&&o.species===trackedSpecies()&&s.seen[o.id])badge(x,y,'#ff7c9d',mini?3:7);
@@ -139,12 +142,7 @@ function drawAtlas(canvas,mini=false){
 }
 function backToFire(camp){
  if(!s.lit[camp.id])return;
- let r=rooms[camp.r],dest=Object.values(dirs).map(([a,b])=>[camp.x+a,camp.y+b]).find(([x,y])=>{
-   let id=keyAt(x,y,camp.r),o=fieldThing(id);
-   return within(r,x,y)&&walkable(r.grid[y][x])&&(!o||o.phase===1||s.taken[o.id]||o.k==='bloom')
- });
- if(!dest){toast('營火旁暫時沒有空位');return}
- closeDialog();checkpoint();moveWorld(r.id,...dest,0,camp.name)
+ returnToCamp(camp)
 }
 function retryDialog(){
  const list=challenges();
@@ -160,7 +158,7 @@ function retryDialog(){
 }
 function mapDialog(){
  const list=challenges(),tracking=trackedSpecies();
- let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span><span>● 標記與追蹤</span></div><p class="small">'+(tracking?'追蹤 '+bestiary[tracking].row[0]+'　'+monsterRoute(tracking)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'淡紫菱形是曾經折返的地方。':'')+'選擇營火，回到火光所在的黃昏。</p><div class="campRow">';
+ let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span>'+(Array.from(havens).some(id=>Math.floor(id/16384)===r.id&&known(...xy(id)))?'<span class="sheltered">◆ 避風處</span>':'')+'<span>● 標記與追蹤</span></div><p class="small">'+(tracking?'追蹤 '+bestiary[tracking].row[0]+'　'+monsterRoute(tracking)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'淡紫菱形是曾經折返的地方。':'')+'選擇營火，回到火光所在的黃昏。'+(hasRelic('watch')?'懷錶補滿，舊記憶消散。':'')+'</p><div class="campRow">';
  for(let o of [...camps].sort((a,b)=>Number(b.r===s.room)-Number(a.r===s.room)))if(s.lit[o.id])html+='<button class="option" data-camp="'+o.id+'">'+o.name+'</button>';
  html+='</div>';
  if(list.length)html='<button class="retryOpen" id="retryOpen">'+icon('sword')+' 再挑戰　'+list.length+' 處</button>'+html;
@@ -189,14 +187,15 @@ function helpDialog(){
  const tip=(title,text)=>lines.push('<p><b>'+title+'</b><br>'+text+'</p>');
  tip('讓王城的鐘再次響起','用方向鍵或 WASD 移動，靠近物件按 E 調查，也能直接點選看得見的地方。紅晶加攻，藍晶加防。');
  tip('離開暮溪村','沿路靠近營火，記下回家的路。斷橋的另一頭、白花與藤蔓之間，偶爾會有小徑。');
- tip('交手','碰面後可以先離開。落敗會原地退回，生命保留。有些魔物願意借道，往後仍能靠近調查。P 暫停，方向鍵右逐擊觀看。');
+ tip('交手','主動接近魔物時可以先離開，踩進紅色雙劍格則直接交戰。落敗會回到本區最近的營火。這裡若還沒有火光，就回到上次停靠處。保留原有生命和收穫。有些魔物願意借道，往後仍能靠近調查。P 暫停，方向鍵右逐擊觀看。');
  if(playing&&hasRelic('windback'))tip('返風羽','交鋒中按 Q 或點「逃跑」，回到交手前的狀態。勝負決定後無法脫身。');
+ if(a.map)tip('荒野','槍尖掃過直線，飛鰩會撲到前方，幽魂的影子會跟著你。退回上一步可以避開紅色雙劍。走進青盾旗下，接下來 '+windLength()+' 步可穿過攔截和地面陷阱。');
  if(a.map)tip('歸途','按 M 標記地點、尋找上次折返的對手，或回到點亮過的營火。');
  if(a.notes)tip('手札','按 J 翻閱沿途的見聞。');
  if(a.book)tip('魔物圖鑑','按 B 追蹤魔物。交手後才會記下攻防與傷勢。');
  if(a.bag)tip('行囊','按 G 翻看行囊。'+(a.relics?'按 L 可重看遺物的特性與搭配。':''));
  if(a.forge)tip('鍛造','按 F 翻配方。鐵匠和爐臺可鍛造、拆解。'+(hasRelic('file')?'也能借用點亮的營火。':'')+(travelForge()?'你已能在任何地方開爐。':'')+(a.gear?'按 I 換裝。':''));
- if(a.undo)tip('撥回指針','按 Z 回到上一件事之前，按 R 選擇更早的記憶。見過的路與交手紀錄依然保留。');
+ if(a.undo)tip('撥回指針','按 Z 回到上一件事之前，按 R 選擇更早的記憶。兩者共用兩次，回到火邊補滿。敗退或傳送回營火後，從那裡重新記錄。');
  if(playing&&highSpeed())tip('逐潮',tideEffect());
  if(playing&&hasRelic('fang'))tip('獵手直覺','步行遇見確定能無傷取勝的普通魔物時可直接擊破。點選對手仍可避戰，設定中也能改為每戰詢問。');
  if(playing&&hasRelic('buckler'))tip('叩盾邀戰','向願意應戰的人舉盾。切磋不計入擊殺。');

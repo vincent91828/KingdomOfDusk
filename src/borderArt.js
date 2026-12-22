@@ -55,7 +55,7 @@ function distantMark(o,t,x,y){
 }
 function borderWeather(id,t){
  if(id<9||id===12)return;
- const frost=id===9,ember=id===10,leaf=id===11;
+ const frost=snowCountry(rooms[id]),ember=id===10,leaf=id===11;
  for(let i=0;i<39;i++){
   const x=(i*119+t*(frost?.024:.009)+Math.sin(t/703+i)*9+600)%566;
   let y=(i*59+t*(frost?.044:.018))%362;

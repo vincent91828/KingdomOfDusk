@@ -106,7 +106,7 @@ function startFilm(d,options){
  const b=film={...options,d,biome,backdrop:backdrop(biome),edge:itemLooks[d.kit[0]]?.[1]||'#a4e2ff',
   accent:bossColors[d.k]||({b:'#a1ffa2',c:'#79d7ff',y:'#fd9754','7':'#85fff2','3':'#c7ff57',moth:'#a689ff',frost:'#7bdfff','1':'#73edd0'})[d.k]||'#ffac69',
   ...schedule(d),time:0,last:0,hit:-1,paused:false,skippable:canFinishQuickly(d)};
- $('battleMode').textContent=d.spar?'叩盾切磋':d.boss?'首領戰':'交鋒';
+ $('battleMode').textContent=d.spar?'叩盾切磋':d.intercept?d.interceptName:d.boss?'首領戰':'交鋒';
  $('zoneName').textContent=here();
  $('battleTag').textContent=d.ability||'近戰';
  $('monsterTitle').textContent=d.name;

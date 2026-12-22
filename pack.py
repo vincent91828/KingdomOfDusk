@@ -6,7 +6,7 @@ snapshot(default_folder())
 from pathlib import Path
 from base64 import b64encode
 p=Path('src')
-js='\n'.join((p/(x+'.js')).read_text(encoding='utf-8') for x in ['world','smith','clash','frontier','inquiry','ripples','people','postisle','hush','stillwater','fauna','grove','mill','wharf','relics','art','relicArt','borderArt','faunaArt','core','dialogs','workshop','horizon','actors','motion','travel','dusk','fieldArt','hushArt','stillwaterArt','peopleArt','lookout','wharfArt','battle','foley','soundtrack','game'])
+js='\n'.join((p/(x+'.js')).read_text(encoding='utf-8') for x in ['world','smith','clash','frontier','inquiry','ripples','people','postisle','hush','stillwater','fauna','grove','mill','wharf','watchroad','north','relics','peril','laundry','art','perilArt','laundryArt','relicArt','borderArt','faunaArt','core','dialogs','workshop','horizon','actors','motion','travel','dusk','fieldArt','hushArt','stillwaterArt','peopleArt','lookout','wharfArt','watchroadArt','northArt','battle','foley','soundtrack','game'])
 bank={f.stem:b64encode(f.read_bytes()).decode('ascii') for f in sorted((p/'audio').iterdir()) if f.suffix in {'.mp3','.pcm'}}
 assert len(bank)==25 and js.count('/*BANK*/{}')==1
 js=js.replace('/*BANK*/{}',json.dumps(bank,separators=(',',':')))

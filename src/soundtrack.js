@@ -3,7 +3,8 @@
 const recordings=/*BANK*/{};
 const score=(()=>{
  const bank=new Map(),cursors=new Map();
- const gap=()=>60+Math.random()*90,opening=()=>45+Math.random()*30;
+ // Count only active exploration. Doors and biome boundaries never restart a gap.
+ const gap=()=>30+Math.random()*30,opening=()=>20+Math.random()*15;
  let current=null,pending=null,last=null,remaining=opening(),quietUntil=0,previewUntil=0;
  function decode(key){
   if(bank.has(key))return bank.get(key);

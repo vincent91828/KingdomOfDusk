@@ -51,6 +51,7 @@ function viewDistance(now,force=false){
  const t=now,kind=p.kind;
  p.drift+=(p.want-p.drift)*.09;
  const d=p.drift*22+Math.sin(t/5300)*2;
+ if(kind==='twoHomes'){twoVillages(t,d);ctx=old;seed=prev;return}
  const grove=kind==='grove',seaView=kind==='cape'||kind==='west'||kind==='ferry',snow=kind==='summit';
  const [top,sky,lit,far,near,wall,tree,mid,leaf]=valley[snow?'snow':s.phase?'spring':grove?'grove':seaView?'lake':kind==='river'?'dusk':'void'];
  const grad=ctx.createLinearGradient(0,0,0,180);

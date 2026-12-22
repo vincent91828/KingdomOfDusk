@@ -341,6 +341,8 @@ function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
  if(['witness','girl','host','priest'].includes(k)){personArt(o,a,b,t);return}
+ if(passObject(o,a,b,t)||northObject(o,a,b,t))return;
+ if(k==='hem'||o.linen!=null&&s.phase)return linenArt(o,a,b,t);
  if(o.style==='seam'){drawSeam(o,a,b,t);return}
  if(k==='boat'){skiff(a,b+3,32,t);return}
  if(k==='furrow')return;
@@ -456,15 +458,20 @@ function drawFog(){
 }
 function paintGame(now){
  const t=now,[a,b,phase]=camera(now);
- if(terrain!==tileset()||Math.abs(camX/32-patchX-4)>3.5||Math.abs(camY/32-patchY-4)>3.5)makeWorld();
- ctx.save();ctx.translate(-camX,-camY);ctx.drawImage(bg,patchX*32,patchY*32);
- for(let [x,y,c,r] of lightFX)glow(x,y,r,c,.57);
- const r=rooms[s.room],garden=r.id===0||r===shore;
+ const r=rooms[s.room],garden=r.id===0||r===shore,pass=r===highPass;
+ if(!pass&&(terrain!==tileset()||Math.abs(camX/32-patchX-4)>3.5||Math.abs(camY/32-patchY-4)>3.5))makeWorld();
+ ctx.save();ctx.translate(-camX,-camY);
+ if(pass)drawSnowRoad(t);
+ else{
+  ctx.drawImage(bg,patchX*32,patchY*32);
+  for(let [x,y,c,r] of lightFX)glow(x,y,r,c,.57)
+ }
  if(s.room===0&&s.phase===0&&s.x>=40&&s.x<=75&&s.y>=44&&s.y<=72){
   glow(58*32,60*32,132,'#fcba57',.085);
  }
- if(s.phase)box(camX,camY,544,352,'#b44d6738');
+ if(s.phase&&!pass)box(camX,camY,544,352,'#b44d6738');
  if(r===tower)nave(t);
+ if(r===priory)drawPriory(t);
  const drowned=atCourt();if(drowned)courtSky(t);
  for(let y=s.y-9;y<=s.y+9;y++)for(let x=s.x-12;x<=s.x+12;x++){
   if(!inside(x,y)||drowned&&!atCourt(x,y))continue;
@@ -505,17 +512,22 @@ function paintGame(now){
   if(!s.room&&x>=39&&x<=50&&y>=51&&y<=63)groveFloor(x,y,u,v,t,o);
   if(s.room===sea.id)tideWheel(x,y,u,v,t);
   if(s.room===wharf.id)wharfTile(x,y,u,v,t);
+  if(havens.has(keyAt(x,y)))windbreak(u+16,v+16,t);
+  const danger=seams.get(keyAt(x,y));
+  if(danger)drawCrossing(danger,u+16,v+16,t);
   leadLight(x,y,u,v,t,o,k);
   if(o?.roving)drawRoamer(o,t);
-  else if(o)special(o,t);
+  else if(o){special(o,t);if(o.k==='tomb'&&o.linen!=null&&!s.phase)linenArt(o,u+16,v+16,t)}
   else if(stagAt(x,y)){
    glow(u+16,v+14,28,'#6eeaff',.6);sprite('deer',u+16,v+26+Math.round(Math.sin(t/420)));star(u+27,v+5,honey)
   }
  }
- memoryScene(t);drawWake(t);
+ if(r===winterCopy)echoSnow(a,b,t);
+ memoryScene(t);drawWake(t);drawHunt(t);
  if(target&&!modal&&nowVisible(...target)){
   const k=tile(...target);
-  if(!['#','H','i','w'].includes(k)&&!hiddenDoor(objectAt(...target)))corners(...target,'#ffde9f')
+  if(!['#','H','i','w'].includes(k)&&!hiddenDoor(objectAt(...target))&&!threatTile(...target))
+   corners(...target,havens.has(keyAt(...target))?'#93ffdf':'#ffde9f')
  }
  for(let id in pins){
   const [page,tileID]=id.split(':').map(Number);
@@ -526,7 +538,7 @@ function paintGame(now){
  }
  for(let [x,y] of autoPath)if(nowVisible(x,y))box(x*32+15,y*32+15,3,3,'#ffefb1b0');
  if(s.room===inn.id)innCat(t);
- drawFog();
+ if(pass)roadFog();else drawFog();
  if(s.room===wharf.id)wharfVista(t);
  const tint=s.phase?'#ffb165':'#ffe4a9';
  glow(a,b,r.dark?89:36,tint,r.dark?.23:.17);disk(a,b+11,12,4,'#030c23af');
@@ -538,16 +550,19 @@ function paintGame(now){
   }
  }
  drawTravelerEcho(a,b,now,t,phase);
+ if(shelterFlash)drawShelterFlash(a,b,t);
+ travelingWind(a,b,t);
  if(s.bag.includes('letter')&&!s.discoveries.post)paperBird(a-11,b-15+Math.sin(t/410)*2,ice,Math.sin(t/215)*2);
  if(mapCut)fieldStrike(now);
  if(fieldLoot.length)drawFieldLoot(now,a,b);
- if(phase===1){box(a-5,b+17,11,1,'#ffe8a1');box(a-2,b+18,5,1,'#ffe8a1')}
+ if(phase===1&&!windLeft()){box(a-5,b+17,11,1,'#ffe8a1');box(a-2,b+18,5,1,'#ffe8a1')}
  if(burst&&now-burst.t<390){
   let q=(now-burst.t)/390;
   if(q<.45)glow(burst.x,burst.y,38,burst.c,.8);
   for(let i=0;i<12;i++){let dx=Math.cos(i*6.28/12),dy=Math.sin(i*6.28/12);box(burst.x+dx*q*26,burst.y+dy*q*24-q*8,Math.ceil(3-3*q),2,burst.c)}
  }
  ctx.restore();
+ if(pass)alpineForeground(a,b,t);
  borderWeather(s.room,t);
  if(!atCourt()&&s.room!==tower.id&&distanceToBell()>6)airMotion(t,soundRegion());drawPassage(now);
  const hue=r.style[s.y*r.w+s.x],petal=s.phase||hue===3;

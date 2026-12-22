@@ -22,8 +22,46 @@ const test=()=>{
  function home(){}
  function update(){}
  function numberFX(){}
+ // Inspect historical states in isolation, including pre-watch fixtures.
+ function restoreLastEvent(){assert.ok(undoStack.length);recover(undoStack.pop())}
  function fireAt(x,y,r=0){let c=things.get(keyAt(x,y,r));assert.ok(c&&c.k==='camp'&&s.lit[c.id],JSON.stringify(c));backToFire(c);assert.equal(s.room,r)}
  function choose(n){assert.ok(d,n);let b=d.options.find(a=>a[0]===n);assert.ok(b,n+' '+d.title);b[1]()}
+ // Try a short sidestep or return to cover when a shadow cuts off the next
+ // tile. Preview walks on plain floor only; replay the chosen steps for real.
+ function avoid(p){
+  const blocked=()=>{const o=ambush(...p);return o&&atFoe(o).cost>0};
+  if(!blocked())return [];
+  const origin=s,seen=visible,slide=shadeSlide,oldBurst=burst;
+  const q=[[origin,[]]],visited=new Set();
+  try{
+   for(let i=0;i<q.length&&i<550;i++){
+    const [node,route]=q[i];s=node;
+    const h=s.hunt,sig=[s.x,s.y,s.lastStep,h?.id,h?.x,h?.y,h?.age%3,h?.rush].join();
+    if(visited.has(sig))continue;visited.add(sig);
+    visible=new Set();
+    for(const o of sentries.get(s.room)||[]){
+     if(Math.abs(o.x-s.x)+Math.abs(o.y-s.y)>o.reach+2)continue;
+     for(let dx=-6;dx<=6;dx++)for(let dy=-5;dy<=5;dy++){
+      const x=s.x+dx,y=s.y+dy,id=keyAt(x,y);
+      if(!visible.has(id)&&inside(x,y)&&Math.hypot(dx,dy)<=eyeRange()&&ray(x,y))visible.add(id)
+     }
+     break
+    }
+    if(route.length)huntStep(s.lastStep,false);
+    if(Math.abs(s.x-p[0])+Math.abs(s.y-p[1])===1&&!blocked())return route;
+    if(route.length>9)continue;
+    for(const [x,y]of neighbors(s.x,s.y)){
+     if(x===p[0]&&y===p[1]||!walkable(tile(x,y))||ambush(x,y))continue;
+     q.push([{...s,x,y,steps:s.steps+1,lastStep:keyAt(s.x,s.y),hunt:s.hunt&&{...s.hunt}},[...route,[x,y]]])
+    }
+   }
+  }finally{s=origin;visible=seen;shadeSlide=slide;burst=oldBurst}
+  return []
+ }
+ function waitFor(...p){
+  const line=seams.get(keyAt(...p));
+  while(crossingState(line,performance.now())?.shut)performance.wait()
+ }
  function go(x,y){
   // Prefer quiet trails, then paths with monsters that can be beaten.
   let path;
@@ -44,6 +82,15 @@ const test=()=>{
   assert.ok(path,'unreachable '+[s.room,x,y,'from',s.x,s.y,s.hp,s.atk,s.def]);
   for(let [j,p]of path.entries()){
    let k=tile(...p);assert.equal(Math.abs(s.x-p[0])+Math.abs(s.y-p[1]),1);
+   // Wait for the gap, as a player would. An interception settles at the
+   // current tile, so the original walk still has to be made afterward.
+   for(const step of avoid(p)){waitFor(...step);interact(...step);assert.deepEqual([s.x,s.y],step)}
+   waitFor(...p);
+   if(ambush(...p)){
+    const guard=ambush(...p);
+    assert.ok(!atFoe(guard).lethal,'detour required '+[s.room,s.x,s.y,p,guard.species,x,y]);
+    interact(...p);if(d)closeDialog();assert.ok(s.taken[guard.id])
+   }
    interact(...p,k==='portal'&&objectAt(...p)?.to[0]===tower.id);
    if(k==='B'){
     assert.ok(!d&&pullBell('e',0));tendBell(859);assert.ok(!d);releaseBell('e');tendBell(900);assert.ok(!d);
@@ -106,7 +153,7 @@ const test=()=>{
  start();s.atk=150;s.def=110;s.hp=s.max=420;
  for(const [r,x,y,role] of witnesses){
   const o=things.get(idAt(r,x,y)),match=contenders[role];if(!match)continue;
-  s.room=r;s.x=x;s.y=y+1;s.phase=+(role==='hunter');
+  s.room=r;s.x=x;s.y=y+1;s.phase=+(role==='hunter'||role==='digger');
   assert.ok(!inviteMatch(o));grantRelic('buckler');visitPerson(o);choose('叩盾邀戰');choose('切磋');
   assert.ok(hasRelic(match.reward)&&!s.taken[o.id]&&!s.kills);closeDialog();
   restoreLastEvent();assert.ok(!hasRelic(match.reward));s.bag=[]
@@ -136,8 +183,55 @@ const test=()=>{
  for(const id of Object.keys(relics)){
   assert.ok(grantRelic(id)&&!grantRelic(id));assert.ok(relicSource(id))
  }
- assert.equal(s.bag.length,60);
+ assert.equal(s.bag.length,63);
  console.log('V16 · four departures, camp returns, zero-kill tide and watch, powers, forge and NPC rewards passed');
+ {
+ // V17: the two inputs spend the same dial. Loading, reaching backward over
+ // a pickup and restoring the dial itself cannot create another winding.
+ start();grantRelic('watch');s.x=42;s.y=58;reveal();
+ for(let i=0;i<4;i++){checkpoint();s.keys++}
+ undo();assert.equal(watchLeft(),1);rewindTo(1);assert.equal(s.keys,1);
+ storeGame();loadStore();undo();rewindTo(0);
+ assert.equal(watchLeft(),0);assert.equal(s.keys,1);
+ interact(42,59);assert.equal(watchLeft(),2);assert.equal(undoStack.length,0);
+ start();grantRelic('watch');grantRelic('fig');s.room=ridge.id;s.x=19;s.y=40;reveal(true);
+ s.taken[idAt(0,55,61)]=1;s.discoveries.orchard=1;
+ checkpoint();s.hp=7;s.x=19;s.y=33;reveal();interact(19,32);choose('迎戰');
+ assert.deepEqual([s.room,s.x,s.y,s.hp],[ridge.id,18,39,7]);
+ assert.ok(hasRelic('fig')&&s.discoveries.orchard&&getHaul().free[1]===1);
+ assert.ok(!undoStack.length&&!s.hunt&&s.challenges[keyAt(19,32)]);
+ s.room=shore.id;assert.equal(returnFire().r,ridge.id);
+ start();s.x=93;s.y=34;reveal();interact(93,35);
+ assert.equal(s.room,shore.id);assert.ok(!s.discoveries.hemlock);
+ interact(18,7);assert.ok(s.discoveries.hemlock&&s.room===0&&s.x===93&&s.y===34);
+ interact(93,35);assert.ok(s.room===shore.id&&!s.kills);
+ start();s.room=ridge.id;s.x=15;s.y=36;reveal();
+ interact(14,36);const foe=currentHunter();assert.equal(foe.species,'prism');
+ assert.equal(ambush(13,36),foe);
+ const loot=()=>getHaul().free[foe.k]||0;
+ interact(13,36,true,true);assert.ok(!loot()&&s.x===14);
+ s.atk=120;s.def=120;interact(13,36);
+ assert.ok(!currentHunter()&&s.x===14&&s.taken[foe.id]&&loot()===1);
+ interact(13,36);assert.equal(s.x,13);
+ assert.equal(crossingState(seams.get(keyAt(10,35)),200),null);
+ start();
+ for(const [id,line] of seams){
+  const {cycle,closed,warn}=seamTypes[line.kind];
+  const peak=2*cycle-line.offset-closed/2;
+  assert.ok(crossingState(line,peak).shut);
+  assert.ok(!crossingState(line,peak-closed/2-warn/2).shut);
+  assert.ok(crossingState(line,peak-closed/2-warn/2).rise>0);
+  assert.ok(!crossingState(line,peak+closed).shut)
+ }
+ s.room=forgeLand.id;s.x=9;s.y=14;reveal();s.lastStep=keyAt(9,15);
+ const vent=seams.get(keyAt(9,13)),ventHeat=2*seamTypes.fire.cycle-vent.offset-200;
+ assert.ok(perilAt(9,13,ventHeat,false));assert.equal(s.y,15);assert.equal(s.hp,160);
+ grantRelic('frostglass');assert.ok(!perilAt(9,13,ventHeat,false));
+ start();s.x=93;s.y=34;grantRelic('knot');interact(93,33);
+ assert.ok(wardQuiet(things.get(keyAt(92,35))));s.steps+=14;
+ assert.ok(!wardQuiet(things.get(keyAt(92,35))));
+ console.log('V17 · camp, rewind charges, living shadows, five terrain cycles, bell knot and two-way passage passed');
+ }
  if(relicsOnly)return;
  // V14. Every individual must share its species row with its neighbours,
  // even on a return trip at the other end of the world.
@@ -203,12 +297,12 @@ const test=()=>{
  const frail=encounter();assert.ok(!s.challenges);closeDialog();
  s.hp=s.max;s.atk=90;assert.deepEqual(encounter(),frail);closeDialog();
  s.atk=10;s.hp=1;encounter();choose('迎戰');
- assert.ok(!modal&&s.challenges[keyAt(55,61)]);assert.deepEqual([s.x,s.y,s.hp,s.kills,undoStack.length],[55,60,1,0,0]);
+ assert.ok(!modal&&s.challenges[keyAt(55,61)]);assert.deepEqual([s.x,s.y,s.hp,s.kills,undoStack.length],[...campLanding(things.get(START)),1,0,0]);
  assert.ok(!getHaul().total[1]);assert.ok(pastResult(duel('1',55,61)).includes('敗退'));
  for(const o of habitats['1'])assert.ok(insight(o)>0&&observation(o)[1].includes('血 23'));
  assert.equal(insight(duel('1',45,61)),0);assert.ok(!concealed.test(fieldCard(duel('1',55,61))));
  assert.equal(duel('1',55,61).hp,duel('1',16,18,s.gear,9).hp);
- s.atk=100;s.hp=s.max;interact(55,61);choose('迎戰');assert.equal(s.kills,1);assert.equal(s.hp,s.max);
+ s.x=55;s.y=60;s.atk=100;s.hp=s.max;interact(55,61);choose('迎戰');assert.equal(s.kills,1);assert.equal(s.hp,s.max);
  s.x=45;s.y=60;reveal();go(45,61);assert.equal(getHaul().total[1],2);
  assert.ok(fieldGuide('moss').some(o=>o.x===45));
  restoreLastEvent();assert.equal(getHaul().total[1],1);assert.ok(insight(duel('1',45,61)));
@@ -229,7 +323,7 @@ const test=()=>{
  const hound=()=>atFoe(keeperDog);
  assert.ok(hound().pass&&!fieldCard(hound(),true).includes('盲側'));
  assert.equal(foundField('8',hound().field),false);
- interact(72,51,true);assert.ok(!modal&&atlas.ways.tail);assert.equal(s.x,72);assert.equal(s.y,51);
+ interact(72,51,true);choose('和平借道');assert.ok(!modal&&atlas.ways.tail);assert.equal(s.x,72);assert.equal(s.y,51);
  assert.equal(s.kills,0);assert.ok(!getHaul().total[8]);
  go(75,51);assert.equal(s.room,ridge.id);interact(7,16,true);assert.equal(s.room,0);
  assert.equal(s.x,74);go(70,51);assert.equal(s.hp,160);
@@ -435,21 +529,21 @@ const test=()=>{
   grantRelic('hearth');
   trip(52,61,53,58,55,65,58,52,71,59,72,58,62,50,58,70,56,73,51,71,53,76);
   trip(55,61,55,63,61,66,50,60,69,60,45,61,47,60,44,59,41,66,37,58);
-  create('sprout');create('dew');homeFire();trip(61,58);
+  create('sprout');create('dew');homeFire();trip(61,58,42,57,41,57,49,52);
   if(mirror){trip(66,58,64,58,66,60,56,57,5,11,11,13,68,53,11,7,11,21);homeFire()}
  }
- function north(){homeFire();trip(60,43,61,39,60,38,53,38,56,34,65,36,67,39,66,38,64,32);trip(9,31,23,37)}
+ function north(){homeFire();trip(60,43,61,39,60,38,53,38,56,34,65,36,67,39,66,38,64,32);trip(15,36,9,31,23,37)}
  function south(){homeFire();trip(56,76,18,11,10,12);create('brine',3)}
- function west(){homeFire();trip(36,58,31,58,28,58,30,57,6,6,5,9,14,11,11,13)}
- function east(){homeFire();trip(74,60,75,69,79,57,81,61,83,58,87,57,91,59,92,55,104,58,7,19,8,6)}
+ function west(){homeFire();if(!s.dark[keyAt(66,58)])go(66,58);trip(64,58,36,58,31,58,28,58,30,57,6,6,5,9,14,11,11,13)}
+ function east(){homeFire();trip(74,60,75,69,79,57,81,61,81,57,83,58,87,57,91,59,92,59,92,55,91,55,104,58,7,19,8,6)}
  function openings(order,mirror){
   basics(mirror);
   for(const v of order)({N:north,E:east,W:west,S:south})[v]();
-  scrap('brine');create('emberblade');homeFire();trip(58,56,59,53);create('mosscloak');
+  fireAt(32,59);hunt(36,58);fireAt(88,59);hunt(83,58);scrap('brine');create('emberblade');homeFire();trip(58,56,59,53);create('mosscloak');
  }
  function gather(){
-  fireAt(58,38);trip(46,37,49,37,75,32,73,38,78,35,93,29,99,29,87,26,97,31,94,24);
-  homeFire();trip(66,58,64,58,68,53,11,6,11,21);
+  fireAt(58,38);trip(46,37,49,37,75,32,73,38,78,35,93,29,99,29,97,31,94,24,91,23,87,22,87,26);
+  homeFire();if(!s.dark[keyAt(66,58)])go(66,58);trip(64,58,68,53,11,6,11,21);
   fireAt(32,59);trip(35,65,43,51,23,66,21,57,13,65,15,54,15,66,8,65);
   trip(30,16);
   fireAt(88,59);trip(86,65,97,60,90,59,90,56);
@@ -619,4 +713,5 @@ const test=()=>{
 
  console.log('All tests passed.')
 };
-new Function('assert','relicsOnly',rules+'\n'+test.toString().slice(5,-1))(assert,process.argv.includes('--relics'))
+let clock=0;
+new Function('assert','relicsOnly','performance',rules+'\n'+test.toString().slice(5,-1))(assert,process.argv.includes('--relics'),{now:()=>clock,wait:()=>clock+=80})

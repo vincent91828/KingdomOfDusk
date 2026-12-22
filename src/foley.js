@@ -1,7 +1,7 @@
 // The mixer shares one local output. Layers and events have independent gains.
 function soundRegion(){
  const r=rooms[s.room],h=r.style[s.y*r.w+s.x];
- if(r===ridge)return 'snow';
+ if(snowCountry(r))return 'snow';
  if(r===forest||r===hut||(!s.room&&[0,3].includes(h)))return 'woods';
  if(r===forgeLand||r===ash||h===8)return 'kiln';
  if(r===wharf||r===sea||r===loft||r===shore||h===6||!s.room&&s.y>=74)return 'coast';
@@ -35,7 +35,7 @@ function surfaceSound(){
  const r=rooms[s.room],k=ground(s.x,s.y);
  if(k==='mist'||watery(k))return 'splash';
  if(k==='-'||[2,3,6].includes(s.room))return 'wood';
- if(r===ridge)return 'snow';
+ if(snowCountry(r))return 'snow';
  if(k==='.'&&[0,1,3,6,11].includes(r.style[s.y*r.w+s.x]))return 'grass';
  return 'sole'
 }

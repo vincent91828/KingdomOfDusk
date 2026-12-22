@@ -29,7 +29,7 @@ function cableRide(o){
 // Sound ages by footsteps. A forked hound directs both muzzles at the
 // sound, leaving an approach across or behind its gaze.
 function resonate(o){
- checkpoint();s.echo={r:o.r,x:o.x,y:o.y,phase:s.phase,until:s.steps+10};
+ checkpoint();s.echo={r:o.r,x:o.x,y:o.y,phase:s.phase,until:s.steps+(hasRelic('knot')?14:10)};
  flash(o.x,o.y,'#ffdf9b');fx('copper');sceneryEvent('tide',o.x,o.y);
  reveal();update();storeGame()
 }

@@ -3,7 +3,7 @@
 const BW=480,BH=196,floorY=151;
 function battleBiome(d){
  const r=rooms[d.r],h=r.style[(d.y??s.y)*r.w+(d.x??s.x)];
- if(r===ridge)return 'snow';
+ if(snowCountry(r))return 'snow';
  if(r===forgeLand)return 'mine';
  if(r===forest)return 'grove';
  if(r===sea)return 'lake';

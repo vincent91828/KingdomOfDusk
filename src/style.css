@@ -572,3 +572,7 @@ aside{padding:1.05em 1em;gap:.55em}
  #dialog.reliquary{padding:1.3em 1em}
  .memoryRow{flex-wrap:wrap}
 }
+#winding{font-size:.68em;color:#96e6ff;letter-spacing:.08em}
+#look strong.hostile{color:#ff9b84}#look strong.sheltered{color:#88efd6}
+
+.legend .sheltered{color:#80efd4}
