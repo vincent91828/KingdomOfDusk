@@ -326,12 +326,12 @@ function uplandObject(o,a,b,t){
   }
   return true
  }
- if(o.trail&&style==='door'){
+ if(o.trailDoor&&style==='door'){
   box(a-11,b-9,22,25,'#4b2b33');box(a-8,b-7,16,21,'#251c31');
   box(a-6,b-5,10,19,'#98593b');box(a+5,b-5,2,19,'#fbc56d');box(a-11,b+13,22,3,'#ffbf7c');
   star(a+1,b+4,honey);glow(a+7,b+7,19,'#ff9942',.33);return true
  }
- if(!o.trail||style==='mountain'||style==='out')return false;
+ if(!o.trailDoor||style==='mountain'||style==='out')return false;
  disk(a,b+3,15,11,'#11243b');
  for(let i=0;i<4;i++)box(a-8-i,b-2+i*4,16+2*i,3,['#755951','#bf8859','#dfb078','#ffe0a3'][i]);
  if(style==='sails'){

@@ -59,7 +59,9 @@ function changeFreight(o){
 // Only the dusk basin drains. High water can always be revisited at the
 // shore mirror. Both exits and the glass land above the high-water line.
 const lakeLow=()=>!!s.discoveries.sluice&&!s.phase;
-const lakeHouses=[[14,15],[18,11],[22,15]];
+// Each house blocks three columns, including the row above its door.
+// Keep the cache at (13,14) on the street even after it has been collected.
+const lakeHouses=[[15,15],[18,11],[22,15]];
 {
  const r=mere;
  rect(r,4,6,30,17,'.');rect(r,8,9,21,11,'~',6);

@@ -234,9 +234,9 @@ function challenges(){
  return Object.keys(s.challenges||{}).map(id=>things.get(+id)).filter(o=>o?.profile&&!s.taken[o.id]&&!s.spared[o.id])
  .sort((a,b)=>Number(b.r===s.room)-Number(a.r===s.room)||a.r-b.r||a.y-b.y||a.x-b.x)
 }
-function nearestCamp(o){
- const dist=p=>Math.hypot(o.x-p.x,o.y-p.y);
- return camps.filter(c=>c.r===o.r&&s.lit[c.id]).sort((a,b)=>dist(a)-dist(b))[0]
+function nearestCamp(room,x,y){
+ const dist=p=>Math.hypot(x-p.x,y-p.y);
+ return camps.filter(c=>c.r===room&&s.lit[c.id]).sort((a,b)=>dist(a)-dist(b))[0]
 }
 function crossingHint(k){
  return ({nettle:'毒傷逐輪上升，無視防禦。千葉衣可以解毒。',rime:'甲片極厚，試試南海的鹽晶。',scarab:'每次連咬兩下，北方的護甲能擋下兩次傷害。',skate:'牠會先攻。',4:'攻擊不足時，可先往東找武器，或向南尋找穿甲飾品。'})[k]

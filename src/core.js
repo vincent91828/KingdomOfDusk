@@ -79,7 +79,7 @@ function campLanding(camp){
 }
 function returnFire(){
  const last=things.get(s.fireside),village=things.get(START);
- return nearestCamp(s)||(last&&s.lit[last.id]?last:village)
+ return nearestCamp(s.room,s.x,s.y)||(last&&s.lit[last.id]?last:village)
 }
 function restAt(o){
  s.fireside=o.id;
@@ -234,7 +234,7 @@ function focusInfo(x,y){
  if(!nowVisible(x,y))return null;
  let k=tile(x,y),o=objectAt(x,y);
  if(k==='mimic'&&!s.seen[o.id])return ['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'];
- if(o?.trail)return [o.name,''];
+ if(o?.trailDoor)return [o.name,''];
  if(frontierWorks.has(k))return worksFocus(o);
  if(highlandObjects.has(k))return uplandFocus(o);
  if(['sunMirror','sunMouth','sunPort','irisGate','northGlass','northReturn'].includes(k))return northFocus(o);

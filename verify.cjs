@@ -108,6 +108,41 @@ const test=()=>{
  function trip(...route){for(let i=0;i<route.length;i+=2)go(route[i],route[i+1])}
  function status(n){console.log(n,JSON.stringify({room:s.room,phase:s.phase,hp:s.hp,max:s.max,atk:s.atk,def:s.def,relics:s.bag.length,marks:s.marks.length,kills:s.kills,steps:s.steps}))}
  function start(){s=newState();modal=false;d=null;playing=true;loaded=true;undoStack=[];atlas={};pins={};reveal()}
+ // The last fire visited may be in a different room. Return to the nearest
+ // lit camp in this room first, even when the approach was from the far end.
+ for(const phase of [0,1]){
+  start();s.room=cleft.id;s.phase=phase;s.x=7;s.y=22;reveal(true);
+  const west=things.get(keyAt(6,21));
+  assert.equal(s.fireside,west.id);
+  backToFire(things.get(START));assert.equal(s.fireside,START);
+  moveWorld(highPass.id,48,16,phase);interact(48,17);assert.equal(s.room,cleft.id);
+  trip(34,22);s.hp=1;interact(33,22);choose('迎戰');
+  assert.deepEqual([s.room,s.x,s.y,s.phase,s.hp,s.fireside],[cleft.id,...campLanding(west),0,1,west.id]);
+  assert.equal(s.kills,0);assert.ok(!undoStack.length);
+  // With both camps lit, distance wins. With none lit, use the last fire.
+  const north=things.get(idAt(ridge.id,21,17)),south=things.get(idAt(ridge.id,18,40));
+  s.lit[north.id]=s.lit[south.id]=1;
+  moveWorld(ridge.id,19,20,phase);assert.equal(returnFire().id,north.id);
+  moveWorld(ridge.id,19,38,phase);assert.equal(returnFire().id,south.id);
+  moveWorld(lodge.id,11,13,phase);assert.equal(returnFire().id,west.id)
+ }
+ // A drained lake must leave real floor under both caches after pickup.
+ start();grantRelic('watch');moveWorld(mere.id,6,15,0);interact(7,15);
+ trip(6,13,13,13);interact(13,14);
+ const petals=()=>getHaul().total.nettle||0;
+ assert.equal(petals(),1);storeGame();loadStore();
+ assert.deepEqual([s.x,s.y],[13,14]);assert.ok(walkable(tile(s.x,s.y)));
+ undo();assert.equal(petals(),0);assert.equal(tile(13,14),'cache');
+ interact(13,14);interact(13,13);interact(13,14);assert.equal(petals(),1);
+ trip(13,13,20,13,20,11);assert.ok(walkable(tile(s.x,s.y)));
+ // Check the actual return squares, including the back of the throne.
+ const trails=portals.filter(o=>o.trailDoor);assert.equal(trails.length,26);
+ for(const phase of [0,1])for(const exit of trails){
+  start();moveWorld(...exit.to,phase);
+  assert.ok(walkable(tile(s.x,s.y)),exit.name+' landing');
+  assert.ok(neighbors(s.x,s.y).some(([x,y])=>objectAt(x,y)?.to?.[0]===exit.r),exit.name+' return')
+ }
+ console.log('V19.1 · local defeat, camp priority, lake cache, reload and trail landings passed');
  // V15. Only the learned powers may change the rules, never a menu visit.
  // Four new journeys, each walking out from the village and returning by fire.
  for(const [x,y,loot] of [[62,50,''],[72,58,''],[47,60,'fig'],[58,70,'']]){

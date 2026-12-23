@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>暮鐘之國 · V19 斷劍橋的兩端</title>
+<title>暮鐘之國 · V19.1 斷劍橋的兩端</title>
 <style id="visuals">
 :root{color-scheme:dark;--gold:#f1d39a;--soft:#b8c9df;--ink:#091323;--hair:#b69b64a6;--serif:'Noto Serif TC','Songti TC','Source Han Serif TC','Noto Serif CJK TC',PMingLiU,serif;--s:min(1vw,1.6vh)}
 *{box-sizing:border-box}
@@ -601,7 +601,7 @@ aside{padding:1.05em 1em;gap:.55em}
 </svg>
 <h1>暮鐘之國</h1>
 <div class="subtitle">Kingdom of Dusk</div>
-<div class="chapter">斷劍橋的兩端　·　V19</div>
+<div class="chapter">斷劍橋的兩端　·　V19.1</div>
 <nav id="mainNav">
 <button id="play" class="ornate"><span id="playtext">開始旅程</span></button>
 <button id="newTitle" hidden>新的旅程</button>
@@ -1734,9 +1734,9 @@ function challenges(){
  return Object.keys(s.challenges||{}).map(id=>things.get(+id)).filter(o=>o?.profile&&!s.taken[o.id]&&!s.spared[o.id])
  .sort((a,b)=>Number(b.r===s.room)-Number(a.r===s.room)||a.r-b.r||a.y-b.y||a.x-b.x)
 }
-function nearestCamp(o){
- const dist=p=>Math.hypot(o.x-p.x,o.y-p.y);
- return camps.filter(c=>c.r===o.r&&s.lit[c.id]).sort((a,b)=>dist(a)-dist(b))[0]
+function nearestCamp(room,x,y){
+ const dist=p=>Math.hypot(x-p.x,y-p.y);
+ return camps.filter(c=>c.r===room&&s.lit[c.id]).sort((a,b)=>dist(a)-dist(b))[0]
 }
 function crossingHint(k){
  return ({nettle:'毒傷逐輪上升，無視防禦。千葉衣可以解毒。',rime:'甲片極厚，試試南海的鹽晶。',scarab:'每次連咬兩下，北方的護甲能擋下兩次傷害。',skate:'牠會先攻。',4:'攻擊不足時，可先往東找武器，或向南尋找穿甲飾品。'})[k]
@@ -2981,7 +2981,7 @@ const royalGuard=idAt(ridge.id,19,9);
 const crownOpen=()=>s.taken[royalGuard]||s.discoveries.northSeal;
 function newTrail(a,x,y,b,u,v,style='trail',name=b.title){
  rect(a,x,y,1,1,'+');
- return door(a,x,y,style,b,u,v,{name,trail:true})
+ return door(a,x,y,style,b,u,v,{name,trailDoor:true})
 }
 function trailFoes(r,...sites){
  for(const [x,y,id] of sites){
@@ -3231,7 +3231,9 @@ function changeFreight(o){
 // Only the dusk basin drains. High water can always be revisited at the
 // shore mirror. Both exits and the glass land above the high-water line.
 const lakeLow=()=>!!s.discoveries.sluice&&!s.phase;
-const lakeHouses=[[14,15],[18,11],[22,15]];
+// Each house blocks three columns, including the row above its door.
+// Keep the cache at (13,14) on the street even after it has been collected.
+const lakeHouses=[[15,15],[18,11],[22,15]];
 {
  const r=mere;
  rect(r,4,6,30,17,'.');rect(r,8,9,21,11,'~',6);
@@ -5989,7 +5991,7 @@ function campLanding(camp){
 }
 function returnFire(){
  const last=things.get(s.fireside),village=things.get(START);
- return nearestCamp(s)||(last&&s.lit[last.id]?last:village)
+ return nearestCamp(s.room,s.x,s.y)||(last&&s.lit[last.id]?last:village)
 }
 function restAt(o){
  s.fireside=o.id;
@@ -6144,7 +6146,7 @@ function focusInfo(x,y){
  if(!nowVisible(x,y))return null;
  let k=tile(x,y),o=objectAt(x,y);
  if(k==='mimic'&&!s.seen[o.id])return ['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'];
- if(o?.trail)return [o.name,''];
+ if(o?.trailDoor)return [o.name,''];
  if(frontierWorks.has(k))return worksFocus(o);
  if(highlandObjects.has(k))return uplandFocus(o);
  if(['sunMirror','sunMouth','sunPort','irisGate','northGlass','northReturn'].includes(k))return northFocus(o);
@@ -6659,7 +6661,7 @@ function retryDialog(){
  const list=challenges();
  let html='<p class="small">曾經折返的地方。可從附近的營火再出發。</p><div class="retryList">';
  for(const o of list){
-  let c=nearestCamp(o);
+  const c=nearestCamp(o.r,o.x,o.y);
   html+='<div class="retryItem">'+pix('enemy:'+o.species)+'<div><strong>'+o.profile[0]+'</strong><small>'+bearingLabel(o)+'　'+o.x+' · '+o.y+'</small></div><div class="retryTools">'+(c?'<button data-go="'+c.id+'">'+icon('flame')+c.name+'</button>':'')+'</div></div>'
  }
  html+='</div>';
@@ -10305,12 +10307,12 @@ function uplandObject(o,a,b,t){
   }
   return true
  }
- if(o.trail&&style==='door'){
+ if(o.trailDoor&&style==='door'){
   box(a-11,b-9,22,25,'#4b2b33');box(a-8,b-7,16,21,'#251c31');
   box(a-6,b-5,10,19,'#98593b');box(a+5,b-5,2,19,'#fbc56d');box(a-11,b+13,22,3,'#ffbf7c');
   star(a+1,b+4,honey);glow(a+7,b+7,19,'#ff9942',.33);return true
  }
- if(!o.trail||style==='mountain'||style==='out')return false;
+ if(!o.trailDoor||style==='mountain'||style==='out')return false;
  disk(a,b+3,15,11,'#11243b');
  for(let i=0;i<4;i++)box(a-8-i,b-2+i*4,16+2*i,3,['#755951','#bf8859','#dfb078','#ffe0a3'][i]);
  if(style==='sails'){
@@ -10566,10 +10568,10 @@ function worksObject(o,a,b,t){
    disk(a,b-13,8,8,honey);disk(a,b-14,5,5,ink);
    if(!s.discoveries.hawser)glow(a,b-11,24,'#fff8a6',.5)
   }
- }else if(o.trail&&style==='track')freightCart(a,b+5,t);
- else if(o.trail&&style==='conch'){
+ }else if(o.trailDoor&&style==='track')freightCart(a,b+5,t);
+ else if(o.trailDoor&&style==='conch'){
   disk(a,b+3,13,11,'#225075');skiff(a,b+3,32,t);star(a,b-10,honey,2)
- }else if(o.trail&&style==='reeds'){
+ }else if(o.trailDoor&&style==='reeds'){
   disk(a,b+5,15,8,'#236384');
   for(let i=0;i<5;i++)lakePost(a-8+i*4,b+10-i*4,t);
   for(const j of [-12,8,12]){
@@ -11408,7 +11410,7 @@ const score=(()=>{
 })();
 
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V19 斷劍橋的兩端</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V19.1 斷劍橋的兩端</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -11416,7 +11418,7 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V19'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V19.1'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){

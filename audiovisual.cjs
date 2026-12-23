@@ -132,6 +132,25 @@ const trailTest=()=>{
    draw()
   }
  };
+ // Moving enemies also have a path. Their names and learned stats must
+ // come from the same observation as a stationary encounter.
+ s=newState();atlas={};
+ for(const o of groveFolk){
+  for(const index of [0,1]){
+   s.roam[o.id]={index,dir:1};at(L,o.x+1,o.y);
+   assert.deepEqual(focusInfo(o.x,o.y),observation(o));
+   recordStudy(atFoe(o));target=[o.x,o.y];updateLook();
+   assert.ok($('look').innerHTML.includes(o.profile[0])&&$('look').innerHTML.includes(baseNumbers(o)));
+   assert.equal(uplandObject(o,0,0,0),false)
+  }
+ }
+ for(const layer of [0,1]){
+  for(const o of portals.filter(p=>p.trailDoor)){
+   s=newState();s.phase=layer;s.room=o.r;
+   at(rooms[o.r],...neighbors(o.x,o.y).find(p=>walkable(tile(...p))));
+   assert.equal(focusInfo(o.x,o.y)?.[0],o.name)
+  }
+ }
  for(const layer of [0,1]){
   s=newState();s.phase=layer;undoStack=[];atlas={};reveal();
   walk(60,54,59,54);interact(58,54);assert.equal(s.room,downs.id);draw();

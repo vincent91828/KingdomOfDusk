@@ -4,9 +4,18 @@
 
 ## 現在
 
-V19「斷劍橋的兩端」完成。下次從 [ROADMAP.md](ROADMAP.md) 的 V20 開始。先檢查 src/outlands.js 的 lakeLow、worksGround、兩座秤橋和交班臺，配合 src/outlandsArt.js 的 lakeside 與 src/core.js 的地圖快取，規劃東礦抽水和西堤水門各自造成的變化。V19 的西堤水門能單獨露出舊街，東礦目前還不影響湖面。保留原路和鏡子旁的高地。
+V19.1 已修正營火、魔物名稱和棲鐘湖舊街。下次從 [ROADMAP.md](ROADMAP.md) 的 V20 開始。先檢查 src/outlands.js 的 lakeLow、worksGround、兩座秤橋和交班臺，配合 src/outlandsArt.js 的 lakeside 與 src/core.js 的地圖快取，規劃東礦抽水和西堤水門各自造成的變化。V19 的西堤水門能單獨露出舊街，東礦目前還不影響湖面。保留原路和鏡子旁的高地。
 
-以私人網站的原始碼為準。2026-12-23 發布前比對 GitHub main 仍為 652fba3（V18）。自動審核拒絕上傳完整遊戲至私人 GitHub，原因是本次未明確授權該目的地且未確認為受信任的組織儲存。日後若取得授權，需一併同步 V18.1 與 V19，排除代管設定和玩家資料。
+### V19.1 紀錄
+
+2026-12-23。已取得玩家明確授權，將 V18.1 與 V19 的完整程式和離線遊戲同步至私人 GitHub main 8da1d4d。比對網站 f66078c，排除 .openai/hosting.json 後兩邊的 Git 樹及遊戲檔案相同。
+
+- src/core.js、frontier.js、dialogs.js 改為明確傳入地圖與座標。原先戰敗時使用玩家的 r 查詢，但玩家位置記在 room。重現從雪線驛站進斷劍峽谷，戰敗後誤回暮溪村。現已能回斷劍西營，也測過同區多個營火和區內無火的情況。
+- src/highlands.js、highlandsArt.js、outlandsArt.js 與 core.js 分開入口和移動路徑的欄位。先前青苔史萊姆、月芽史萊姆與巡林骨兵的懸停名稱為 undefined，現在再次移動後仍顯示魔物名稱與已學會的情報。
+- src/outlands.js 讓棲鐘湖西屋與寶箱錯開。放水後取走 (13,14) 的浸水花瓣，原本會站在 H 牆格。保留寶箱 ID，調整房屋和碰撞格，撿取、讀檔、回溯、再走過不會多領。
+- node verify.cjs 和 node audiovisual.cjs --v19 通過。兩個時代共檢查 26 個新出入口的落點和回程，保留八種跨區通關順序、35 件鍛造和 12,600 次傷害推算。
+- 修正階段原始碼 a093b94，程式快照 20261223-205944-b0493a9ecf780099，dist/index.html 的 Git blob 為 bc3c4ebbb06cf5ea42828c1a7d3bb6d34bb94d0a。node portable.cjs、node audiovisual.cjs、--v16、--v18 和 --v181 皆通過。離線進度測試涵蓋貨運井兩座秤橋、湖堤水門、引繩及北線各機關。
+- 桌面瀏覽器使用獨立測試進度。1 HP 在候雪臺落敗，地圖顯示黃昏的斷劍峽谷 (6,20)。湖底舊街取花後折返 (13,14)，回溯至 (13,13) 再撿，素材袋仍為瘴花髓 ×1。滑鼠指向青苔史萊姆顯示正確名稱。檢查後移除臨時存檔與連結，重新打包比對遊戲內容相同。未實測手機觸控或完整探索時長。
 
 ### V19 紀錄
 

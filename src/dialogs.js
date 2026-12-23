@@ -171,7 +171,7 @@ function retryDialog(){
  const list=challenges();
  let html='<p class="small">曾經折返的地方。可從附近的營火再出發。</p><div class="retryList">';
  for(const o of list){
-  let c=nearestCamp(o);
+  const c=nearestCamp(o.r,o.x,o.y);
   html+='<div class="retryItem">'+pix('enemy:'+o.species)+'<div><strong>'+o.profile[0]+'</strong><small>'+bearingLabel(o)+'　'+o.x+' · '+o.y+'</small></div><div class="retryTools">'+(c?'<button data-go="'+c.id+'">'+icon('flame')+c.name+'</button>':'')+'</div></div>'
  }
  html+='</div>';

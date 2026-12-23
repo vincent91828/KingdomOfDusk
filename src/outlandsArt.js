@@ -235,10 +235,10 @@ function worksObject(o,a,b,t){
    disk(a,b-13,8,8,honey);disk(a,b-14,5,5,ink);
    if(!s.discoveries.hawser)glow(a,b-11,24,'#fff8a6',.5)
   }
- }else if(o.trail&&style==='track')freightCart(a,b+5,t);
- else if(o.trail&&style==='conch'){
+ }else if(o.trailDoor&&style==='track')freightCart(a,b+5,t);
+ else if(o.trailDoor&&style==='conch'){
   disk(a,b+3,13,11,'#225075');skiff(a,b+3,32,t);star(a,b-10,honey,2)
- }else if(o.trail&&style==='reeds'){
+ }else if(o.trailDoor&&style==='reeds'){
   disk(a,b+5,15,8,'#236384');
   for(let i=0;i<5;i++)lakePost(a-8+i*4,b+10-i*4,t);
   for(const j of [-12,8,12]){

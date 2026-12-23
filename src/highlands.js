@@ -9,7 +9,7 @@ const royalGuard=idAt(ridge.id,19,9);
 const crownOpen=()=>s.taken[royalGuard]||s.discoveries.northSeal;
 function newTrail(a,x,y,b,u,v,style='trail',name=b.title){
  rect(a,x,y,1,1,'+');
- return door(a,x,y,style,b,u,v,{name,trail:true})
+ return door(a,x,y,style,b,u,v,{name,trailDoor:true})
 }
 function trailFoes(r,...sites){
  for(const [x,y,id] of sites){
