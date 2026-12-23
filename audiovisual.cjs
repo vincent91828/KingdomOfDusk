@@ -35,7 +35,52 @@ class AudioContext{
   return {duration:n/hz,getChannelData:()=>wave}
  }
 }
-const runtime=js.slice(0,js.indexOf('let lastFrame='));
+const hotfix=process.argv.includes('--v181');
+const runtime=js.slice(0,js.indexOf(hotfix?"for(let el of document.querySelectorAll('[data-dir]'))":'let lastFrame='));
+// Re-enter both underground fires from the walking loop after forging.
+// Keep the real map, door, and frame handlers in this small regression.
+const campTest=()=>{
+ playing=loaded=true;sound=false;
+ Object.assign($('mini'),{width:220,height:80});
+ Object.assign($('chartMap'),{width:880,height:440});
+ let nextFrame;
+ requestAnimationFrame=fn=>{nextFrame=fn};
+ for(const [x,y] of [[54,28],[15,33]]){
+  s=newState();atlas={};undoStack=[];
+  Object.assign(s,{room:deep.id,x,y,bag:['file']});
+  s.taken[idAt(0,55,61)]=1;reveal(true);
+  assert.ok(byFire());forgeUI('forge','sprout');
+  assert.ok(commitGear('craft','sprout',0));closeDialog();
+  held='N';repeatAt=0;run(lastFrame+400);
+  assert.ok(modal&&$('copy').innerHTML.includes('chartMap'));
+  assert.equal(held,'');closeDialog();
+  held='S';repeatAt=0;nextFrame(lastFrame+400);stopWalk();
+  assert.equal(s.y,y+1);assert.equal(s.gear[0],'sprout')
+ }
+ Object.assign(s,{x:64,y:37,keys:2});reveal();
+ autoPath=[[65,37]];lastClick=0;nextFrame(lastFrame+400);
+ assert.equal($('heading').textContent,'金鎖門');
+ const click=(control,down=true)=>{
+  let blocked=false;
+  control.closest=()=>null;
+  const ev={target:control,detail:1,pointerId:9,stopImmediatePropagation(){blocked=true},preventDefault(){}};
+  if(down)startDialogPress(ev);
+  finishDialogPress(ev);
+  if(!blocked)control.onclick?.();
+  return blocked
+ };
+ const button=$('choices').firstElementChild;
+ assert.ok(click($('veil'),false));assert.ok(click(button,false));
+ click($('veil'));assert.ok(modal);assert.equal(s.keys,2);
+ closeDialog();assert.equal(tile(65,37),'g');
+ interact(65,37);const use=$('choices').firstElementChild;
+ assert.ok(!click(use));use.onclick();
+ assert.equal(s.keys,1);assert.equal(s.x,65);assert.ok(!modal&&walkable(tile(65,37)));
+ mapDialog();click($('veil'));assert.ok(!modal);
+ assert.equal(drawDepth(),0);
+ console.log('V18.1 · both camp maps, walking after crafting, gate dismissal and single key use passed')
+};
+
 // Focused entry point for the switchback, its shared sight/cursor camera
 // and its one-way changes. No long route or audio run is required.
 const passTest=()=>{
@@ -67,6 +112,94 @@ const passTest=()=>{
  throughNorth('copy');at(14,12);interact(14,11);draw();assert.equal(tile(14,10),'r');
  at(8,15);interact(8,16);assert.equal(s.room,priory.id);
  console.log('V18 · pass, windbreak, lights, basket, priory and both villages passed')
+};
+// Walk individual squares. The route starts in the village with no gear,
+// bypasses the guards on foot, and returns across the restored deck.
+const trailTest=()=>{
+ playing=loaded=true;sound=false;
+ Object.assign($('mini'),{width:220,height:80});
+ const draw=(dt=150)=>{paintGame(advance(dt));assert.equal(drawDepth(),0)};
+ const at=(r,x,y)=>{moveWorld(r.id,x,y,s.phase);draw()};
+ const walk=(...list)=>{
+  for(let n=0;n<list.length;n+=2){
+   const x=list[n],y=list[n+1];assert.ok(x===s.x||y===s.y);
+   while(x!==s.x||y!==s.y){
+    const p=[s.x+Math.sign(x-s.x),s.y+Math.sign(y-s.y)];
+    advance(142);interact(...p);
+    assert.deepEqual([s.x,s.y],p,[here(),tile(...p),s.x,s.y,'towards',x,y].join(' '));
+    assert.ok(!modal)
+   }
+   draw()
+  }
+ };
+ for(const layer of [0,1]){
+  s=newState();s.phase=layer;undoStack=[];atlas={};reveal();
+  walk(60,54,59,54);interact(58,54);assert.equal(s.room,downs.id);draw();
+  walk(13,13);interact(13,12);assert.equal(ground(24,13),'-');draw();draw(700);
+  walk(17,13,17,12,22,12,22,8,28,8,28,9,36,9,36,10);
+  interact(37,10);assert.equal(s.room,birches.id);
+  walk(7,28,7,22,7,21,8,21,8,15,9,15,9,8,10,8,10,7);
+  interact(10,6);assert.equal(s.room,lodge.id);
+  walk(11,12,14,12);interact(15,12);assert.equal(s.room,cleft.id);draw();
+  interact(10,4);assert.equal(s.room,lodge.id);interact(15,12);
+  walk(12,5,12,10,8,10,8,16,16,16);interact(17,16);assert.equal(s.x,16);
+  walk(8,16,8,10,12,10,12,5,15,5,21,5,28,5,28,9,32,9,32,12,26,12,26,16,22,16);
+  interact(22,15);draw();draw(620);assert.ok(s.discoveries.span&&walkable(tile(18,16)));
+  walk(16,16,26,16,26,23,34,23);interact(35,23);assert.equal(s.room,highPass.id);
+  interact(48,17);assert.equal(s.room,cleft.id);
+  walk(26,23,26,16,9,16,9,23,7,23);interact(7,24);assert.equal(s.room,birches.id);
+  walk(36,10,29,10,29,12,28,12,28,16,25,16,25,17,17,17,17,16,17,22,18,22,18,28,6,28);
+  interact(5,28);walk(36,9,22,9,22,14,17,14,17,13,6,13);
+  interact(6,14);assert.deepEqual([s.room,s.x,s.y,s.phase,s.kills],[0,59,54,layer,0]);
+  at(priory,20,7);interact(21,7);assert.equal(s.room,icewalk.id);
+  walk(7,10,7,17,15,17,16,17,16,16,23,16,23,10);
+  s.keys=1;interact(24,10);assert.equal($('choices').firstElementChild.textContent,'先離開');closeDialog();
+  grantRelic('watch');s.keys=2;interact(24,10);const pay=$('choices').firstElementChild.onclick;
+  pay();pay();assert.ok(s.keys===0&&crownOpen());draw();
+  undo();assert.ok(s.keys===2&&!crownOpen());interact(24,10);$('choices').firstElementChild.onclick();
+  walk(25,10);interact(26,10);assert.equal(s.room,ridge.id);assert.ok(!s.taken[royalGuard]);
+  interact(14,7);assert.equal(s.room,icewalk.id);
+  delete s.discoveries.northSeal;s.taken[royalGuard]=1;assert.ok(walkable(tile(24,10)));
+  const first=()=>duel('2',58,56,s.gear,0).beats[0].damage;
+  const normal=first();grantRelic('floe');assert.equal(first(),Math.floor(normal/2))
+ }
+ for(const layer of [0,1]){
+  s=newState();s.phase=layer;atlas={};undoStack=[];grantRelic('watch');
+  at(forgeLand,5,14);interact(5,13);assert.equal(s.room,haulway.id);draw();
+  walk(10,11,11,11);assert.ok(!walkable(tile(15,7)));
+  interact(11,10);assert.equal(freightAim(),2);interact(11,12);draw();draw(420);draw(580);
+  assert.ok(deckHeld(2)&&!deckHeld(1));interact(11,10);assert.equal(freightAim(),2);
+  walk(10,11,10,15,20,15);interact(20,16);walk(10,15,10,11,11,11);
+  interact(11,12);draw();draw(1020);assert.ok(!s.freight&&deckHeld(2)&&!freightThrough());
+  interact(11,10);interact(11,12);draw(1200);walk(10,11,10,7,20,7);
+  interact(20,6);assert.ok(freightThrough());undo();assert.ok(!freightThrough());interact(20,6);
+  walk(23,7,23,11,27,11);interact(28,11);assert.equal(s.room,forgeLand.id);interact(24,13);
+  walk(23,11,23,7,10,7,10,11,5,11);interact(4,11);assert.equal(s.room,forgeLand.id);
+  at(forest,42,24);interact(42,25);assert.equal(s.room,mere.id);
+  walk(32,13,31,13,31,7,23,7,23,8,19,8,19,7,13,7,6,7,6,15);
+  assert.equal(ground(13,13),'~');interact(7,15);draw();assert.equal(lakeLow(),!layer);
+  undo();assert.ok(!s.discoveries.sluice);interact(7,15);
+  if(!layer){
+   walk(6,13,19,13,19,16);assert.equal(tile(20,11),'cache');interact(19,17);
+   walk(20,16,20,18,29,18,31,18,31,11);interact(30,11);walk(31,12,32,12);interact(32,11);
+   assert.ok(s.phase&&!lakeLow()&&!objectAt(20,11)&&ground(25,18)==='-');draw();
+   interact(32,11);assert.ok(lakeLow());walk(32,15);interact(33,15)
+  }else{
+   walk(6,14,5,14);interact(4,14);assert.equal(s.room,forest.id)
+  }
+  at(sea,16,7);interact(15,7);assert.equal(s.room,headland.id);walk(15,9);
+  for(const i of [0,2,1]){
+   const {x,moor}=landfalls[i];walk(moor,9,moor,12);interact(moor,13);draw();
+   assert.deepEqual([s.room,s.x,s.y],[skerries.id,x,17]);
+   if(i!==1){walk(x,13,x,17);interact(x,18);walk(moor,9)}
+  }
+  walk(32,10,31,10);interact(30,10);assert.ok(s.discoveries.hawser);
+  walk(32,10,32,7);interact(32,6);assert.equal(s.room,sea.id);
+  walk(19,26);interact(19,27);assert.equal(s.room,headland.id);
+  interact(25,10);assert.deepEqual([s.room,s.x,s.y,s.kills,s.phase],[sea.id,19,26,0,layer])
+ }
+ console.log('V19 · both rails, permanent catches, two water levels, three boats and return trips passed')
+ console.log('V19 · village to snowline, both ways across the gorge, wet boots, ice gate, rewind and first strike passed')
 };
 const quickTest=()=>{
  playing=true;loaded=true;s=newState();sound=false;
@@ -292,9 +425,9 @@ const test=()=>{
 };
 const names=Array.from(js.slice(js.indexOf('function render(name)'),js.indexOf('function play(name,')).matchAll(/case '(\w+)'/g),m=>m[1]);
 names.push(...Array.from(js.matchAll(/"fx_(\w+)":"/g),m=>m[1]));
-new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(process.argv.includes('--v18')?passTest:process.argv.includes('--v16')?quickTest:test)+')()')
+new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(hotfix?campTest:process.argv.includes('--v19')?trailTest:process.argv.includes('--v18')?passTest:process.argv.includes('--v16')?quickTest:test)+')()')
  (document,assert,{addEventListener:noop},AudioContext,()=>starts,names,noop,noop,noop,()=>depth,dt=>(clock+=dt));
-if(process.argv.includes('--v16')||process.argv.includes('--v18'))process.exit(0);
+if(hotfix||process.argv.includes('--v19')||process.argv.includes('--v16')||process.argv.includes('--v18'))process.exit(0);
 for(const wave of samples){
  let sum=0;
  for(const v of wave){assert.ok(Math.abs(v)<=1);sum+=v*v}

@@ -301,6 +301,21 @@ function drawHeirloom(id){
    shape('G1',2,15,10,10,21,12,19,18,11,21,3,18);shape('G3',2,15,10,10,21,12,12,18);
    for(let i=0;i<5;i++)dot('X1',5+i*3,15-Math.abs(i-2));
    shape('W1',7,13,15,4,14,15);path('G4',7,13,15,4);path('S0',14,15,19,13);flare(7,6);break;
+  case 'tern':
+   shape('R1',2,7,15,2,22,17,9,22);shape('I3',4,8,14,4,20,16,10,20);
+   shape('A1',6,9,14,6,18,15,10,18);shape('S4',5,6,11,10,17,5,14,13,10,15);
+   path('S4',10,13,15,10,14,8,16,7);path('G3',16,7,19,7);
+   path('A3',10,14,13,14,16,13);jewel('R',7,16,3);flare(6,15);break;
+  case 'floe':
+   oval('G0',11,5,4);oval('G3',11,5,3);oval('',11,5,2);
+   path('S4',8,5,9,3,12,2);jewel('A',11,8,2);
+   for(const [x,y] of [[7,13],[15,12],[11,16]]){
+    path('G3',11,8,x,y);
+    shape('B0',x,y-3,x+3,y+1,x,y+5,x-3,y+1);
+    shape('A2',x,y-2,x+2,y+1,x,y+4,x-2,y+1);
+    path('A4',x,y-1,x-1,y+1,x,y+2);dot('B3',x+1,y+1)
+   }
+   flare(14,12,'B');break;
   case 'felt':
    jewel('G',12,5,3);oval('X0',12,5,1);
    shape('G1',3,17,6,13,7,8,10,6,14,6,17,8,18,13,21,17);
@@ -389,7 +404,7 @@ const relicLight={
  flux:'ff9166',crucible:'ff9951',spark:'ffcc55',bellows:'ff6a41',obsidian:'c589fc',heartfire:'fff1cf',
  ginseng:'f2ecad',acorn:'f4bf73',fruitline:'ff7a78',bark:'aad66e',elder:'ffa8d9',seed:'bcff62',
  wave:'5bbdff',silk:'dce8ff',wind:'9cffdf',saltrose:'ffa7ba',coral:'ff8c8a',tusk:'8bafff',tomorrow:'ffe095',
- sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73',windback:'85f9cc',knot:'ff7273',swallow:'72ffde',felt:'ffacd6'
+ sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73',windback:'85f9cc',knot:'ff7273',swallow:'72ffde',felt:'ffacd6',floe:'66eeff',tern:'ffc48e'
 };
 const radiance=Object.fromEntries(Object.entries(relicLight).map(([id,hex],i)=>{
  const grade=relicRank(id),rgb=hex.match(/../g).map(n=>parseInt(n,16)).join(',');

@@ -169,7 +169,8 @@ function impactLabel(b,e){
  const labels=[];
  if(e.opening)labels.push(d.ability==='先攻'?'先攻':'重甲遲滯');
  if(e.venom)labels.push('毒 +'+e.venom);
- if(e.saved)labels.push('減傷 '+e.saved);
+ if(e.chilled&&!e.dodge)labels.push('浮冰耳墜');
+ if(e.saved&&!e.chilled)labels.push('減傷 '+e.saved);
  if(e.rage)labels.push('蓄力');
  if(e.stopCombo)labels.push('曙光截擊');
  if(e.combo)labels.push('連擊 '+(e.second?'Ⅱ':'Ⅰ'));

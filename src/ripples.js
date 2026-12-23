@@ -8,7 +8,7 @@ const pearPrize=put(L,68,64,'cache',{name:'一整個春天',text:'枝椏間只�
 const roots=new Set([[67,62],[67,63],[67,64],[67,65],[67,66],[68,64],[69,64],[70,64],[69,68],[69,69]].map(([x,y])=>idAt(0,x,y)));
 const seals=[55,57,59],procession=[1,0,2];
 const rootAwake=()=>!s.phase&&s.discoveries.orchard;
-const tileset=()=>sheetId()+64*Number(!!s.discoveries.orchard)+128*Number(!!s.discoveries.causeway);
+const tileset=()=>sheetId()+64*Number(!!s.discoveries.orchard)+128*Number(!!s.discoveries.causeway)+256*Number(!!s.discoveries.sluice)+512*Number(!!s.discoveries.belfry);
 function alteredGround(x,y,id){
  if(rootAwake()&&roots.has(id))return y>=68?'+':'-';
  if(s.discoveries.causeway&&x===57&&y>=21&&y<=31)return s.phase?'-':'+';

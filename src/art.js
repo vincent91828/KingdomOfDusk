@@ -232,6 +232,7 @@ function terrainKind(r,k,i){
  if(k==='mist')return '~';
  if(watery(k)||k==='-')return k==='v'?'~':k;
  if(k==='w')return 'masonry';
+ if(r===lodge&&k!=='w')return k==='#'?'void':k==='+'?'rug':'wood';
  if(r.id>=2&&r.id<=7){
   if(k==='#')return 'void';
   if(k==='+')return 'rug';
@@ -287,6 +288,7 @@ function makeWorld(){
  for(let y=patchY-1;y<=patchY+19;y++)for(let x=patchX-1;x<=patchX+25;x++){
   if(!inside(x,y))continue;
   let k=ground(x,y),i=r.style[y*r.w+x],t=themes[i],v=salt(x,y)%6;
+  if(r===birches&&k==='#'){drawBirch(x,y,v);continue}
   if(terrainKind(r,k,i)==='trees'){
    let crown=s.phase&&i!==6?themes[3]:t;
    let img=stamp('tree'+i+'_'+v+'_'+s.phase,52,58,()=>{seed=157+v*1773;tree(26,36,crown)});
@@ -341,7 +343,7 @@ function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
  if(['witness','girl','host','priest'].includes(k)){personArt(o,a,b,t);return}
- if(passObject(o,a,b,t)||northObject(o,a,b,t))return;
+ if(worksObject(o,a,b,t)||uplandObject(o,a,b,t)||passObject(o,a,b,t)||northObject(o,a,b,t))return;
  if(k==='hem'||o.linen!=null&&s.phase)return linenArt(o,a,b,t);
  if(o.style==='seam'){drawSeam(o,a,b,t);return}
  if(k==='boat'){skiff(a,b+3,32,t);return}
@@ -458,10 +460,12 @@ function drawFog(){
 }
 function paintGame(now){
  const t=now,[a,b,phase]=camera(now);
- const r=rooms[s.room],garden=r.id===0||r===shore,pass=r===highPass;
+ const r=rooms[s.room],garden=r.id===0||r===shore,pass=r===highPass||r===downs||r===cleft||r===icewalk||r===haulway||r===headland;
  if(!pass&&(terrain!==tileset()||Math.abs(camX/32-patchX-4)>3.5||Math.abs(camY/32-patchY-4)>3.5))makeWorld();
  ctx.save();ctx.translate(-camX,-camY);
- if(pass)drawSnowRoad(t);
+ if(r===highPass)drawSnowRoad(t);
+ else if(r===haulway||r===headland)drawCrossroads(r,t);
+ else if(pass)drawUplands(r,t);
  else{
   ctx.drawImage(bg,patchX*32,patchY*32);
   for(let [x,y,c,r] of lightFX)glow(x,y,r,c,.57)
@@ -472,6 +476,9 @@ function paintGame(now){
  if(s.phase&&!pass)box(camX,camY,544,352,'#b44d6738');
  if(r===tower)nave(t);
  if(r===priory)drawPriory(t);
+ if(r===mere)lakeside(t);
+ if(r===skerries)landmarkShore(t);
+ if(r===birches||r===lodge)woodlandDetails(r,t);
  const drowned=atCourt();if(drowned)courtSky(t);
  for(let y=s.y-9;y<=s.y+9;y++)for(let x=s.x-12;x<=s.x+12;x++){
   if(!inside(x,y)||drowned&&!atCourt(x,y))continue;
@@ -499,6 +506,7 @@ function paintGame(now){
    if(s.taken['path'+keyAt(x,y)]){box(u+7,v+4,18,28,'#08192cec');box(u+9,v+27,14,4,'#61715d');box(u+10,v+23,12,2,'#57705e')}
   }
   if(!shown)continue;
+  if(r===mere&&k==='v'&&!lakeLow())lakePost(u+16,v+17,t);
   traces(x,y,u,v,t,o,k);
   horizonSigns(x,y,t,k);
   roadHome(x,y,t);
@@ -516,6 +524,7 @@ function paintGame(now){
   const danger=seams.get(keyAt(x,y));
   if(danger)drawCrossing(danger,u+16,v+16,t);
   leadLight(x,y,u,v,t,o,k);
+  if(o?.k==='brake')continue;
   if(o?.roving)drawRoamer(o,t);
   else if(o){special(o,t);if(o.k==='tomb'&&o.linen!=null&&!s.phase)linenArt(o,u+16,v+16,t)}
   else if(stagAt(x,y)){
@@ -539,6 +548,13 @@ function paintGame(now){
  for(let [x,y] of autoPath)if(nowVisible(x,y))box(x*32+15,y*32+15,3,3,'#ffefb1b0');
  if(s.room===inn.id)innCat(t);
  if(pass)roadFog();else drawFog();
+ // The sails, cable and island silhouettes project over non-walkable cells.
+ // Shade the path, leaving the landmark whole instead of cutting it in tiles.
+ if(r===downs){
+  millTower(t);
+  if(nowVisible(13,12))special(things.get(keyAt(13,12)),t)
+ }
+ if(r===cleft&&!nowVisible(22,15))drawCapstan(22*32+16,15*32+16,t,s.discoveries.span);
  if(s.room===wharf.id)wharfVista(t);
  const tint=s.phase?'#ffb165':'#ffe4a9';
  glow(a,b,r.dark?89:36,tint,r.dark?.23:.17);disk(a,b+11,12,4,'#030c23af');
@@ -562,7 +578,8 @@ function paintGame(now){
   for(let i=0;i<12;i++){let dx=Math.cos(i*6.28/12),dy=Math.sin(i*6.28/12);box(burst.x+dx*q*26,burst.y+dy*q*24-q*8,Math.ceil(3-3*q),2,burst.c)}
  }
  ctx.restore();
- if(pass)alpineForeground(a,b,t);
+ if(r===highPass)alpineForeground(a,b,t);
+ if(r===downs||r===birches)birchWind(t,r);
  borderWeather(s.room,t);
  if(!atCourt()&&s.room!==tower.id&&distanceToBell()>6)airMotion(t,soundRegion());drawPassage(now);
  const hue=r.style[s.y*r.w+s.x],petal=s.phase||hue===3;

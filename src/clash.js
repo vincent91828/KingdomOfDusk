@@ -61,13 +61,14 @@ function duel(k,x,y,kit=s.gear,r=s.room,opponent=null){
    let venom=ability==='蝕毒'&&!ward&&!kit.includes('mosscloak')&&!kit.includes('eclipseMail')?Math.min(28,turns*2+phase*4):0;
    if(s.bag.includes('saltrose'))venom=Math.floor(venom/2);
    const direct=piercing?Math.floor(a/(veil?2:1)):Math.max(0,a-beforeDef);
-   const raw=Math.floor((direct+venom)*(kit.includes('thornmail')?85:kit.includes('eclipseMail')?75:100)*(kit.includes('dragon')?80:100)/10000);
+   const chilled=opening&&i===0&&ability==='先攻'&&s.bag.includes('floe');
+   const raw=Math.floor((direct+venom)*(kit.includes('thornmail')?85:kit.includes('eclipseMail')?75:100)*(kit.includes('dragon')?80:100)/(chilled?20000:10000));
    const saved=direct+venom-raw;
    const absorb=dodge?0:Math.min(amber,raw),sewn=dodge?0:Math.min(thread,raw-absorb);
    amber-=absorb;thread-=sewn;
    const damage=dodge?0:raw-absorb-sewn;
    life-=damage;if(!dodge)counters++;
-   record({kind:'foe',sweepLight,beforeDef,venom,saved,damage,dodge,veil,piercing,absorb,sewn,opening,stopCombo,combo:count===2,second:i===1,raw,rage:!ward&&rage>0})
+   record({kind:'foe',sweepLight,beforeDef,venom,saved,chilled,damage,dodge,veil,piercing,absorb,sewn,opening,stopCombo,combo:count===2,second:i===1,raw,rage:!ward&&rage>0})
   }
   if((['b','Y','warden','hollow'].includes(k)&&phase===2)||(['y','phoenix'].includes(k)&&phase>0))rage++
  }

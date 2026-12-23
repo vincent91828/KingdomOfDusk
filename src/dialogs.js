@@ -44,7 +44,24 @@ function toast(str){
 function numberFX(x,y,n){
  let el=$('damage'),[cx,cy]=focusTile(s.x,s.y);el.textContent='−'+n;el.style.left=(8.5+x-cx)/17*100+'%';el.style.top=(5.18+y-cy)/11*100+'%';el.style.animation='none';void el.offsetWidth;el.style.animation='rise .86s ease-out'
 }
-function openDialog(tag,title,html,options=[]){
+// Movement can open a dialog between pointerdown and the resulting click.
+// Accept a physical click only on the control pressed in this dialog.
+let dialogPress=null,explicitChoice=false;
+function dialogControl(e){return e.target.closest('button')||e.target}
+function startDialogPress(e){
+ dialogPress={control:dialogControl(e),id:e.pointerId}
+}
+function finishDialogPress(e){
+ const press=dialogPress;dialogPress=null;
+ const control=dialogControl(e);
+ if(e.detail>0&&(!press||press.control!==control||
+    (e.pointerId!=null&&e.pointerId!==press.id))){
+  e.preventDefault();e.stopImmediatePropagation();return
+ }
+ if(control===$('veil')&&press&&!explicitChoice&&!$('dialog').classList.contains('acquired'))closeDialog()
+}
+function openDialog(tag,title,html,options=[],{explicit=false}={}){
+ dialogPress=null;explicitChoice=explicit;
  panorama=null;$('dialog').classList.remove('chart','ledger','panorama','reliquary','acquired','relicShelf');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
  $('copy').innerHTML=html;$('choices').replaceChildren();
  for(let [label,action] of options){
@@ -56,6 +73,7 @@ function openDialog(tag,title,html,options=[]){
  btn.focus({preventScroll:true})
 }
 function closeDialog(){
+ dialogPress=null;explicitChoice=false;
  panorama=null;score.cancelPreview();
  $('veil').hidden=true;modal=false;stopWalk();
  for(let sec of [$('title'),$('game'),document.querySelector('.titletools')])sec.inert=false;
@@ -121,6 +139,11 @@ function drawAtlas(canvas,mini=false){
   if(o?.k==='silver'&&s.channels?.[o.link])badge(x,y,'#93fcf3',mini?3:6,'diamond');
   if(o?.k==='car'&&s.read.skycar||o?.k==='draft'&&s.shaft)badge(x,y,'#ffe3a1',mini?2:5,'square');
   if(o===homeLens&&s.discoveries.pole||o?.k==='northGlass')badge(x,y,'#b7fdff',mini?3:5,'square');
+  if(!mini&&hasRelic('tern')&&o&&trailPickup(o.k))badge(x,y,o.k==='cache'?'#ffd473':'#fcacba',Math.max(2,Math.min(4,scale*.32)),'diamond');
+  if(o?.k==='coaster'||o?.k==='towline'&&s.discoveries.hawser)badge(x,y,'#ee8952',mini?2:5,'square');
+  if(o?.k==='pawl'||o?.k==='sluice'||o?.k==='dispatch'||o?.k==='mooring'||o?.k==='lakeBell')badge(x,y,'#87e0f9',mini?2:4,'diamond');
+  if(o?.k==='burrow'||o?.k==='rug'&&s.discoveries.cellar)badge(x,y,'#ffd599',mini?2:5,'square');
+  if(o?.k==='winch'||o?.k==='sealIce'||o?.k==='brake')badge(x,y,'#ffbd5e',mini?2:5,'diamond');
   if(o?.k==='basket'&&gateLit())badge(x,y,'#ffba64',mini?2:5,'square');
   if(o?.k==='boat')badge(x,y,'#e66155',mini?2:5,'square');
   if(o?.k==='g')badge(x,y,'#ffce59',mini?2:5,'square');
@@ -158,7 +181,7 @@ function retryDialog(){
 }
 function mapDialog(){
  const list=challenges(),tracking=trackedSpecies();
- let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span>'+(Array.from(havens).some(id=>Math.floor(id/16384)===r.id&&known(...xy(id)))?'<span class="sheltered">◆ 避風處</span>':'')+'<span>● 標記與追蹤</span></div><p class="small">'+(tracking?'追蹤 '+bestiary[tracking].row[0]+'　'+monsterRoute(tracking)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'淡紫菱形是曾經折返的地方。':'')+'選擇營火，回到火光所在的黃昏。'+(hasRelic('watch')?'懷錶補滿，舊記憶消散。':'')+'</p><div class="campRow">';
+ let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span>'+(Array.from(havens).some(id=>Math.floor(id/16384)===s.room&&known(...xy(id)))?'<span class="sheltered">◆ 避風處</span>':'')+'<span>● 標記與追蹤</span></div><p class="small">'+(tracking?'追蹤 '+bestiary[tracking].row[0]+'　'+monsterRoute(tracking)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'淡紫菱形是曾經折返的地方。':'')+'選擇營火，回到火光所在的黃昏。'+(hasRelic('watch')?'懷錶補滿，舊記憶消散。':'')+'</p><div class="campRow">';
  for(let o of [...camps].sort((a,b)=>Number(b.r===s.room)-Number(a.r===s.room)))if(s.lit[o.id])html+='<button class="option" data-camp="'+o.id+'">'+o.name+'</button>';
  html+='</div>';
  if(list.length)html='<button class="retryOpen" id="retryOpen">'+icon('sword')+' 再挑戰　'+list.length+' 處</button>'+html;

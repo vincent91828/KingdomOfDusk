@@ -1,5 +1,5 @@
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V18 雲海上的哨火</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V19 斷劍橋的兩端</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -7,7 +7,7 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V18'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V19'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
@@ -152,7 +152,7 @@ document.addEventListener('keydown',ev=>{
    if(openBook){ev.preventDefault();openBook.click();return}
   }
   if(ev.target.type==='range'&&k!=='escape')return;
-  if(ev.repeat&&(k==='enter'||k===' '||$('dialog').classList.contains('acquired'))){ev.preventDefault();return}
+  if(ev.repeat&&(dirKeys[k]||k==='escape'||k==='enter'||k===' '||$('dialog').classList.contains('acquired'))){ev.preventDefault();return}
   if(k==='escape'){ev.preventDefault();closeDialog();return}
   if(!ev.repeat&&$('dialog').classList.contains('ledger')){
    const other=({f:'forge',i:'gear',b:'book',g:'parts',l:'relics'})[k];
@@ -208,13 +208,14 @@ function titleFrame(t){
 }
 let lastFrame=0;
 function run(t){
+ // A failed world interaction must not silently cancel all later frames.
+ requestAnimationFrame(run);
  tendBell(t);acoustic.world(t);
  if(film){runClash(t)}else if(t-lastFrame>22){
   lastFrame=t;
   if(playing){if(!modal){tickWalk(t);if(!modal)advanceGrove(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
   else titleFrame(t)
  }
- requestAnimationFrame(run)
 }
 for(let el of document.querySelectorAll('[data-dir]')){
  el.onpointerdown=ev=>{
@@ -233,7 +234,9 @@ $('search').onclick=()=>{if(!modal&&!besideBell()){stopWalk();investigate()}};
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 for(let el of document.querySelectorAll('[data-act]'))el.onclick=()=>nav(el.dataset.act);
 $('play').onclick=()=>begin(!loaded);$('newTitle').onclick=askRestart;$('close').onclick=closeDialog;
-$('veil').addEventListener('click',e=>{if(e.target===$('veil')&&!$('dialog').classList.contains('acquired'))closeDialog()});
+$('veil').addEventListener('pointerdown',startDialogPress,true);
+$('veil').addEventListener('pointercancel',()=>{dialogPress=null},true);
+$('veil').addEventListener('click',finishDialogPress,true);
 document.documentElement.style.setProperty('--vista',getComputedStyle($('landscape')).backgroundImage);loadStore();titleState();syncTools();requestAnimationFrame(run);
 
 setInterval(()=>{if(playing&&dirty)storeGame()},2200);

@@ -2,7 +2,7 @@
 // is a full room. Its skyline never participates in pathfinding.
 const highPass=region('霜冠山道',55,27,9);
 highPass.axis={start:33,x:49,y:16,slope:.58,bearing:'北'};
-const snowCountry=r=>r===ridge||r===highPass||r===priory||r===winterCopy;
+const snowCountry=r=>r===ridge||r===highPass||r===priory||r===winterCopy||r===icewalk;
 {
  const r=highPass;
  // Lower escarpment, wind-swept bridge, switchback, higher gallery and fort.

@@ -193,9 +193,9 @@ function sceneryEvent(kind,x,y){
 }
 function drawPassage(t){
  if(!passage)return;
- const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='cable'?2350:kind==='mill'?2440:kind==='watchfire'?1210:kind==='basket'?790:568));
+ const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='freight'?1050:kind==='cable'?2350:kind==='mill'?2440:kind==='watchfire'?1210:kind==='basket'?790:568));
  if(page!==sheetId()||u===1){passage=null;return}
- if(kind==='mill')return;
+ if(kind==='mill'||kind==='freight')return;
  if(kind==='watchfire'||kind==='basket')return watchPassage(kind,t,u);
  if(kind==='cable')return cableView(t,u);
  const a=x*32+16-camX,b=y*32+16-camY;

@@ -120,6 +120,7 @@ function ground(x,y){
  const r=rooms[s.room];
  if(!within(r,x,y))return '#';
  const id=keyAt(x,y);
+ const crossing=uplandGround(r,x,y)??worksGround(r,x,y);if(crossing)return crossing;
  if(r===highPass&&x===8&&y===11&&gateLit())return '-';
  if(!s.room){const altered=alteredGround(x,y,id);if(altered)return altered}
  if(phantomRoad.has(id)&&(s.gear.includes('lamp')||s.discoveries.seaway))return 'mist';
@@ -129,6 +130,8 @@ function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=fieldThing(key);
  // Keep the traveler's tile free on a newly occupied clearing.
+ if(o?.low&&!lakeLow())return null;
+ if(o?.k==='sealIce'&&crownOpen())return null;
  if(o?.k==='irisGate'&&windowsLit()||o?.what==='felt'&&!s.discoveries.twin)return null;
  if(o?.newWild&&s.x===x&&s.y===y&&!s.spared[o.id])return null;
  if(key===mill.id&&!s.discoveries.mill)return mill;
@@ -170,6 +173,11 @@ const nowVisible=(x,y)=>inside(x,y)&&visible.has(keyAt(x,y));
 const known=(x,y)=>inside(x,y)&&!!atlas[sheetId()]?.[keyAt(x,y)];
 // Keep short interiors in view while leaving longer passages free to scroll.
 function focusTile(x,y){
+ if(s.room===headland.id)return [Math.max(8,Math.min(22,x)),Math.max(9,y+2.8)];
+ if(s.room===haulway.id)return [Math.max(8,Math.min(24,x)),Math.max(8,Math.min(15,y))];
+ if(s.room===downs.id)return [Math.max(8,Math.min(36,x)),y+1];
+ if(s.room===cleft.id)return [Math.max(8,Math.min(32,x)),y+.75];
+ if(s.room===lodge.id)return [11,Math.max(8,Math.min(11,y))];
  if(s.room===highPass.id){
   // The lower half of the screen opens over the valley. The same focus is
   // used for drawing and sight. All input remains on the original grid.
@@ -226,6 +234,9 @@ function focusInfo(x,y){
  if(!nowVisible(x,y))return null;
  let k=tile(x,y),o=objectAt(x,y);
  if(k==='mimic'&&!s.seen[o.id])return ['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'];
+ if(o?.trail)return [o.name,''];
+ if(frontierWorks.has(k))return worksFocus(o);
+ if(highlandObjects.has(k))return uplandFocus(o);
  if(['sunMirror','sunMouth','sunPort','irisGate','northGlass','northReturn'].includes(k))return northFocus(o);
  if(k==='smith'||k==='kiln')return ['鐵匠 · '+smiths[o.station][1],s.smiths[o.station]?'走近委託鍛造或拆解裝備。':'走近拜訪，學習鍛造。'];
  if(k==='spring')return [o.name,'一次回復 '+springAmount(o)+' HP。滿血時留在原地。'];
@@ -494,7 +505,7 @@ function interact(x,y,clicked=false,queued=false){
  if(k==='underbell')return answerBelow();
  if(k==='draft')return enterDraft(o);
  if(k==='clapper')return resonate(o);
- if(northInteract(o))return;
+ if(worksAction(o)||uplandAction(o)||northInteract(o))return;
  if(k==='watchLamp')return changeWatchLamp(o);
  if(k==='basket')return basketRide(o);
  if(k==='car')return cableRide(o);
@@ -525,7 +536,12 @@ function interact(x,y,clicked=false,queued=false){
    flash(x,y);storeGame();return openDialog('岬角孤燈','回信',paras(s.read.light[2]),[['守望片刻',closeDialog]]);
   case 'g':
    if(!s.keys){toast('還缺一把黃銅鑰匙');fx('deny');return}
-   return openDialog('封鎖的通路','金鎖門','<p>花一把鑰匙開啟這扇門？目前持有 '+s.keys+' 把。</p>',[['使用鑰匙',()=>{closeDialog();checkpoint();s.keys--;collect(x,y);place(x,y);storeGame();sceneryEvent('gate',x,y);fx('wall')}],['先離開',closeDialog]]);
+   return openDialog('封鎖的通路','金鎖門','<p>花一把鑰匙開啟這扇門？目前持有 '+s.keys+' 把。</p>',[
+    ['使用鑰匙',()=>{
+     if(!modal||!s.keys||objectAt(x,y)!==o||Math.abs(x-s.x)+Math.abs(y-s.y)!==1)return;
+     closeDialog();checkpoint();s.keys--;collect(x,y);place(x,y);storeGame();sceneryEvent('gate',x,y);fx('wall')
+    }],['先離開',closeDialog]
+   ],{explicit:true});
   case 'B':return;
   case '=':toast('水有點深，站不穩。');return;
   case 'hearth':toast('灰燼裡還有火星。');return;

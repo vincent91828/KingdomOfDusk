@@ -2,9 +2,9 @@
 function soundRegion(){
  const r=rooms[s.room],h=r.style[s.y*r.w+s.x];
  if(snowCountry(r))return 'snow';
- if(r===forest||r===hut||(!s.room&&[0,3].includes(h)))return 'woods';
- if(r===forgeLand||r===ash||h===8)return 'kiln';
- if(r===wharf||r===sea||r===loft||r===shore||h===6||!s.room&&s.y>=74)return 'coast';
+ if(r===mere||r===forest||r===birches||r===hut||(!s.room&&[0,3].includes(h)))return 'woods';
+ if(r===haulway||r===forgeLand||r===ash||h===8)return 'kiln';
+ if(r===skerries||r===headland||r===wharf||r===sea||r===loft||r===shore||h===6||!s.room&&s.y>=74)return 'coast';
  if(r===deep||r===vaultSky||r===tower||h===5||h===7)return 'vault';
  return h===2?'mine':h===4?'keep':'village'
 }
@@ -16,6 +16,7 @@ function nearbySounds(){
   const gain=(1-distance/r)**1.35;
   if(!out[type]||gain>out[type].gain)out[type]={gain,pan:Math.max(-.88,Math.min(.88,dx/Math.max(2.2,distance))),dx,dy,name}
  }
+ if(s.room===cleft.id)hear('water',19-x,5-y,11,'瀑布');
  for(let u=x-8;u<=x+8;u++)for(let v=y-8;v<=y+8;v++){
   if(!inside(u,v))continue;
   const dx=u-x,dy=v-y,k=ground(u,v),o=objectAt(u,v);

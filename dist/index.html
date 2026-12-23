@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>暮鐘之國 · V18 雲海上的哨火</title>
+<title>暮鐘之國 · V19 斷劍橋的兩端</title>
 <style id="visuals">
 :root{color-scheme:dark;--gold:#f1d39a;--soft:#b8c9df;--ink:#091323;--hair:#b69b64a6;--serif:'Noto Serif TC','Songti TC','Source Han Serif TC','Noto Serif CJK TC',PMingLiU,serif;--s:min(1vw,1.6vh)}
 *{box-sizing:border-box}
@@ -601,7 +601,7 @@ aside{padding:1.05em 1em;gap:.55em}
 </svg>
 <h1>暮鐘之國</h1>
 <div class="subtitle">Kingdom of Dusk</div>
-<div class="chapter">雲海上的哨火　·　V18</div>
+<div class="chapter">斷劍橋的兩端　·　V19</div>
 <nav id="mainNav">
 <button id="play" class="ornate"><span id="playtext">開始旅程</span></button>
 <button id="newTitle" hidden>新的旅程</button>
@@ -1442,13 +1442,14 @@ function duel(k,x,y,kit=s.gear,r=s.room,opponent=null){
    let venom=ability==='蝕毒'&&!ward&&!kit.includes('mosscloak')&&!kit.includes('eclipseMail')?Math.min(28,turns*2+phase*4):0;
    if(s.bag.includes('saltrose'))venom=Math.floor(venom/2);
    const direct=piercing?Math.floor(a/(veil?2:1)):Math.max(0,a-beforeDef);
-   const raw=Math.floor((direct+venom)*(kit.includes('thornmail')?85:kit.includes('eclipseMail')?75:100)*(kit.includes('dragon')?80:100)/10000);
+   const chilled=opening&&i===0&&ability==='先攻'&&s.bag.includes('floe');
+   const raw=Math.floor((direct+venom)*(kit.includes('thornmail')?85:kit.includes('eclipseMail')?75:100)*(kit.includes('dragon')?80:100)/(chilled?20000:10000));
    const saved=direct+venom-raw;
    const absorb=dodge?0:Math.min(amber,raw),sewn=dodge?0:Math.min(thread,raw-absorb);
    amber-=absorb;thread-=sewn;
    const damage=dodge?0:raw-absorb-sewn;
    life-=damage;if(!dodge)counters++;
-   record({kind:'foe',sweepLight,beforeDef,venom,saved,damage,dodge,veil,piercing,absorb,sewn,opening,stopCombo,combo:count===2,second:i===1,raw,rage:!ward&&rage>0})
+   record({kind:'foe',sweepLight,beforeDef,venom,saved,chilled,damage,dodge,veil,piercing,absorb,sewn,opening,stopCombo,combo:count===2,second:i===1,raw,rage:!ward&&rage>0})
   }
   if((['b','Y','warden','hollow'].includes(k)&&phase===2)||(['y','phoenix'].includes(k)&&phase>0))rage++
  }
@@ -1870,7 +1871,7 @@ const pearPrize=put(L,68,64,'cache',{name:'一整個春天',text:'枝椏間只�
 const roots=new Set([[67,62],[67,63],[67,64],[67,65],[67,66],[68,64],[69,64],[70,64],[69,68],[69,69]].map(([x,y])=>idAt(0,x,y)));
 const seals=[55,57,59],procession=[1,0,2];
 const rootAwake=()=>!s.phase&&s.discoveries.orchard;
-const tileset=()=>sheetId()+64*Number(!!s.discoveries.orchard)+128*Number(!!s.discoveries.causeway);
+const tileset=()=>sheetId()+64*Number(!!s.discoveries.orchard)+128*Number(!!s.discoveries.causeway)+256*Number(!!s.discoveries.sluice)+512*Number(!!s.discoveries.belfry);
 function alteredGround(x,y,id){
  if(rootAwake()&&roots.has(id))return y>=68?'+':'-';
  if(s.discoveries.causeway&&x===57&&y>=21&&y<=31)return s.phase?'-':'+';
@@ -2748,7 +2749,7 @@ function leadLight(x,y,u,v,t,o,k){
 // is a full room. Its skyline never participates in pathfinding.
 const highPass=region('霜冠山道',55,27,9);
 highPass.axis={start:33,x:49,y:16,slope:.58,bearing:'北'};
-const snowCountry=r=>r===ridge||r===highPass||r===priory||r===winterCopy;
+const snowCountry=r=>r===ridge||r===highPass||r===priory||r===winterCopy||r===icewalk;
 {
  const r=highPass;
  // Lower escarpment, wind-swept bridge, switchback, higher gallery and fort.
@@ -2969,6 +2970,406 @@ function meetReflection(x,y){
  flash(14,10,'#fff2b3');fx('copper')
 }
 
+// Keep the village crossroads and both original northern approaches intact.
+// The climbs are independent rooms, with a clear landing beside every door.
+const downs=region('風車丘陵',45,24,1);
+const birches=region('白樺林',43,36,0);
+const lodge=region('獵人的小屋',23,19,1);
+const cleft=region('斷劍峽谷',41,31,4);
+const icewalk=region('倒懸王道',31,23,9);
+const royalGuard=idAt(ridge.id,19,9);
+const crownOpen=()=>s.taken[royalGuard]||s.discoveries.northSeal;
+function newTrail(a,x,y,b,u,v,style='trail',name=b.title){
+ rect(a,x,y,1,1,'+');
+ return door(a,x,y,style,b,u,v,{name,trail:true})
+}
+function trailFoes(r,...sites){
+ for(const [x,y,id] of sites){
+  const o=guard(r,x,y,bestiary[id].family);
+  habitat(r,id,x,y);registerFoe(o)
+ }
+}
+{
+ const r=downs;
+ r.axis={x:6,y:14,start:8,slope:.4,bearing:'北'};
+ rect(r,4,11,12,4,'.');rect(r,7,10,5,1,'.');
+ rect(r,16,12,2,3,'.');rect(r,18,12,6,3,'.');
+ rect(r,21,7,3,6,'.');rect(r,24,7,14,3,'.');
+ rect(r,34,10,5,2,'.');rect(r,32,6,4,1,'.');
+ // The well-worn route curves uphill around the deep cut. When the
+ // mill starts up, a second, lower path unfolds to the picnic ledge.
+ path(r,'+',0,[6,14,6,13,22,13,22,8,36,8,36,10]);
+ rect(r,26,12,4,3,'.');rect(r,28,11,3,2,'.');
+ rect(r,12,10,3,2,'H');rect(r,12,12,3,1,'H');
+ newTrail(L,58,54,r,6,13,'sails');
+ newTrail(r,6,14,L,59,54,'sails','暮溪村北郊');
+ newTrail(r,37,10,birches,6,28,'birch');
+ named(r,13,13,6,3,'磨坊坡','風正吹向河對岸。風輪下吊著三塊厚木板。');
+ named(r,28,13,3,1.8,'野餐臺','溪水和村裡的屋頂都小得能放進口袋。');
+ places[r.title]='從這裡能看見小鹿旅店的煙囪，屋頂補過的地方換了新瓦。';
+ put(r,13,12,'brake',{name:'風車的手煞'});
+ tale(r,10,10,'sign','一袋蕎麥','今天的麵粉還沒磨。拔起紅色的木栓，風車就會把送餐的小橋也捲上來。',{pastStory:'孩子把第一張烙餅捲成了筒，說用它就看得見全村的人。'});
+ scatter(r,'bloom',[5,12,8,14,11,14,17,12,20,14,25,7,28,14,33,6,36,11]);
+ put(r,16,14,'a');put(r,27,13,'cache',{name:'兩人份的烙餅',text:'一大一小兩張餅，夾著帶酸味的野果。生命上限與生命 +15',hp:15});
+ put(r,30,11,'cache',{name:'麵粉袋底的鐵扣',text:'咬了一口才知道是金屬。防禦 +1',def:1});
+ put(r,35,6,'k');supply(r,23,12,45);
+ trailFoes(r,[9,11,'1'],[18,13,'1'],[26,7,'moss'],[30,8,'2'],[34,6,'regent']);
+}
+{
+ const r=birches;
+ r.axis={x:6,y:28,start:16,slope:.38,bearing:'北'};
+ oval(r,8,27,5,4,'.');oval(r,18,26,5,4,'.');
+ trail(r,[8,28,18,28,18,22,18,16,29,16,29,10,36,10,36,6]);
+ // Two distinct ways around the central hunt. Close white trunks and
+ // parted fern tips signal the otherwise unmarked path to the lodge.
+ trail(r,[8,27,8,16,12,16]);path(r,'+',0,[12,16,18,16]);
+ oval(r,9,15,5,4,'.');rect(r,8,11,3,3,'.');
+ path(r,'i',0,[9,10,9,9]);oval(r,10,6,5,3,'.');
+ rect(r,8,7,4,2,'.');rect(r,9,8,1,1,'+');
+ structure(r,10,6,'cabin',3,2);
+ path(r,'+',0,[9,12,9,15,8,15,8,16]);
+ rect(r,13,4,6,1,'i');rect(r,19,4,3,3,'.');
+ oval(r,28,26,5,5,'.');path(r,'+',0,[18,26,28,26,28,20,34,20,34,10]);
+ rect(r,23,22,3,3,'~',6);rect(r,32,12,5,4,'.');oval(r,36,7,4,3,'.');
+ oval(r,21,16,4,3,'.');rect(r,6,19,4,2,'~',6);rect(r,8,19,1,2,'-');
+ path(r,'.',0,[21,13,21,7,28,7,28,10]);oval(r,22,9,3,2,'.');
+ newTrail(r,5,28,downs,36,10,'sails');
+ newTrail(r,36,5,cleft,7,23,'sword');
+ newTrail(r,10,6,lodge,11,13,'door');
+ named(r,9,6,6,4,'獵屋前庭','草叢裡有兩排耳朵，一排在左，一排在右。');
+ named(r,9,16,5,5,'兔徑','一對一對的小腳印往北鑽進了蕨叢。');
+ named(r,27,26,6,5,'鹽沼','獵人曾在這裡給野鹿撒鹽。');
+ places[r.title]='有些樹繫著橙色的布，有些樹的皮被小小的門牙啃得發亮。';
+ fire(r,16,27,'樺林南口');
+ put(r,17,23,'clapper',{name:'獵犬的銅鈴'});
+ tale(r,10,26,'sign','鹿皮路標','橙布往斷劍橋。獵人回家走西邊，怕狗兒跟來，總拿蕨草掩住腳印。',{pastStory:'白兔不認得回家的路。爸爸說，牠只要記得在哪裡吃過蘋果就好。'});
+ tale(r,32,13,'grave','獵犬的木牌','「雪還沒停。再睡一會兒。」');
+ scatter(r,'bloom',[7,26,7,17,8,11,10,11,12,4,11,7,15,25,21,24,22,10,24,7,34,8,37,9,30,28]);
+ put(r,5,15,'cache',{name:'半籃蘋果',text:'每一顆都缺了小小的兩口。生命上限與生命 +10',hp:10});
+ put(r,20,5,'d');put(r,23,8,'cache',{name:'沉甸甸的箭袋',text:'獵人還留了兩支鐵箭。攻擊 +2',atk:2});
+ put(r,25,28,'p');put(r,30,24,'k');put(r,38,6,'a');
+ trailFoes(r,[8,22,'2'],[13,16,'moss'],[18,20,'howler'],[20,14,'thorncap'],[21,10,'duelist'],
+  [24,16,'4'],[29,13,'sickle'],[28,25,'3'],[30,25,'prism'],[34,17,'logcap'],[37,8,'1']);
+}
+{
+ const r=lodge;
+ rect(r,6,5,11,9,'.');rect(r,6,5,11,1,'w');
+ path(r,'+',0,[11,13,11,7]);
+ newTrail(r,11,14,birches,10,7,'out','獵屋前庭');
+ put(r,7,6,'hearth');put(r,15,6,'bed');put(r,16,6,'bed');
+ put(r,8,9,'table');put(r,8,10,'stool');put(r,9,9,'supper');
+ tale(r,7,8,'sign','壁爐上的字條','傍晚回來，靴底乾的睡床，濕的睡地板。\n\n最小的一雙，怎麼又去瀑布後面踩水了？',{pastStory:'爸，我把地毯鋪回去了。可是兩排濕腳印怎麼擦也擦不掉。'});
+ tale(r,15,10,'m','油紙包著的信','樓梯下去就能到瀑布背面。從那裡往東走到頭，再往南。拉橋的絞盤留在雪那邊了。');
+ lookingGlass(r,12,6,14,6,'玻璃上印著兩隻小手，屋裡的地毯卻捲了起來。');
+ put(r,6,12,'cache',{name:'曬乾的磨刀石',text:'一面已經磨平。攻擊 +1',atk:1});
+ put(r,15,12,'rug',{name:'沾濕的長毯'});
+ places[r.title]='壁爐裡還有餘溫。靠牆一雙大靴子，一雙小靴子。'
+}
+{
+ const r=cleft;
+ r.axis={x:7,y:23,start:26,slope:.36,bearing:'北'};
+ // West bridgehead, old ascent and switchbacks, crossing behind the falls.
+ rect(r,5,20,6,5,'.');rect(r,8,15,3,6,'.');
+ rect(r,10,14,6,4,'.');rect(r,15,15,2,2,'-');
+ rect(r,6,10,4,6,'.');rect(r,6,9,8,3,'.');rect(r,11,5,3,5,'.');
+ rect(r,9,4,7,3,'.');rect(r,16,5,7,2,'-');rect(r,23,4,7,4,'.');
+ rect(r,27,8,7,3,'.');rect(r,31,10,3,5,'.');rect(r,25,12,7,3,'.');
+ rect(r,23,14,6,4,'.');rect(r,21,15,3,2,'-');
+ rect(r,25,18,2,5,'-');rect(r,25,22,11,3,'.');
+ path(r,'+',0,[7,23,9,23,9,16,14,16]);path(r,'+',0,[8,16,8,10,12,10,12,5,15,5]);
+ path(r,'+',0,[23,5,28,5,28,9,32,9,32,13,26,13,26,16,23,16]);
+ path(r,'+',0,[26,22,26,23,35,23]);
+ // A blade projects over the water below the western climb.
+ rect(r,4,12,3,1,'-');rect(r,13,10,3,1,'-');
+ rect(r,3,11,2,3,'.');rect(r,14,9,2,3,'.');
+ newTrail(r,7,24,birches,36,6,'birch');
+ newTrail(r,35,23,highPass,48,16,'mountain','雪線驛站');
+ newTrail(highPass,48,17,r,34,23,'sword');
+ put(r,10,4,'burrow',{name:'獵屋地窖'});
+ named(r,18,16,9,3,'斷劍橋','繩子繃得筆直，另一端通向雪地裡的黃銅齒輪。');
+ named(r,18,5,10,3,'白練瀑布','水幕後有一條棧道。往下看，溪裡還掛著斷橋的影子。');
+ named(r,29,23,7,3,'候雪臺','鞋印漸漸變深，前方的路已經白了。');
+ places[r.title]='劍折在水裡，露出半截纏了紅繩的劍柄。';
+ fire(r,6,21,'斷劍西營');put(r,22,15,'winch',{name:'吊橋絞盤'});
+ tale(r,14,14,'sign','沒送到的木料','「橋板沒掉，攏在底下。往北繞過瀑布，到對岸搖起來就好。」',{pastStory:'「修橋那天，妳站在對岸等我。別把手伸進齒輪裡。」'});
+ tale(r,24,7,'grave','北境最後一把劍','將軍把長劍擱在溪上，讓最後一個孩子爬了過來。');
+ put(r,4,11,'k');put(r,15,10,'cache',{name:'斷劍的黃銅護手',text:'護手擋下過兩枝箭。防禦 +2',def:2});
+ put(r,12,4,'p');put(r,30,8,'d');put(r,23,17,'a');supply(r,28,24,90);
+ put(r,32,14,'cache',{name:'摺斷的戟尖',text:'刃口上還有一層霜。',part:'rime'});
+ trailFoes(r,[10,20,'2'],[5,12,'bellguard'],[14,10,'quarry'],[18,6,'sickle'],[27,6,'oath'],
+  [31,11,'prism'],[32,13,'halberd'],[25,20,'howler'],[33,22,'1']);
+}
+{
+ const r=icewalk;
+ rect(r,4,7,6,6,'.');rect(r,10,9,11,1,'-');rect(r,21,7,6,6,'.');
+ rect(r,7,13,1,4,'-');rect(r,23,13,1,4,'-');rect(r,7,16,17,2,'-');
+ rect(r,13,14,5,5,'.');rect(r,14,11,3,4,'-');
+ rect(r,14,10,3,1,'-');
+ path(r,'+',0,[4,10,7,10,7,9,9,9]);path(r,'+',0,[21,9,23,9,23,10,26,10]);
+ newTrail(priory,21,7,r,5,10,'ice');
+ newTrail(r,4,10,priory,20,7,'mountain','極北觀測所');
+ newTrail(ridge,14,7,r,25,10,'ice');
+ newTrail(r,26,10,ridge,15,7,'ice','冰封王座背面');
+ put(r,24,10,'sealIce',{name:'雙孔王印'});
+ rect(r,24,7,1,3,'w');rect(r,24,11,1,2,'w');
+ tale(r,6,7,'grave','王的過路錢','「往王座背面送花的人，留下兩把鑰匙。若我不在，就把門敞著。」');
+ treasure(r,15,14,'floe','浮冰耳墜',0,0,0,'受先攻時，第一擊傷害減半');
+ put(r,17,17,'d');put(r,22,7,'p');
+ trailFoes(r,[15,9,'citadel'],[13,16,'prism'],[15,15,'choir'],[17,18,'glacier']);
+ places[r.title]='腳下的冰封住了城裡最後一場雪。王座的背面有兩個空著的鎖眼。'
+}
+const highlandObjects=new Set(['brake','rug','burrow','winch','sealIce']);
+function uplandGround(r,x,y){
+ if(r===downs&&y===13&&x>=24&&x<=25&&s.discoveries.sails)return '-';
+ if(r===cleft&&y===16&&x>=17&&x<=20&&s.discoveries.span)return '-'
+}
+function uplandFocus(o){
+ switch(o.k){
+  case 'brake':return [s.discoveries.sails?'送餐的小橋':'拔起風車木栓',''];
+  case 'winch':return [s.discoveries.span?'斷劍橋':'拉起斷劍橋',''];
+  case 'rug':return [s.discoveries.cellar||s.phase?'瀑布後的棧道':o.name,''];
+  default:return [o.name,'']
+ }
+}
+function wakeRoad(key,o,title,story,sound){
+ if(s.discoveries[key])return;
+ checkpoint();s.discoveries[key]=1;remember(key,title,story);stopWalk();target=null;
+ reveal();flash(o.x,o.y,'#ffe198');sceneryEvent(key,o.x,o.y);fx(sound);update();storeGame()
+}
+function throughCellar(o){
+ checkpoint();
+ const down=o.k==='rug';
+ s.discoveries.cellar=1;
+ remember('cellar','一雙濕靴子','掀開獵屋東南角的地毯，梯子一直伸到白練瀑布後面。');
+ if(down)moveWorld(cleft.id,10,5,s.phase);
+ else moveWorld(lodge.id,14,12,s.phase);
+ fx('ivy')
+}
+function unlockCrown(o){
+ const price=2;
+ openDialog('倒懸王道','雙孔王印',paras('門縫裡看得見霜王的背影。兩把鑰匙會永遠留在鎖裡。擊敗霜王，冰門也會自行消融。')+
+  '<p class="end">黃銅鑰匙　'+s.keys+' ／ '+price+'</p>',[
+   ...(s.keys>=price?[['嵌入兩把鑰匙',()=>{
+    if(!modal||crownOpen()||s.keys<price||objectAt(o.x,o.y)!==o||Math.abs(s.x-o.x)+Math.abs(s.y-o.y)!==1)return;
+    closeDialog();checkpoint();s.keys-=price;s.discoveries.northSeal=1;
+    remember('northSeal','沒見過的背影','兩柄鑰匙留在王印裡。我從觀測所走到了王座背後。霜王還在，鐵冠也還在他頭上。');
+    reveal();flash(o.x,o.y,'#dbfcff');sceneryEvent('gate',o.x,o.y);fx('wall');update();storeGame()
+   }]]:[]),['先離開',closeDialog]
+  ],{explicit:true})
+}
+function uplandAction(o){
+ switch(o?.k){
+  case 'brake':if(!s.discoveries.sails)wakeRoad('sails',o,'風做的早餐','風輪轉起來，坡下升起通往野餐臺的木橋。','mill');
+   else{flash(o.x,o.y);fx('mill')}break;
+  case 'rug':case 'burrow':throughCellar(o);break;
+  case 'winch':if(!s.discoveries.span)wakeRoad('span',o,'一座橋的兩端','雪線那端的齒輪終於咬住鐵索。從前要繞過整座瀑布的路，今天只要跨過四塊板。','wall');
+   else{flash(o.x,o.y);fx('click')}break;
+  case 'sealIce':unlockCrown(o);break;
+  default:return false
+ }
+ return true
+}
+
+// Each frontier uses a different way to cross. The same flags drive the
+// walking grid, chart, and scenery. No map arrays are mutated at runtime.
+const haulway=region('赤砂貨運井',33,23,10);
+const mere=region('棲鐘湖',39,30,11);
+const headland=region('鯨骨海崖',31,23,6);
+const skerries=region('三帆列礁',65,24,6,'~');
+const wagons=[{bit:1,y:7,rail:8,name:'北'},{bit:2,y:15,rail:14,name:'南'}];
+const freightAim=()=>s.turnout||1;
+const deckHeld=bit=>s.freight===bit||!!(s.catches&bit);
+const freightThrough=()=>s.catches===3;
+{
+ const r=haulway;
+ rect(r,4,8,8,7,'.');rect(r,8,5,4,13,'.');
+ path(r,'+',0,[4,11,10,11,10,7,11,7]);path(r,'+',0,[10,11,10,15,11,15]);
+ for(const {bit,y,name} of wagons){
+  rect(r,19,y-2,6,5,'.');path(r,'+',0,[19,y,23,y]);
+  put(r,20,y+(bit===1?-1:1),'pawl',{name:name+'橋棘爪',bit})
+ }
+ rect(r,25,10,4,3,'.');rect(r,23,11,3,1,'+');
+ newTrail(forgeLand,5,13,r,5,11,'track');
+ newTrail(r,4,11,forgeLand,5,14,'track','熔爐西口');
+ newTrail(forgeLand,24,13,r,27,11,'track','貨運井東臺');
+ newTrail(r,28,11,forgeLand,24,14,'track','絞盤台');
+ put(r,11,10,'switchRail',{name:'扳道桿'});
+ put(r,11,12,'dispatch',{name:'放車鏈'});
+ tale(r,7,9,'sign','兩座秤橋','先扳桿，再拉鏈。貨車壓在哪邊，就升起哪一座橋。過去記得把棘爪扣上。',{pastStory:'東臺兩道鎖，一道跟北橋，一道跟南橋。別忘了替下個班的人留條路。'});
+ put(r,22,5,'cache',{name:'未交班的礦燈',part:'scarab',text:'燈罩用一整片焦金殼打成。'});
+ put(r,23,17,'cache',{name:'高爐的紅砂',text:'能磨掉刃口的缺角。攻擊 +2',atk:2});
+ put(r,25,10,'clapper',{name:'交班鐘'});put(r,8,17,'p');
+ rect(r,21,11,2,1,'-');
+ put(r,21,11,'cache',{name:'車長的置物箱',text:'兩枚黃銅扣穿在皮帶上。防禦 +2，生命上限與生命 +15',def:2,hp:15});
+ trailFoes(r,[22,6,'orebat'],[23,16,'rivet'],[9,5,'cinder']);
+ named(r,23,11,5,1.8,'交班臺','兩條鐵鍊分別垂向南北兩座秤橋。');
+ places[r.title]='熱氣從無底的豎井裡湧上來。黑暗裡，還有好幾盞礦燈在移動。'
+}
+function changeFreight(o){
+ const old=s.freight||0;
+ if(o.k==='pawl'&&(s.catches&o.bit)){fx('click');return}
+ if(o.k==='switchRail'&&old){flash(11,12,'#ffaf5e');fx('click');return}
+ if(o.k==='pawl'&&!deckHeld(o.bit))return;
+ checkpoint();
+ if(o.k==='switchRail'){
+  s.turnout=3-freightAim();fx('click');flash(11,10,freightAim()===1?'#79f5ff':'#ffb65a')
+ }else if(o.k==='dispatch'){
+  s.freight=old?0:freightAim();
+  sceneryEvent('freight',11,11);passage.run=old||s.freight;passage.recall=!!old;
+  fx('wall')
+ }else{
+  s.catches=(s.catches||0)|o.bit;
+  if(freightThrough()){
+   s.discoveries.rails=1;
+   remember('rails','交班','兩座棘爪都扣上了。交班臺升到軌道旁，熔爐西口和絞盤台之間有了能步行的路。');
+   fx('copper')
+  }else fx('wall');
+  flash(o.x,o.y,'#82ffe9')
+ }
+ reveal();update();storeGame()
+}
+// Only the dusk basin drains. High water can always be revisited at the
+// shore mirror. Both exits and the glass land above the high-water line.
+const lakeLow=()=>!!s.discoveries.sluice&&!s.phase;
+const lakeHouses=[[14,15],[18,11],[22,15]];
+{
+ const r=mere;
+ rect(r,4,6,30,17,'.');rect(r,8,9,21,11,'~',6);
+ path(r,'+',0,[33,15,31,15,31,7,6,7,6,14,4,14]);
+ rect(r,13,20,12,3,'~',6);rect(r,8,19,5,4,'.');rect(r,24,20,5,3,'.');
+ rect(r,17,17,4,4,'.',11);rect(r,17,20,4,2,'~',6);
+ rect(r,19,18,1,2,'+',11);
+ // A chain of half-submerged posts also leads from the eastern bank to
+ // the belfry. Its roof stays visible over both versions of the lake.
+ path(r,'v',0,[28,18,25,18,25,17,21,17],6);
+
+ newTrail(forest,42,25,r,32,15,'reeds');
+ newTrail(r,33,15,forest,42,24,'reeds','樹洞茶屋');
+ newTrail(forest,23,25,r,5,14,'reeds','棲鐘湖西堤');
+ newTrail(r,4,14,forest,23,24,'reeds','百年杉');
+ fire(r,30,16,'棲鐘湖東堤');
+ lookingGlass(r,32,11,30,11,'十三戶人家，十三雙鞋，全放在同一座鐘樓下面。');
+ tale(r,29,15,'sign','渡口的木樁','北岸有路。西邊的水門一開，等到黃昏，舊街就能走了。',{pastStory:'漲水以後，送信的孩子還是能走到鐘樓。白鷺只在木樁上落腳。'});
+ put(r,7,15,'sluice',{name:'湖堤水門'});
+ put(r,19,17,'lakeBell',{name:'露出水面的鐘'});
+ put(r,20,11,'cache',{low:true,name:'藥鋪的小秤',text:'小秤上的刻痕還在。生命上限與生命 +25',hp:25});
+ put(r,13,14,'cache',{low:true,name:'浸水的花瓣',text:'泥底的花髓還是暖的。',part:'nettle'});
+ treasure(r,18,18,'tern','白鷺郵戳',0,0,0,'足跡地圖會標記看過的寶箱和補給');
+ scatter(r,'bloom',[29,18,28,19,20,19,17,17,20,8,6,16,9,19,26,7]);
+ put(r,12,21,'d');put(r,24,21,'k');put(r,10,7,'p');
+ trailFoes(r,[26,8,'moss'],[22,7,'thorncap'],[16,6,'vine'],[9,8,'logcap'],[11,21,'gild'],[25,21,'3']);
+ named(r,19,17,4,3,'白鷺鐘樓','鷺鷥低下頭。鐘樓裡傳來拍翅膀的聲音。');
+ named(r,18,13,8,3.6,'湖底舊街','青苔在每一戶門上畫出了同一條線。');
+ places[r.title]='風停了，窗框從水裡探出頭來。'
+}
+function ringLake(o){
+ if(!s.discoveries.belfry){
+  wakeRoad('belfry',o,'浮出來的樁子','白鷺飛起時，岸邊的木樁一根接一根浮出水面。從東堤可以直走過來。','copper')
+ }else{fx('copper');flash(o.x,o.y)}
+}
+const landfalls=[
+ {x:10,moor:8,name:'雙牙礁',style:'teeth'},
+ {x:32,moor:15,name:'穿月門',style:'archSea'},
+ {x:54,moor:22,name:'小紅塔',style:'redTower'}
+];
+{
+ const r=headland;
+ rect(r,5,7,21,5,'.');path(r,'+',0,[5,9,25,9]);
+ rect(r,12,5,7,2,'.');rect(r,15,5,1,5,'+');
+ newTrail(sea,15,7,r,15,6,'conch');
+ newTrail(r,15,5,sea,16,7,'conch','繫舟灣');
+ tale(r,13,8,'sign','潮汐班船','往月讀港的船穿過一輪石頭做的月亮。走到岸邊，看看哪艘船正對著它。',{pastStory:'左邊的礁石像兩顆小犬牙。右邊紅屋頂的燈，從來沒有人去點過。'});
+ put(r,24,8,'a');put(r,6,10,'p');
+ for(const [index,{x,moor,name,style}] of landfalls.entries()){
+  rect(r,moor,11,1,3,'-');
+  put(r,moor,13,'coaster',{index,name:'繫纜的小船'});
+  const b=skerries;
+  oval(b,x,11,7,6,'.',6);rect(b,x-2,6,5,3,'.');
+  rect(b,x,15,1,4,'-');rect(b,x,9,1,6,'+');
+  put(b,x,18,'coaster',{index,name:'鯨骨海崖'});
+  named(b,x,11,10,9,name,['石牙之間有一封吃了一半的信。','黃昏正好穿過拱門，落到船上。','紙做的燈罩，亮了一路。'][index]);
+  if(!index){
+   put(b,x-2,9,'cache',{name:'船釘',text:'一枚完整的潮光翅，卡在船縫裡。',part:'skate'});
+   tale(b,x+2,12,'m','半張船票','「去程，穿過月亮。回程，把兩頭的纜繩接起來。」');
+   trailFoes(b,[x-2,10,'saw'],[x+4,12,'1'])
+  }else if(index===1){
+   newTrail(b,x,6,sea,18,26,'conch','月讀港');
+   newTrail(sea,18,27,b,x,7,'conch',name);
+   put(b,x-2,10,'mooring',{name:'港口的引繩'});
+   trailFoes(b,[x+2,12,'skate'],[x-4,9,'moth']);
+   put(b,x+4,9,'d')
+  }else{
+   put(b,x,9,'cache',{name:'紅塔的油芯',text:'沾了燈油的紅色鋼絲。攻擊 +1，防禦 +1',atk:1,def:1});
+   trailFoes(b,[x,10,'mantle'],[x-4,12,'skate']);
+   put(b,x-5,10,'k')
+  }
+ }
+ put(headland,25,10,'towline',{name:'斷開的引繩'});
+ put(sea,19,27,'towline',{name:'海崖的引繩'});
+ places[r.title]='三艘小船，三種風。遠處有一道石拱門。';
+ places[skerries.title]='退潮以後，灰白的礁石像一幅攤開的海圖。'
+}
+function coastRide(o){
+ if(o.k==='towline'){
+  if(!s.discoveries.hawser){
+   flash(o.x,o.y,'#e9c48d');fx('click');
+   return openDialog(here(),'一截濕纜繩',paras('繩頭的銅扣上刻著一輪空心的月亮。另一端漂向那座石拱門。'),[['放下',closeDialog]])
+  }
+  checkpoint();
+  if(o.r===headland.id)moveWorld(sea.id,19,26,s.phase);
+  else moveWorld(headland.id,24,10,s.phase)
+ }else{
+  const {x,moor,name}=landfalls[o.index];
+  checkpoint();
+  if(o.r===headland.id){
+   remember('isle'+o.index,name,'從海崖望出去，這座島只有拇指大。小船在石頭旁靠了岸。');
+   moveWorld(skerries.id,x,17,s.phase)
+  }else moveWorld(headland.id,moor,12,s.phase)
+ }
+ sceneryEvent('tide',s.x,s.y);fx('tide')
+}
+const frontierWorks=new Set(['switchRail','dispatch','pawl','sluice','lakeBell','mooring','coaster','towline']);
+function worksFocus(o){
+ switch(o.k){
+  case 'switchRail':return [s.freight?'先拉鏈收車':'扳道桿　·　'+(freightAim()===1?'北線':'南線'),''];
+  case 'dispatch':return [s.freight?'拉鏈收車':'放車至'+(freightAim()===1?'北橋':'南橋'),''];
+  case 'pawl':return [(s.catches&o.bit?'已扣緊的':'扣上')+o.name,''];
+  case 'sluice':return [s.discoveries.sluice?'敞開的水門':'提起水門',''];
+  case 'coaster':return [o.r===headland.id&&s.read['isle'+o.index]?landfalls[o.index].name:o.name,''];
+  case 'towline':if(s.discoveries.hawser)return [o.r===headland.id?'月讀港':'鯨骨海崖','']
+ }
+ return [o.name,'']
+}
+function worksAction(o){
+ switch(o?.k){
+  case 'switchRail':case 'dispatch':case 'pawl':changeFreight(o);break;
+  case 'sluice':
+   if(!s.discoveries.sluice)wakeRoad('sluice',o,'舊街的水線','水流穿過西堤的閘門。黃昏的湖底露出一條街，昨日還能聽見窗外的船槳。','tide');
+   else{fx('tide');flash(o.x,o.y)}break;
+  case 'lakeBell':ringLake(o);break;
+  case 'mooring':
+   if(!s.discoveries.hawser)wakeRoad('hawser',o,'穿過月亮的船','接上穿月門底下的引繩，海崖東頭的小船便能直抵月讀港。','copper');
+   else{fx('click');flash(o.x,o.y)}break;
+  case 'coaster':case 'towline':coastRide(o);break;
+  default:return false
+ }
+ return true
+}
+function worksGround(r,x,y){
+ if(r===haulway){
+  if(x>=12&&x<=18&&(y===7&&deckHeld(1)||y===15&&deckHeld(2)))return '-';
+  if(freightThrough()&&x===23&&(y===10||y===12))return '-'
+ }
+ if(r===mere){
+  if(s.discoveries.belfry&&y===18&&x>=21&&x<=28)return '-';
+  if(lakeLow()&&x>=8&&x<=28&&y>=9&&y<=19){
+   if(lakeHouses.some(([a,b])=>Math.abs(x-a)<=1&&y>=b-1&&y<=b))return 'H';
+   if(y===13||x===19&&y>=13&&y<=16)return '+';
+   if(y<=16||x<17||x>20)return '.'
+  }
+ }
+}
+
 // V15. All relicPowers follow physical possession, including in rewound states.
 // No second collection of unlock flags to go stale after a manual load.
 const heirlooms={
@@ -2981,6 +3382,8 @@ const heirlooms={
 for(const [key,row] of Object.entries(heirlooms))relics[key]=[...row,0,0,0];
 treasure(hut,6,6,'windback','返風羽',0,0,0,'交戰途中可逃跑');
 const relicPowers={
+ tern:['寄物','展開足跡地圖，已看過的寶箱留金色菱記，其他沿路補給留粉色菱記。','信送到的那天，白鷺在窗沿抖了抖腳。信封上多了一對紅腳印。'],
+ floe:['碎冰','敵人先攻時，第一擊的傷害減半，小數捨去。','耳墜裡有一個小小的冬天。每次遇襲，它都比你先碎一次。'],
  felt:['斂聲','撿起素材、寶物和補給時，守衛的警戒距離與攻勢和普通走路相同。','她剪下半截衣袖，仔細裹住鈴舌。「這樣就吵不醒睡著的我了。」'],
  swallow:['乘風','走進青盾旗下，能帶走的掩護從五步延長為八步。','織帶末端分成兩岔。穿針的人，連燕子尾巴都沒忘記。'],
  knot:['繫念','調查無名墓碑或銅鈴，七格內的守衛與地面異動會安靜十四步。','她把最後一個結打得很鬆。小孩子的手也解得開。'],
@@ -3182,6 +3585,17 @@ sentry(highPass,33,14,3);
 seam('frost',sentry(highPass,25,12,4),26,15,26,14,26,13,26,12,26,11);
 sentry(highPass,30,13,3);
 sentry(highPass,18,10,4);
+sentry(haulway,23,16,3);
+seam('thorn',sentry(mere,16,6,3),14,7,15,7,16,7,17,7,18,7);
+sentry(skerries,34,12,3);
+sentry(birches,18,20,3);
+seam('thorn',sentry(birches,34,17,3),34,16,34,15,34,14);
+sentry(birches,20,14,3);
+seam('frost',sentry(cleft,18,6,4),16,5,17,5,18,5,19,5,20,5);
+sentry(cleft,32,13,3);
+sentry(cleft,25,20,3);
+seam('frost',sentry(icewalk,13,16,4),10,17,11,17,12,17,13,17,14,17);
+sentry(icewalk,15,15,3);
 // Mine vents run through the rails. The old valve cools the centre line.
 seam('fire',sentry(forgeLand,12,16), 9,13, 9,12, 9,11);
 seam('fire',sentry(forgeLand,19,18), 16,18, 17,18, 18,18);
@@ -3471,6 +3885,12 @@ rect(ridge,10,12,1,2,'w',9);
 rect(ridge,16,13,1,3,'w',9);
 rect(ridge,22,12,1,4,'w',9);
 rect(ridge,28,14,1,2,'w',9);
+shelter(haulway,19,15);
+shelter(mere,13,7,19,7);
+shelter(skerries,32,14,32,9);
+shelter(birches, 18,22, 17,16, 22,17, 34,19, 34,13);
+shelter(cleft, 15,5, 21,5, 32,10, 26,17, 26,23);
+shelter(icewalk, 9,17, 15,17, 21,17);
 shelter(highPass,43,16, 26,16, 23,9, 14,9, 36,16);
 shelter(ridge, 9,35, 15,36, 15,14, 27,15, 29,20);
 // A broken ash chute rejoins the line on the far side of the first vent.
@@ -3808,6 +4228,7 @@ function terrainKind(r,k,i){
  if(k==='mist')return '~';
  if(watery(k)||k==='-')return k==='v'?'~':k;
  if(k==='w')return 'masonry';
+ if(r===lodge&&k!=='w')return k==='#'?'void':k==='+'?'rug':'wood';
  if(r.id>=2&&r.id<=7){
   if(k==='#')return 'void';
   if(k==='+')return 'rug';
@@ -3863,6 +4284,7 @@ function makeWorld(){
  for(let y=patchY-1;y<=patchY+19;y++)for(let x=patchX-1;x<=patchX+25;x++){
   if(!inside(x,y))continue;
   let k=ground(x,y),i=r.style[y*r.w+x],t=themes[i],v=salt(x,y)%6;
+  if(r===birches&&k==='#'){drawBirch(x,y,v);continue}
   if(terrainKind(r,k,i)==='trees'){
    let crown=s.phase&&i!==6?themes[3]:t;
    let img=stamp('tree'+i+'_'+v+'_'+s.phase,52,58,()=>{seed=157+v*1773;tree(26,36,crown)});
@@ -3917,7 +4339,7 @@ function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
  if(['witness','girl','host','priest'].includes(k)){personArt(o,a,b,t);return}
- if(passObject(o,a,b,t)||northObject(o,a,b,t))return;
+ if(worksObject(o,a,b,t)||uplandObject(o,a,b,t)||passObject(o,a,b,t)||northObject(o,a,b,t))return;
  if(k==='hem'||o.linen!=null&&s.phase)return linenArt(o,a,b,t);
  if(o.style==='seam'){drawSeam(o,a,b,t);return}
  if(k==='boat'){skiff(a,b+3,32,t);return}
@@ -4034,10 +4456,12 @@ function drawFog(){
 }
 function paintGame(now){
  const t=now,[a,b,phase]=camera(now);
- const r=rooms[s.room],garden=r.id===0||r===shore,pass=r===highPass;
+ const r=rooms[s.room],garden=r.id===0||r===shore,pass=r===highPass||r===downs||r===cleft||r===icewalk||r===haulway||r===headland;
  if(!pass&&(terrain!==tileset()||Math.abs(camX/32-patchX-4)>3.5||Math.abs(camY/32-patchY-4)>3.5))makeWorld();
  ctx.save();ctx.translate(-camX,-camY);
- if(pass)drawSnowRoad(t);
+ if(r===highPass)drawSnowRoad(t);
+ else if(r===haulway||r===headland)drawCrossroads(r,t);
+ else if(pass)drawUplands(r,t);
  else{
   ctx.drawImage(bg,patchX*32,patchY*32);
   for(let [x,y,c,r] of lightFX)glow(x,y,r,c,.57)
@@ -4048,6 +4472,9 @@ function paintGame(now){
  if(s.phase&&!pass)box(camX,camY,544,352,'#b44d6738');
  if(r===tower)nave(t);
  if(r===priory)drawPriory(t);
+ if(r===mere)lakeside(t);
+ if(r===skerries)landmarkShore(t);
+ if(r===birches||r===lodge)woodlandDetails(r,t);
  const drowned=atCourt();if(drowned)courtSky(t);
  for(let y=s.y-9;y<=s.y+9;y++)for(let x=s.x-12;x<=s.x+12;x++){
   if(!inside(x,y)||drowned&&!atCourt(x,y))continue;
@@ -4075,6 +4502,7 @@ function paintGame(now){
    if(s.taken['path'+keyAt(x,y)]){box(u+7,v+4,18,28,'#08192cec');box(u+9,v+27,14,4,'#61715d');box(u+10,v+23,12,2,'#57705e')}
   }
   if(!shown)continue;
+  if(r===mere&&k==='v'&&!lakeLow())lakePost(u+16,v+17,t);
   traces(x,y,u,v,t,o,k);
   horizonSigns(x,y,t,k);
   roadHome(x,y,t);
@@ -4092,6 +4520,7 @@ function paintGame(now){
   const danger=seams.get(keyAt(x,y));
   if(danger)drawCrossing(danger,u+16,v+16,t);
   leadLight(x,y,u,v,t,o,k);
+  if(o?.k==='brake')continue;
   if(o?.roving)drawRoamer(o,t);
   else if(o){special(o,t);if(o.k==='tomb'&&o.linen!=null&&!s.phase)linenArt(o,u+16,v+16,t)}
   else if(stagAt(x,y)){
@@ -4115,6 +4544,13 @@ function paintGame(now){
  for(let [x,y] of autoPath)if(nowVisible(x,y))box(x*32+15,y*32+15,3,3,'#ffefb1b0');
  if(s.room===inn.id)innCat(t);
  if(pass)roadFog();else drawFog();
+ // The sails, cable and island silhouettes project over non-walkable cells.
+ // Shade the path, leaving the landmark whole instead of cutting it in tiles.
+ if(r===downs){
+  millTower(t);
+  if(nowVisible(13,12))special(things.get(keyAt(13,12)),t)
+ }
+ if(r===cleft&&!nowVisible(22,15))drawCapstan(22*32+16,15*32+16,t,s.discoveries.span);
  if(s.room===wharf.id)wharfVista(t);
  const tint=s.phase?'#ffb165':'#ffe4a9';
  glow(a,b,r.dark?89:36,tint,r.dark?.23:.17);disk(a,b+11,12,4,'#030c23af');
@@ -4138,7 +4574,8 @@ function paintGame(now){
   for(let i=0;i<12;i++){let dx=Math.cos(i*6.28/12),dy=Math.sin(i*6.28/12);box(burst.x+dx*q*26,burst.y+dy*q*24-q*8,Math.ceil(3-3*q),2,burst.c)}
  }
  ctx.restore();
- if(pass)alpineForeground(a,b,t);
+ if(r===highPass)alpineForeground(a,b,t);
+ if(r===downs||r===birches)birchWind(t,r);
  borderWeather(s.room,t);
  if(!atCourt()&&s.room!==tower.id&&distanceToBell()>6)airMotion(t,soundRegion());drawPassage(now);
  const hue=r.style[s.y*r.w+s.x],petal=s.phase||hue===3;
@@ -4947,6 +5384,21 @@ function drawHeirloom(id){
    shape('G1',2,15,10,10,21,12,19,18,11,21,3,18);shape('G3',2,15,10,10,21,12,12,18);
    for(let i=0;i<5;i++)dot('X1',5+i*3,15-Math.abs(i-2));
    shape('W1',7,13,15,4,14,15);path('G4',7,13,15,4);path('S0',14,15,19,13);flare(7,6);break;
+  case 'tern':
+   shape('R1',2,7,15,2,22,17,9,22);shape('I3',4,8,14,4,20,16,10,20);
+   shape('A1',6,9,14,6,18,15,10,18);shape('S4',5,6,11,10,17,5,14,13,10,15);
+   path('S4',10,13,15,10,14,8,16,7);path('G3',16,7,19,7);
+   path('A3',10,14,13,14,16,13);jewel('R',7,16,3);flare(6,15);break;
+  case 'floe':
+   oval('G0',11,5,4);oval('G3',11,5,3);oval('',11,5,2);
+   path('S4',8,5,9,3,12,2);jewel('A',11,8,2);
+   for(const [x,y] of [[7,13],[15,12],[11,16]]){
+    path('G3',11,8,x,y);
+    shape('B0',x,y-3,x+3,y+1,x,y+5,x-3,y+1);
+    shape('A2',x,y-2,x+2,y+1,x,y+4,x-2,y+1);
+    path('A4',x,y-1,x-1,y+1,x,y+2);dot('B3',x+1,y+1)
+   }
+   flare(14,12,'B');break;
   case 'felt':
    jewel('G',12,5,3);oval('X0',12,5,1);
    shape('G1',3,17,6,13,7,8,10,6,14,6,17,8,18,13,21,17);
@@ -5035,7 +5487,7 @@ const relicLight={
  flux:'ff9166',crucible:'ff9951',spark:'ffcc55',bellows:'ff6a41',obsidian:'c589fc',heartfire:'fff1cf',
  ginseng:'f2ecad',acorn:'f4bf73',fruitline:'ff7a78',bark:'aad66e',elder:'ffa8d9',seed:'bcff62',
  wave:'5bbdff',silk:'dce8ff',wind:'9cffdf',saltrose:'ffa7ba',coral:'ff8c8a',tusk:'8bafff',tomorrow:'ffe095',
- sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73',windback:'85f9cc',knot:'ff7273',swallow:'72ffde',felt:'ffacd6'
+ sunhour:'ffbb65',hearth:'ff824a',whistle:'b7efce',orders:'ffd7a3',ratchet:'77eed5',pilot:'ffbd73',windback:'85f9cc',knot:'ff7273',swallow:'72ffde',felt:'ffacd6',floe:'66eeff',tern:'ffc48e'
 };
 const radiance=Object.fromEntries(Object.entries(relicLight).map(([id,hex],i)=>{
  const grade=relicRank(id),rgb=hex.match(/../g).map(n=>parseInt(n,16)).join(',');
@@ -5578,6 +6030,7 @@ function ground(x,y){
  const r=rooms[s.room];
  if(!within(r,x,y))return '#';
  const id=keyAt(x,y);
+ const crossing=uplandGround(r,x,y)??worksGround(r,x,y);if(crossing)return crossing;
  if(r===highPass&&x===8&&y===11&&gateLit())return '-';
  if(!s.room){const altered=alteredGround(x,y,id);if(altered)return altered}
  if(phantomRoad.has(id)&&(s.gear.includes('lamp')||s.discoveries.seaway))return 'mist';
@@ -5587,6 +6040,8 @@ function objectAt(x,y){
  if(!inside(x,y))return null;
  let key=keyAt(x,y),o=fieldThing(key);
  // Keep the traveler's tile free on a newly occupied clearing.
+ if(o?.low&&!lakeLow())return null;
+ if(o?.k==='sealIce'&&crownOpen())return null;
  if(o?.k==='irisGate'&&windowsLit()||o?.what==='felt'&&!s.discoveries.twin)return null;
  if(o?.newWild&&s.x===x&&s.y===y&&!s.spared[o.id])return null;
  if(key===mill.id&&!s.discoveries.mill)return mill;
@@ -5628,6 +6083,11 @@ const nowVisible=(x,y)=>inside(x,y)&&visible.has(keyAt(x,y));
 const known=(x,y)=>inside(x,y)&&!!atlas[sheetId()]?.[keyAt(x,y)];
 // Keep short interiors in view while leaving longer passages free to scroll.
 function focusTile(x,y){
+ if(s.room===headland.id)return [Math.max(8,Math.min(22,x)),Math.max(9,y+2.8)];
+ if(s.room===haulway.id)return [Math.max(8,Math.min(24,x)),Math.max(8,Math.min(15,y))];
+ if(s.room===downs.id)return [Math.max(8,Math.min(36,x)),y+1];
+ if(s.room===cleft.id)return [Math.max(8,Math.min(32,x)),y+.75];
+ if(s.room===lodge.id)return [11,Math.max(8,Math.min(11,y))];
  if(s.room===highPass.id){
   // The lower half of the screen opens over the valley. The same focus is
   // used for drawing and sight. All input remains on the original grid.
@@ -5684,6 +6144,9 @@ function focusInfo(x,y){
  if(!nowVisible(x,y))return null;
  let k=tile(x,y),o=objectAt(x,y);
  if(k==='mimic'&&!s.seen[o.id])return ['舊寶箱','銅扣底下傳來輕輕的碰撞聲。'];
+ if(o?.trail)return [o.name,''];
+ if(frontierWorks.has(k))return worksFocus(o);
+ if(highlandObjects.has(k))return uplandFocus(o);
  if(['sunMirror','sunMouth','sunPort','irisGate','northGlass','northReturn'].includes(k))return northFocus(o);
  if(k==='smith'||k==='kiln')return ['鐵匠 · '+smiths[o.station][1],s.smiths[o.station]?'走近委託鍛造或拆解裝備。':'走近拜訪，學習鍛造。'];
  if(k==='spring')return [o.name,'一次回復 '+springAmount(o)+' HP。滿血時留在原地。'];
@@ -5952,7 +6415,7 @@ function interact(x,y,clicked=false,queued=false){
  if(k==='underbell')return answerBelow();
  if(k==='draft')return enterDraft(o);
  if(k==='clapper')return resonate(o);
- if(northInteract(o))return;
+ if(worksAction(o)||uplandAction(o)||northInteract(o))return;
  if(k==='watchLamp')return changeWatchLamp(o);
  if(k==='basket')return basketRide(o);
  if(k==='car')return cableRide(o);
@@ -5983,7 +6446,12 @@ function interact(x,y,clicked=false,queued=false){
    flash(x,y);storeGame();return openDialog('岬角孤燈','回信',paras(s.read.light[2]),[['守望片刻',closeDialog]]);
   case 'g':
    if(!s.keys){toast('還缺一把黃銅鑰匙');fx('deny');return}
-   return openDialog('封鎖的通路','金鎖門','<p>花一把鑰匙開啟這扇門？目前持有 '+s.keys+' 把。</p>',[['使用鑰匙',()=>{closeDialog();checkpoint();s.keys--;collect(x,y);place(x,y);storeGame();sceneryEvent('gate',x,y);fx('wall')}],['先離開',closeDialog]]);
+   return openDialog('封鎖的通路','金鎖門','<p>花一把鑰匙開啟這扇門？目前持有 '+s.keys+' 把。</p>',[
+    ['使用鑰匙',()=>{
+     if(!modal||!s.keys||objectAt(x,y)!==o||Math.abs(x-s.x)+Math.abs(y-s.y)!==1)return;
+     closeDialog();checkpoint();s.keys--;collect(x,y);place(x,y);storeGame();sceneryEvent('gate',x,y);fx('wall')
+    }],['先離開',closeDialog]
+   ],{explicit:true});
   case 'B':return;
   case '=':toast('水有點深，站不穩。');return;
   case 'hearth':toast('灰燼裡還有火星。');return;
@@ -6064,7 +6532,24 @@ function toast(str){
 function numberFX(x,y,n){
  let el=$('damage'),[cx,cy]=focusTile(s.x,s.y);el.textContent='−'+n;el.style.left=(8.5+x-cx)/17*100+'%';el.style.top=(5.18+y-cy)/11*100+'%';el.style.animation='none';void el.offsetWidth;el.style.animation='rise .86s ease-out'
 }
-function openDialog(tag,title,html,options=[]){
+// Movement can open a dialog between pointerdown and the resulting click.
+// Accept a physical click only on the control pressed in this dialog.
+let dialogPress=null,explicitChoice=false;
+function dialogControl(e){return e.target.closest('button')||e.target}
+function startDialogPress(e){
+ dialogPress={control:dialogControl(e),id:e.pointerId}
+}
+function finishDialogPress(e){
+ const press=dialogPress;dialogPress=null;
+ const control=dialogControl(e);
+ if(e.detail>0&&(!press||press.control!==control||
+    (e.pointerId!=null&&e.pointerId!==press.id))){
+  e.preventDefault();e.stopImmediatePropagation();return
+ }
+ if(control===$('veil')&&press&&!explicitChoice&&!$('dialog').classList.contains('acquired'))closeDialog()
+}
+function openDialog(tag,title,html,options=[],{explicit=false}={}){
+ dialogPress=null;explicitChoice=explicit;
  panorama=null;$('dialog').classList.remove('chart','ledger','panorama','reliquary','acquired','relicShelf');stopWalk();modal=true;$('veil').hidden=false;$('eyebrow').textContent=tag;$('heading').textContent=title;
  $('copy').innerHTML=html;$('choices').replaceChildren();
  for(let [label,action] of options){
@@ -6076,6 +6561,7 @@ function openDialog(tag,title,html,options=[]){
  btn.focus({preventScroll:true})
 }
 function closeDialog(){
+ dialogPress=null;explicitChoice=false;
  panorama=null;score.cancelPreview();
  $('veil').hidden=true;modal=false;stopWalk();
  for(let sec of [$('title'),$('game'),document.querySelector('.titletools')])sec.inert=false;
@@ -6141,6 +6627,11 @@ function drawAtlas(canvas,mini=false){
   if(o?.k==='silver'&&s.channels?.[o.link])badge(x,y,'#93fcf3',mini?3:6,'diamond');
   if(o?.k==='car'&&s.read.skycar||o?.k==='draft'&&s.shaft)badge(x,y,'#ffe3a1',mini?2:5,'square');
   if(o===homeLens&&s.discoveries.pole||o?.k==='northGlass')badge(x,y,'#b7fdff',mini?3:5,'square');
+  if(!mini&&hasRelic('tern')&&o&&trailPickup(o.k))badge(x,y,o.k==='cache'?'#ffd473':'#fcacba',Math.max(2,Math.min(4,scale*.32)),'diamond');
+  if(o?.k==='coaster'||o?.k==='towline'&&s.discoveries.hawser)badge(x,y,'#ee8952',mini?2:5,'square');
+  if(o?.k==='pawl'||o?.k==='sluice'||o?.k==='dispatch'||o?.k==='mooring'||o?.k==='lakeBell')badge(x,y,'#87e0f9',mini?2:4,'diamond');
+  if(o?.k==='burrow'||o?.k==='rug'&&s.discoveries.cellar)badge(x,y,'#ffd599',mini?2:5,'square');
+  if(o?.k==='winch'||o?.k==='sealIce'||o?.k==='brake')badge(x,y,'#ffbd5e',mini?2:5,'diamond');
   if(o?.k==='basket'&&gateLit())badge(x,y,'#ffba64',mini?2:5,'square');
   if(o?.k==='boat')badge(x,y,'#e66155',mini?2:5,'square');
   if(o?.k==='g')badge(x,y,'#ffce59',mini?2:5,'square');
@@ -6178,7 +6669,7 @@ function retryDialog(){
 }
 function mapDialog(){
  const list=challenges(),tracking=trackedSpecies();
- let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span>'+(Array.from(havens).some(id=>Math.floor(id/16384)===r.id&&known(...xy(id)))?'<span class="sheltered">◆ 避風處</span>':'')+'<span>● 標記與追蹤</span></div><p class="small">'+(tracking?'追蹤 '+bestiary[tracking].row[0]+'　'+monsterRoute(tracking)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'淡紫菱形是曾經折返的地方。':'')+'選擇營火，回到火光所在的黃昏。'+(hasRelic('watch')?'懷錶補滿，舊記憶消散。':'')+'</p><div class="campRow">';
+ let html='<canvas id="chartMap" width="880" height="440" aria-label="踏查過的地形"></canvas><div class="legend"><span>◆ 所在地</span><span>◆ 營火</span><span>◆ 鏡子</span><span>■ 出入口</span><span>■ 鐵匠</span>'+(Array.from(havens).some(id=>Math.floor(id/16384)===s.room&&known(...xy(id)))?'<span class="sheltered">◆ 避風處</span>':'')+'<span>● 標記與追蹤</span></div><p class="small">'+(tracking?'追蹤 '+bestiary[tracking].row[0]+'　'+monsterRoute(tracking)+'<br>':'')+'點圖可加上或取消標記。'+(list.length?'淡紫菱形是曾經折返的地方。':'')+'選擇營火，回到火光所在的黃昏。'+(hasRelic('watch')?'懷錶補滿，舊記憶消散。':'')+'</p><div class="campRow">';
  for(let o of [...camps].sort((a,b)=>Number(b.r===s.room)-Number(a.r===s.room)))if(s.lit[o.id])html+='<button class="option" data-camp="'+o.id+'">'+o.name+'</button>';
  html+='</div>';
  if(list.length)html='<button class="retryOpen" id="retryOpen">'+icon('sword')+' 再挑戰　'+list.length+' 處</button>'+html;
@@ -6492,8 +6983,8 @@ const BW=480,BH=196,floorY=151;
 function battleBiome(d){
  const r=rooms[d.r],h=r.style[(d.y??s.y)*r.w+(d.x??s.x)];
  if(snowCountry(r))return 'snow';
- if(r===forgeLand)return 'mine';
- if(r===forest)return 'grove';
+ if(r===forgeLand||r===haulway)return 'mine';
+ if(r===mere||r===forest||r===birches)return 'grove';
  if(r===sea)return 'lake';
  if(r===vaultSky)return 'void';
  if(d.k==='sleeper')return 'ash';
@@ -7380,9 +7871,9 @@ function sceneryEvent(kind,x,y){
 }
 function drawPassage(t){
  if(!passage)return;
- const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='cable'?2350:kind==='mill'?2440:kind==='watchfire'?1210:kind==='basket'?790:568));
+ const {kind,x,y,page}=passage,u=within01((t-passage.t)/(kind==='freight'?1050:kind==='cable'?2350:kind==='mill'?2440:kind==='watchfire'?1210:kind==='basket'?790:568));
  if(page!==sheetId()||u===1){passage=null;return}
- if(kind==='mill')return;
+ if(kind==='mill'||kind==='freight')return;
  if(kind==='watchfire'||kind==='basket')return watchPassage(kind,t,u);
  if(kind==='cable')return cableView(t,u);
  const a=x*32+16-camX,b=y*32+16-camY;
@@ -9486,6 +9977,608 @@ function twoVillages(t,drift){
  }
 }
 
+// Draw backgrounds in camera space, then ledges and moving parts on the
+// world grid. A distant landmark is never a second click target.
+function skyWash(top,mid,light,h=.61){
+ const g=ctx.createLinearGradient(0,0,0,352);
+ g.addColorStop(0,top);g.addColorStop(h,mid);g.addColorStop(1,light);box(0,0,544,352,g)
+}
+function sailsAt(x,y,t,r,turn){
+ ctx.save();ctx.translate(x,y);ctx.scale(r/46,r/46);
+ ctx.rotate(turn?t*.00055:.6);
+ for(let j=0;j<4;j++){
+  ctx.rotate(Math.PI/2);
+  box(-2,-47,4,48,'#4e2b36');box(-1,-46,1,42,'#ffcd79');
+  polygon('#6e4540',1,-46,15,-46,12,-15,1,-10);
+  polygon('#ffe4a3',2,-45,14,-45,11,-16,2,-12);
+  for(let i=0;i<5;i++)box(2,-44+i*6,12-i,1,'#bb7956');
+  box(2,-41,11,4,'#d95540');box(6,-44,1,27,'#e2b675')
+ }
+ disk(0,0,6,6,ink);disk(0,0,4,4,'#dd7944');star(0,-1,honey,2);ctx.restore()
+}
+function valleyVillage(t){
+ const old=s.phase,x0=378-Math.round(camX*.24),y0=271-Math.round((camY-240)*.10);
+ if(old)skyWash('#244581','#94d8ec','#f7e2ab');else skyWash('#503464','#f49b75','#ffe496');
+ const sun=451-camX*.04;
+ glow(sun,191,99,'#ffbe6b',.68);disk(sun,191,25,25,'#fff0c2');
+ for(let j=0;j<6;j++)highCloud((j*173+900+t/215-camX*.08)%840-180,64+j*23,j%3,old,true);
+ for(let n=0;n<3;n++){
+  const step=69-n*12,shift=camX*[.08,.15,.23][n];
+  const cols=old?['#7da9bd','#4d839a','#39737e']:['#bc7479','#885c73','#554d6b'];
+  for(let j=-1;j<20;j++){
+   const x=j*step-Math.round(shift),y=y0-41+n*19-salt(j+19,15+n)%36;
+   if(x>600||x< -100)continue;
+   polygon(cols[n],x-step,y+41,x,y,x+step,y+40,x+step,352,x-step,352);
+   if(n===0)polygon(old?'#e2fcff':'#ffce9e',x-step*.5,y+20,x,y,x+step*.4,y+17,x+5,y+11,x-9,y+19,x-6,y+11)
+  }
+ }
+ const village=stamp('downs-village'+old,860,164,()=>{
+  for(let j=0;j<58;j++){
+   const x=j*16,y=75+Math.round(Math.sin(j*.35)*8);
+   disk(x,y+63,35,80,old?'#59856c':'#885959');
+   for(let k=0;k<5;k++)alpinePine(x+k*4,y,10+salt(j,k)%23,old?'#2f6961':'#493e55')
+  }
+  for(let y=0;y<140;y++){
+   const x=345+Math.round(Math.sin(y*.043)*y*.97),w=Math.floor(5+y*.21);
+   box(x-w,42+y,w*2,1,old?'#6ebdbb':'#cc8375');
+   if(y%3===0)box(x-w+salt(y,21)%w,42+y,w,1,old?'#d5ffed':'#ffc47d')
+  }
+  for(let j=0;j<48;j++){
+   const side=j%2?-1:1,x=350+side*(44+salt(j,22)%228),y=62+j*.95,w=6+j%6;
+   box(x-w,y,w*2,8,old?'#fff2c9':'#e49666');
+   box(x+2,y,w-2,8,'#834756');
+   polygon(old?'#944759':'#693650',x-w-2,y+1,x-w+3,y-6,x+w-3,y-6,x+w+2,y+1);
+   box(x-w+3,y-6,w*2-6,1,'#ffc16f');box(x-w+2,y+2,2,3,'#ffec9e')
+  }
+  box(383,45,13,34,'#ffe1a7');box(391,45,6,34,'#a15a5b');
+  box(385,49,4,10,'#69405b');box(386,52,2,4,honey);
+  polygon('#502f4a',379,46,389,19,401,46);beam(389,19,379,46,'#ffbf66',2);
+  box(389,15,1,10,gold);box(390,16,8,3,red);
+  box(340,76,47,6,'#603247');box(340,76,47,2,'#f7bc6c');
+  for(let j=0;j<13;j++)box(340+j*4,75,1,4,'#86404d')
+ });
+ ctx.drawImage(village,x0-350,y0-62);
+ for(const [x,y] of [[-79,8],[61,12],[125,24],[-168,21]]){
+  const q=x0+x;
+  box(q-5,y0+y-7,5,9,'#633345');box(q-6,y0+y-7,8,2,'#ffa56e');
+  for(let j=0;j<7;j++){
+   const u=(t/3700+j/7)%1;
+   ctx.globalAlpha=(1-u)*.75;disk(q-3+u*15+Math.sin(9*u)*4,y0+y-8-u*42,2+Math.floor(u*6),2+j%2,'#ffebc8')
+  }
+  ctx.globalAlpha=1
+ }
+ for(let j=0;j<28;j++){
+  const x=j*37-Math.round(camX*.46);
+  alpinePine(x,370,29+salt(j,88)%51,old?'#1d4c4b':'#302d49')
+ }
+}
+function splitWater(t){
+ const old=s.phase;
+ skyWash('#12182f',old?'#408b9e':'#484475',old?'#82d4dd':'#8f7d9e');
+ const offset=camX*.21;
+ for(let i=0;i<18;i++){
+  const x=i*57-75-offset,y=36+salt(i,73)%110-camY*.19;
+  polygon(old?'#24607a':'#302f57',x-46,y+38,x,y,x+41,y+36,x+14,352,x-12,352);
+  for(let k=0;k<3;k++)box(x-13+10*k,y+44,4,39+salt(i,k)%131,'#b4cff517');
+  for(let k=0;k<4;k++)alpinePine(x-15+k*9,y+19,15+salt(i,k)%25,'#112541')
+ }
+ const stream=332-(camX-240)*.37;
+ for(let j=-12;j<12;j++){
+  const a=stream+j*7,w=5+salt(j+25,52)%6;
+  box(a,0,w,352,j%4?old?'#60c5d6':'#6093bf':'#b9def3');
+  for(let k=0;k<6;k++)box(a+2,(k*76+j*j*33+t/(4+j*j%5))%400-49,2+k%3,11+k*7,'#eafdff8c')
+ }
+ for(let j=0;j<40;j++){
+  const x=stream-112+(j*49)%230,y=309+Math.sin(j*4+t/411)*7;
+  disk(x,y+j%9,12+j%6,5+j%9,'#c4efff65')
+ }
+ for(let j=0;j<4;j++)highCloud((j*218+900+t/93-camX*.58)%840-185,302-19*(j%3),j,true);
+ // A colossal sword is visible through the missing section of the deck.
+ const x=19*32-camX,y=16*32-camY+81;
+ ctx.save();ctx.translate(x,y);ctx.rotate(.19);
+ polygon('#213351',-17,0,17,0,14,131,4,122,-9,154,-17,112);
+ polygon('#8eb5d8',-15,4,13,4,11,126,3,115,-7,143,-15,109);
+ polygon('#476791',0,4,13,4,11,126,3,115,0,124);
+ box(-15,3,3,109,'#d2eeea');box(-6,-67,12,65,ink);
+ for(let j=0;j<8;j++)beam(-4,-64+j*7,4,-60+j*7,j%2?'#c5434a':'#f48358',5);
+ disk(0,-67,10,9,bronze);disk(0,-69,6,6,gold);
+ polygon('#764144',-48,-13,-31,-5,31,-5,48,-13,41,10,0,16,-41,10);
+ box(-42,-4,84,5,'#f8ad5c');disk(0,3,12,12,gold);disk(0,3,8,8,'#244365');star(0,3,ice,4);
+ ctx.restore()
+}
+function invertedKeep(t){
+ skyWash('#071731','#3f7196','#152449');
+ for(let j=0;j<90;j++)star((j*169+630-camX*.09)%610,32+salt(j,9)%310,j%3?'#acddea':'#5fd6eb',1);
+ for(let i=-1;i<17;i++){
+  const x=i*51-camX*.27,y=83+Math.cos(i*1.2)*14-camY*.16,h=25+salt(i,13)%134;
+  box(x,y,42,h,'#162d50');box(x+6,y,19,h,'#20446a');box(x,y+h-2,42,4,'#6da3bf');
+  for(let j=0;j<5;j++)box(x+4+j*8,y+h-12,2,6,j%2?'#66b1c6':'#c3f2fa');
+  polygon('#132646',x,y+h,x+42,y+h,x+21,y+h+15+salt(i,21)%53)
+ }
+ for(let j=0;j<6;j++)highCloud((j*143+864+t/133-camX*.55)%863-175,246+25*Math.sin(t/1300+j),j%3,true)
+}
+function millTower(t){
+ const x=13*32+16,y=13*32;
+ polygon('#603646',x-46,y,x-33,y-66,x+34,y-66,x+47,y);
+ polygon('#ffce87',x-43,y-3,x-31,y-61,x+31,y-61,x+41,y-3);
+ polygon('#bd7150',x+13,y-61,x+30,y-61,x+42,y-3,x+19,y-3);
+ for(let j=0;j<9;j++){
+  box(x-34-j,y-55+j*6,64+j*2,1,'#a3524945');
+  box(x-21+j%3*17,y-52+j*6,8,2,'#b6714b')
+ }
+ for(let u of [-30,27]){
+  box(x+u-5,y-27,11,17,'#653340');box(x+u-3,y-25,7,12,'#ffae52');
+  box(x+u-2,y-25,2,10,honey)
+ }
+ polygon('#502c45',x-43,y-60,x-28,y-83,x,y-98,x+28,y-83,x+44,y-60);
+ for(let j=0;j<6;j++)box(x-6-j*6,y-95+j*6,10+j*12,5,j%2?'#c14249':'#e56248');
+ box(x-41,y-64,82,3,'#ffba64');box(x-44,y-38,89,4,bronze);box(x-44,y-39,89,2,gold);
+ sailsAt(x,y-67,t,43,s.discoveries.sails);
+}
+function ledgeTile(r,x,y,t){
+ const a=x*32,b=y*32,k=ground(x,y),n=salt(x,y);
+ if(k==='#'||k==='H')return;
+ const grassy=r===downs,cold=r===icewalk,wood=k==='-'&&!cold;
+ const tile=wood?'-':grassy?k==='+'?'road':'lawn':k==='w'?'masonry':'pave';
+ const hue=r===haulway?10:r===headland?6:grassy?1:cold||r===cleft&&y>=20&&x>=24?9:4;
+ if(ground(x,y+1)==='#'){
+  const h=wood?8:grassy?16:25;
+  box(a,b+32,32,h,'#201f36');
+  for(let i=0;i<5;i++){
+   const v=n>>(i*4)&7;
+   box(a+6*i,b+32,5,h+v,wood?'#623639':grassy?'#493137':cold?'#2c628e':'#39364d');
+   if(!wood&&grassy){
+    const u=a+6*i;
+    box(u,b+31,6,4+v,'#506237');box(u,b+31,4,3+v,'#a38e46');
+    if(v>3)box(u+2,b+34,2,10+v,'#637238')
+   }
+   if(!wood&&!grassy)box(a+6*i+1,b+32,2,(cold?13:5)+v,cold?'#81d7e0':grassy?'#7c583b':'#80657a');
+  }
+ }
+ ctx.drawImage(floorTile(tile,themes[hue],hue,n%7),a,b);
+ if(cold&&k==='-'){
+  box(a,b,32,32,'#83dae877');beam(a+3,b+31,a+21,b,'#d3f8ffac',2);
+  beam(a+13,b+31,a+28,b+6,'#d5f2ff55',3)
+ }
+ if(!cold&&!grassy&&k==='+'){
+  for(let j=0;j<5;j++)box(a+5+j*3,b+4+salt(n,j)%24,3+j,2,'#ba9b83')
+ }
+ for(const [dx,dy] of Object.values(dirs)){
+  if(ground(x+dx,y+dy)!=='#')continue;
+  const color=wood?'#d6995e':grassy?'#b9b859':cold?'#a2f5fb':'#bf9e9b';
+  const u=a+(dx>0?30:0),v=b+(dy>0?30:0);
+  box(u,v,dx?2:32,dy?2:32,color);
+  if(wood&&dy){
+   box(u+1,v-6,4,10,bronze);box(u+1,v-7,4,2,gold);box(u,v-4,32,1,'#f3c584')
+  }
+  if(grassy&&dy===-1)for(let i=0;i<8;i++){
+   const h=4+salt(x*9+i,y)%11;
+   box(a+i*4,b-h,3,h+3,i%2?'#789046':'#c99846');box(a+i*4,b-h,2,3,'#ffda77')
+  }
+ }
+}
+function deckProgress(key,t){
+ return passage?.kind===key?ramp((t-passage.t)/540):1
+}
+function hangingDeck(x,y,len,on,key,t){
+ const a=x*32,b=y*32,l=len*32;
+ const q=on?deckProgress(key,t):0;
+ if(q===1)return;
+ const dip=(1-q)*48;
+ for(const edge of [0,28]){
+  for(let j=0;j<l;j+=3){
+   const v=Math.sin(j/l*Math.PI);
+   const y=b+edge+dip*v;
+   // A frayed gap remains in the middle until the boards are hauled up.
+   if(Math.abs(j-l/2)<l*.22*(1-q))continue;
+   box(a+j,y,3,2,'#633741');box(a+j,y-1,3,1,'#eba864');
+   if(q<.4&&j%9===0&&Math.abs(j-l/2)<l*.32){
+    const sway=Math.sin(t/450+j);
+    beam(a+j,y,a+j+4*sway,y+20,'#ffca77',1)
+   }
+   if(edge===0&&j%9===0){
+    const d=(1-q)*(Math.sin(j*12)*7+v*v*19);
+    box(a+j,y+d,8,30,'#492a35');box(a+j+1,y+d,6,27,'#a86742');
+    box(a+j+2,y+d+4,4,1,gold)
+   }
+  }
+ }
+}
+function drawUplands(r,t){
+ ctx.save();ctx.translate(camX,camY);
+ if(r===downs)valleyVillage(t);
+ else if(r===cleft)splitWater(t);
+ else invertedKeep(t);
+ ctx.restore();
+ const left=Math.floor(camX/32),top=Math.floor(camY/32);
+ const raising=r===cleft?deckProgress('span',t)<1:r===downs&&deckProgress('sails',t)<1;
+ for(let y=top-2;y<=top+12;y++)for(let x=left;x<=left+17;x++){
+  if(!inside(x,y))continue;
+  const lifting=raising&&(r===cleft?y===16&&x>=17&&x<=20:y===13&&x>=24&&x<=25);
+  if(!lifting)ledgeTile(r,x,y,t)
+ }
+ if(r===downs){
+  hangingDeck(24,13,2,s.discoveries.sails,'sails',t)
+ }
+ if(r===cleft){
+  hangingDeck(17,16,4,s.discoveries.span,'span',t);
+  for(let i=0;i<32;i++){
+   const x=16*32+i*7,y=4*32+(t/6+i*157)%126-28;
+   box(x,y,2,7,'#bef8ff90')
+  }
+ }
+}
+function drawCapstan(a,b,t,on){
+ const angle=passage?.kind==='span'?(t-passage.t)/105:0;
+ disk(a,b+8,15,6,ink);box(a-13,b+3,26,7,'#854032');box(a-14,b+3,28,2,gold);
+ disk(a,b-5,13,13,ink);disk(a,b-5,11,11,bronze);disk(a,b-5,8,8,ink);
+ for(let j=0;j<6;j++){
+  const v=j*Math.PI/3+angle;
+  beam(a,b-5,a+Math.cos(v)*13,b-5+Math.sin(v)*13,on?'#77dfca':gold,2)
+ }
+ disk(a,b-5,4,4,bronze);star(a,b-5,on?'#a2ffe0':honey,2);
+ if(!on)glow(a,b-5,21,'#ff9e42',.45+.22*Math.sin(t/340))
+}
+function drawBirch(x,y,v){
+ const img=stamp('silverBirch'+v+s.phase,46,63,()=>{
+  const bark=s.phase?'#ffdbcb':'#ffedb9';
+  seed=v*249+945;
+  box(7,26,32,36,'#112e3e');
+  for(let j=0;j<5;j++){
+   const u=7+rn(32),h=33+rn(17);
+   box(u,25,4,h-18,'#476868');box(u,25,1,h-18,'#98a686')
+  }
+  for(let j=0;j<2;j++){
+   const u=12+j*19+rn(4),b=58-rn(7);
+   disk(u,b,7,3,'#0f2934');box(u-4,13,9,b-13,'#805459');box(u-4,13,6,b-14,bark);
+   beam(u,38,u+(j?9:-10),25,bark,2);
+   for(let k=0;k<8;k++)box(u-(k%2?4:1),21+k*4+rn(3),rn(3)+2,1,'#392f40')
+  }
+  for(let k=0;k<10;k++){
+   const a=9+rn(29),b=10+rn(17);
+   disk(a,b,9,7,s.phase?'#984564':'#8d4937');
+   disk(a-1,b-3,9,6,s.phase?'#e77e93':k%2?'#ce742b':'#c29036');
+   box(a-4,b-8,7,2,s.phase?'#ffc0bc':'#ffce62')
+  }
+ });
+ ctx.drawImage(img,x*32-7,y*32-31)
+}
+function woodlandDetails(r,t){
+ if(r===lodge){
+  for(let i=0;i<9;i++){
+   const a=11*32+24+i*14,b=12*32+22-5*Math.sin(i*.45)+i%2*6;
+   disk(a,b,4,2,s.phase?'#a2faff':'#6db9cb');box(a+4,b-1,2,3,'#183652')
+  }
+  return
+ }
+ for(const [x,y]of [[12,28],[17,26],[18,21],[21,16],[27,16],[29,11],[34,10],[36,7]]){
+  const a=x*32+5,b=y*32+8;
+  box(a,b-8,3,20,'#6f4236');box(a,b-8,1,18,honey);
+  for(let j=0;j<14;j++)box(a+j,b-7+Math.sin(j/4+t/310)*j/7,1,5,j>10?'#ffdb87':'#ff752a')
+ }
+ const q=(t/7300)%1,f=ramp((q-.16)/.66),y=16*32-6-f*177,x=9*32+8+9*Math.sin(f*7);
+ for(let i=0;i<9;i++){
+  const u=9*32+8+9*Math.sin(i*.89),v=16*32-i*21;
+  if(!nowVisible(9,Math.floor(v/32)))continue;
+  for(const d of [-1,1]){disk(u+d*3,v+3,1,2,'#efe1c2');box(u+d*5,v-3,2,3,'#efe1c2')}
+ }
+ if(q>.9||!nowVisible(Math.floor(x/32),Math.floor(y/32)))return;
+ const b=y-Math.abs(Math.sin(f*16))*6;
+ disk(x,y+3,8,3,'#14253474');disk(x,b,6,6,'#c7d2cf');disk(x,b-3,5,5,ice);
+ for(let j of [-1,1]){disk(x+j*3,b-10,2,5,ice);box(x+j*3,b-13,1,5,'#ffaca5')}
+ disk(x,b+4,3,3,ice)
+}
+function birchWind(t,r){
+ for(let j=0;j<(r===downs?11:24);j++){
+  const x=(j*257+1200+t/(j%3*11+49)-camX*.6)%600-15,y=(j*67+t/104+Math.sin(t/650+j)*9+855-camY*.47)%394-15;
+  if(Math.abs(x-272)<24&&Math.abs(y-176)<24)continue;
+  box(x,y,3,2,s.phase?'#ffccc5':'#fec756');box(x+2,y-1,2,1,honey)
+ }
+}
+function uplandObject(o,a,b,t){
+ const {k,style}=o;
+ if(k==='brake'){
+  const on=s.discoveries.sails;
+  box(a-11,b-6,23,19,'#492736');box(a-10,b-4,21,3,gold);
+  beam(a,b+7,a+(on?7:-8),b-10,'#ebcca0',3);
+  disk(a+(on?8:-7),b-9,5,5,on?'#46cdac':'#ff483b');star(a+(on?8:-7),b-10,honey,2);
+  if(!on)glow(a-7,b-10,24,'#ff8e42',.39);return true
+ }
+ if(k==='winch'){drawCapstan(a,b,t,s.discoveries.span);return true}
+ if(k==='rug'&&!s.discoveries.cellar&&!s.phase){
+  box(a-15,b-13,30,27,'#351b35');box(a-14,b-12,28,25,'#99404a');
+  for(const d of [-1,1])for(let j=0;j<11;j++)box(a+d*(10-Math.abs(j-5)),b+j*2-11,3,2,gold);
+  polygon('#ffde92',a+3,b+13,a+14,b+3,a+14,b+13);star(a+9,b+9,honey,1);return true
+ }
+ if(k==='rug'||k==='burrow'){
+  box(a-14,b-11,29,25,ink);
+  for(const side of [-10,8])box(a+side,b-15,3,29,'#ab6139');
+  for(let i=-2;i<3;i++)box(a-10,b-1+i*6,20,2,gold);
+  glow(a,b-7,16,'#ffaa63',.4);return true
+ }
+ if(k==='sealIce'){
+  box(a-16,b-18,32,34,'#35648d');
+  for(let j=-14;j<16;j+=6)box(a+j,b-20,3,36,'#5998ae');
+  polygon('#c5efff',a-16,b-19,a+16,b-18,a+7,b+6,a+3,b-6,a-7,b+12);
+  for(const side of [-7,7]){
+   disk(a+side,b,7,8,gold);disk(a+side,b-2,3,3,ink);box(a+side-1,b-1,3,6,ink)
+  }
+  return true
+ }
+ if(o.trail&&style==='door'){
+  box(a-11,b-9,22,25,'#4b2b33');box(a-8,b-7,16,21,'#251c31');
+  box(a-6,b-5,10,19,'#98593b');box(a+5,b-5,2,19,'#fbc56d');box(a-11,b+13,22,3,'#ffbf7c');
+  star(a+1,b+4,honey);glow(a+7,b+7,19,'#ff9942',.33);return true
+ }
+ if(!o.trail||style==='mountain'||style==='out')return false;
+ disk(a,b+3,15,11,'#11243b');
+ for(let i=0;i<4;i++)box(a-8-i,b-2+i*4,16+2*i,3,['#755951','#bf8859','#dfb078','#ffe0a3'][i]);
+ if(style==='sails'){
+  box(a-2,b-19,5,20,bronze);sailsAt(a,b-14,t,14,true)
+ }else if(style==='birch'){
+  for(const j of [-12,10]){
+   box(a+j,b-15,4,23,'#ffedc1');box(a+j,b-4,3,2,ink);
+   disk(a+j,b-15,7,6,'#d87231');disk(a+j,b-19,6,4,'#ffbc44')
+  }
+ }else if(style==='sword'){
+  beam(a-5,b+3,a+5,b-19,ice,4);beam(a-5,b-13,a+11,b-6,gold,3);
+  beam(a+4,b-13,a+8,b-20,red,3);star(a-3,b+2,honey)
+ }else if(style==='ice'){
+  for(let i=-1;i<=1;i++)polygon(i?'#57a7ca':'#d5fcff',a+i*9-6,b-4,a+i*9,b-24+Math.abs(i)*7,a+i*9+6,b-4)
+ }else return false;
+ glow(a,b-3,24,style==='ice'?'#85fffb':'#ffd564',.26);return true
+}
+
+// The car is a counterweight on an independent rail. Its animation follows
+// the saved position, never the other way round.
+function shaftDepth(t){
+ skyWash('#1c142c','#342139','#ce5436',.7);
+ for(let i=0;i<15;i++){
+  const x=i*64-Math.floor(camX*.36),off=camY*.33;
+  box(x-9,0,15,352,'#140f21');box(x-4,0,2,352,'#884132');
+  box(x+12,0,1,352,'#0f0e21');
+  for(let j=0;j<9;j++){
+   const y=j*70-Math.floor(off);
+   box(x-9,y,66,5,'#1d1120');beam(x,y+2,x+58,y+56,'#231422',4);
+   if((i+j)%3)continue;
+   box(x+22,y,2,12,ink);box(x+18,y+12,10,6,'#ffd277');
+   glow(x+23,y+15,19,'#ff7d33',.4)
+  }
+  const y=(i*163+t/51)%430-30;
+  box(x+9,y,12,9,'#35162a');box(x+10,y,10,2,gold);box(x+7,y-1,16,1,bronze);
+  glow(x+15,y-2,21,'#ff9331',.37)
+ }
+ for(let j=0;j<45;j++){
+  const u=(t/(1670+j*68)+j*.614)%1;
+  box((j*137+Math.sin(u*7)*12+64)%544,356-u*160,1+j%2,2,'#ffb141')
+ }
+}
+function freightCart(a,b,t){
+ ctx.save();ctx.translate(a,b);
+ for(const d of [-8,8]){disk(d,5,5,5,ink);disk(d,5,3,3,'#8e8791');star(d,5,ice,1)}
+ for(let j=-2;j<3;j++)disk(j*5,-10+Math.abs(j),5,5,j%2?'#ee6437':'#ffad4b');
+ polygon(ink,-17,-10,17,-10,13,4,-13,4);
+ polygon('#8d4838',-15,-9,15,-9,11,1,-11,1);
+ box(-17,-11,34,3,'#ffc36d');box(-14,-7,28,2,'#a67a5e');
+ for(let j of [-10,8])box(j,-8,2,9,'#503341');
+ box(-3,-6,7,5,gold);star(0,-4,honey,1);glow(0,-12,24,'#ff6e39',.34+.07*Math.sin(t/74));
+ ctx.restore()
+}
+function freightScene(t){
+ const x=12*32+12,y=11*32+16;
+ const junction=14*32+16,last=18*32+14,run=passage?.kind==='freight'?passage:null;
+ const aim=freightAim(),bit=run?.run||s.freight||aim;
+ for(const {bit:k,y:deck,rail} of wagons){
+  const b=rail*32+16,c=k===1?'#70def0':'#ffae47',selected=aim===k;
+  const track=selected?c:'#735868';
+  for(const offset of [-4,4]){
+   beam(junction,y+offset,junction+42,b+offset,ink,4);
+   beam(junction,y+offset,junction+42,b+offset,track,2);
+   box(junction+42,b+offset,last-junction-28,4,ink);
+   box(junction+42,b+offset,last-junction-28,2,track)
+  }
+  for(let i=0;i<10;i++)box(junction+44+i*10,b-5,3,12,'#734d42');
+  if(selected){
+   const p=(t/920)%1;
+   box(junction+43+94*p,b-4,5,2,honey);
+   box(junction+43+94*p,b+4,5,2,honey)
+  }
+  box(last-14,b-3,30,8,'#673938');box(last-12,b-2,25,3,c);
+  if(!deckHeld(k)){
+   const v=deck*32+16;
+   for(let i=0;i<28;i++)box(12*32+i*8,v+Math.sin(i*.117)*10,5,2,'#a18b77');
+   for(let u of [12*32,19*32-10])box(u,v-16,10,32,'#966553')
+  }
+  if(!freightThrough()){
+   const a=23*32+16,v=(k===1?10:12)*32+16;
+   box(a-12,v-10,25,21,ink);box(a-11,v-9,23,18,'#603339');
+   for(let i=-1;i<2;i++)box(a-6+i*7,v-7,3,14,bronze);
+   disk(a,v,4,4,s.catches&k?'#76f5c9':c)
+  }
+ }
+ box(x-16,y-6,junction-x+17,13,'#4c2a32');
+ for(let v of [-5,4])box(x-16,y+v,junction-x+17,2,'#c88b66');
+ const q=run?ramp((t-run.t)/970):1,u=run?(run.recall?1-q:q):s.freight?1:0;
+ const dx=(junction-x)*within01(u*3)+42*within01(u*3-1)+(last-junction-42)*within01(u*3-2);
+ freightCart(x+dx,y+96*(bit===1?-1:1)*within01(u*3-1),t)
+}
+function islandShape(style,x,y,t,near=false){
+ ctx.save();ctx.translate(x,y);
+ if(near)ctx.scale(1.5,1.5);
+ const rock=near?'#253956':'#333462',rim=near?'#90acc5':'#ffbb8e';
+ if(style==='archSea'){
+  for(const d of [-1,1]){
+   polygon(rock,d*39,0,d*28,-15,d*24,-29,d*11,-38,0,-40,0,-30,d*8,-28,d*14,-18,d*16,0);
+   beam(0,-40,d*11,-38,rim,2);beam(d*11,-38,d*24,-29,rim,2);
+   beam(d*13,-16,d*18,-2,'#747090',2)
+  }
+  if(!near){disk(1,-14,9,9,honey);glow(1,-14,27,'#ffce7a',.57)}
+ }else{
+  polygon(rock,-36,0,-28,-6,-16,-10,4,-13,25,-9,38,0);
+  if(style==='teeth'){
+   for(const [a,h] of [[-11,36],[11,49]]){
+    polygon(rock,a-12,-7,a-6,-h+9,a+2,-h,a+8,-h+16,a+11,-6);
+    beam(a-6,-h+9,a+2,-h,rim,2);beam(a-6,-h+9,a-9,-18,'#8386a8',2)
+   }
+  }else{
+   polygon('#76384e',-10,-11,-6,-42,7,-42,10,-11);
+   box(-6,-39,8,28,'#f55340');box(-7,-31,14,5,'#ffefbd');
+   box(-6,-46,13,7,'#ffe888');polygon('#b02a49',-10,-45,0,-54,11,-45);
+   star(0,-43,honey,4);glow(0,-42,25,'#ffd966',.46+.28*Math.sin(t/640))
+  }
+ }
+ if(!near)for(let j=0;j<7;j++)box(-33+j*10,1+Math.sin(j+t/305),9,1,ice);
+ ctx.restore()
+}
+function seaLine(t){
+ const old=s.phase;
+ if(old)skyWash('#2f467f','#9ecfe2','#ffedca');
+ else skyWash('#31225e','#f49578','#ffda8b');
+ const horizon=247+Math.min(55,Math.max(0,Math.round((288-camY)*.77))),pan=camX-224;
+ for(let j=0;j<7;j++)highCloud((j*116+920+t/237-pan*.08)%810-182,164+12*(j%4),j%3,old);
+ const g=ctx.createLinearGradient(0,horizon,0,352);
+ g.addColorStop(0,old?'#74bac2':'#c38090');g.addColorStop(.45,old?'#4379a6':'#69619b');g.addColorStop(1,'#243b71');
+ box(0,horizon,544,352-horizon,g);
+ for(const {style,moor} of landfalls){
+  const x=272+(moor-15)*23-pan*.71875;
+  islandShape(style,x,horizon,t);
+  for(let j=0;j<22;j++){
+   const w=2+salt(j,moor)%16;
+   box(x-w+Math.sin(j*41+t/620)*(j+3),horizon+2+j*3,w*2,1+j%2,style==='archSea'?'#ffeba392':'#47446d72')
+  }
+ }
+ for(let i=0;i<85;i++){
+  const a=(i*101+1170+t/(40+i%3*22)-camX*.6)%573-20;
+  box(a,254+salt(i,32)%98,3+i%15,1,'#caf6fc8e')
+ }
+ for(let j=0;j<3;j++){
+  const a=(t/86+37*j)%620-31,b=209+Math.sin(t/1512+j)*9;
+  for(const d of [-1,1])beam(a,b,a+5*d,b-2+3*Math.sin(t/211+j),'#fff4ca')
+ }
+}
+function drawCrossroads(r,t){
+ ctx.save();ctx.translate(camX,camY);
+ if(r===haulway)shaftDepth(t);else seaLine(t);
+ ctx.restore();
+ const u=Math.floor(camX/32),v=Math.floor(camY/32);
+ for(let y=v-2;y<v+13;y++)for(let x=u;x<u+18;x++)if(inside(x,y))ledgeTile(r,x,y,t);
+ if(r===haulway)freightScene(t)
+}
+function landmarkShore(t){
+ for(const {x,style} of landfalls){
+  if(Math.abs(s.x-x)>11)continue;
+  // Leave all of the approach, including the stairs under the arch, clear.
+  const a=x*32+16;
+  // Smaller stone teeth below the tide line repeat the skyline at landing.
+  if(style!=='archSea'){
+   for(const d of [-1,1]){
+    const px=a+d*191,py=13*32+8;
+    polygon('#172842',px-26,py,px-10,py-55,px+3,py-69,px+23,py);
+    beam(px-12,py-51,px+2,py-69,'#9bcee5',2);
+    box(px-25,py+2,48,2,'#7ad8e5')
+   }
+  }
+  islandShape(style,a,5*32+23,t,true);
+  if(style==='archSea')for(let j of [-1,1]){
+   box(a-2+j*26,5*32+20,6,17,'#4d4965');box(a-2+j*26,5*32+20,6,3,gold)
+  }
+ }
+}
+function lakePost(a,b,t){
+ disk(a,b,6,3,'#1f394a');disk(a,b-2,5,3,'#cf986c');box(a-3,b-4,6,1,honey);
+ box(a-9+Math.sin(t/400+b)*3,b+4,13,1,'#91e6e7')
+}
+function lakeside(t){
+ const dry=lakeLow();
+ for(const [x,y] of lakeHouses){
+  const a=x*32+16,b=y*32+(dry?30:7);
+  if(Math.abs(x-s.x)>11||Math.abs(y-s.y)>8)continue;
+  if(dry){
+   box(a-45,b-40,90,40,'#615055');box(a-42,b-35,83,32,'#ad7851');
+   for(const d of [-1,1]){
+    box(a+d*28-7,b-28,14,16,ink);box(a+d*28-1,b-28,2,16,'#65857e')
+   }
+   box(a-10,b-26,20,26,'#302a3d');
+   box(a-45,b-14,90,5,'#568774');box(a-45,b-14,90,1,'#acc897');
+   for(let i=0;i<12;i++)box(a-43+i*7,b-11,4,2+salt(i,x)%7,'#537c6b')
+  }
+  const top=b-(dry?36:0);
+  polygon('#29304c',a-47,top,a-30,top-23,a+28,top-23,a+46,top);
+  for(let i=0;i<5;i++){
+   const w=28+3*i;
+   box(a-w,top-23+i*4,2*w,4,i%2?'#594256':'#854e54');box(a-w,top-23+i*4,2*w,1,'#c17d5e')
+  }
+  box(a-22,top-32,8,14,'#684757');box(a-24,top-33,12,3,'#c48154');
+  if(!dry)for(let j=0;j<18;j++){
+   const px=a-44+salt(j,x)%73,py=b+Math.sin(j+t/365)*2+j*1.1;
+   box(px,py,6+j%8,2,j%2?'#c4f7f085':'#4c557999')
+  }
+ }
+ if(dry)for(let x=8;x<=28;x++)for(let y=9;y<=19;y++){
+  if(!nowVisible(x,y)||ground(x,y)!=='.')continue;
+  const a=x*32,b=y*32,n=salt(x,y);
+  box(a,b,32,32,'#98695355');
+  for(let j=0;j<3;j++)box(a+3+(n>>j&15),b+3+(n>>(j+5)&15),3+n%7,2,'#cba276')
+  if(n%5===0){disk(a+8,b+17,4,2,'#eac9a3');box(a+8,b+16,2,2,'#99745c')}
+ }
+ // Waterline remains at the original height even after opening the sluice.
+ for(let i=0;i<6;i++){
+  const x=8*32+8+i*20;
+  box(x,14*32+2,4,24,'#694335');box(x,14*32+3,4,3,honey);
+  box(x,14*32+10,4,5,'#64ada0')
+ }
+}
+function worksObject(o,a,b,t){
+ const {k,style}=o;
+ if(k==='switchRail'){
+  const north=freightAim()===1,c=north?'#7ce4ff':'#ffc060',d=north?-1:1;
+  disk(a,b,13,12,ink);disk(a,b,10,10,'#74433b');
+  box(a-10,b-3,21,6,bronze);beam(a-4,b,a+6,b+10*d,c,3);
+  disk(a+6,b+10*d,5,5,c);star(a+6,b+10*d,honey,1);
+  glow(a+6,b+10*d,17,c,.47)
+ }else if(k==='dispatch'){
+  box(a-12,b-15,24,5,bronze);box(a-11,b-15,23,2,gold);
+  for(let j=0;j<4;j++){disk(a,b-11+4*j,3,3,ink);box(a-1,b-12+4*j,2,3,'#cac5a8')}
+  disk(a,b+6,8,8,ink);disk(a,b+6,6,6,s.freight?'#81f7ea':gold);disk(a,b+6,3,3,ink)
+ }else if(k==='pawl'){
+  const fixed=s.catches&o.bit;
+  box(a-12,b-9,24,19,ink);box(a-11,b-7,22,15,'#835345');
+  box(a-7,b-11,14,21,'#422838');box(a-6,b+(fixed?3:-10),12,8,fixed?'#79f9ba':gold);
+  if(!fixed)star(a,b-7+Math.sin(t/274)*2,honey,3)
+ }else if(k==='sluice'){
+  for(const d of [-12,9])box(a+d,b-11,4,25,'#503345');
+  const open=s.discoveries.sluice;
+  for(let j=0;j<4;j++)box(a-10,b+7-j*5-(open?11:0),20,4,'#ae7950');
+  if(open)for(let j=0;j<3;j++)box(a-9+6*j,b+3+((t/62+j*5)%8),4,5,'#80d3ef');
+  drawCapstan(a,b-9,t,open)
+ }else if(k==='lakeBell'){
+  box(a-14,b-18,4,32,bronze);box(a+11,b-18,4,32,bronze);
+  polygon(ink,a-18,b-16,a,b-31,a+18,b-16);box(a-17,b-17,35,3,'#83ae92');
+  disk(a,b+5,3,4,gold);disk(a,b-5,7,7,'#df8c3a');box(a-7,b-5,15,9,'#c47b4a');
+  box(a-10,b+1,21,4,gold);star(a-3,b-4,honey,2)
+ }else if(k==='coaster'||k==='towline'&&s.discoveries.hawser){
+  skiff(a,b+3,33,t);
+  if(k==='coaster')box(a-12,b-11,7,4,['#89f2ff','#ffe681','#ff6b52'][o.index])
+ }else if(k==='towline'||k==='mooring'){
+  disk(a,b+8,14,5,ink);box(a-5,b-9,10,21,bronze);box(a-9,b-11,19,5,gold);
+  for(let j=0;j<3;j++)box(a-7,b-2+j*3,14,2,'#e9b677');
+  if(k==='mooring'){
+   disk(a,b-13,8,8,honey);disk(a,b-14,5,5,ink);
+   if(!s.discoveries.hawser)glow(a,b-11,24,'#fff8a6',.5)
+  }
+ }else if(o.trail&&style==='track')freightCart(a,b+5,t);
+ else if(o.trail&&style==='conch'){
+  disk(a,b+3,13,11,'#225075');skiff(a,b+3,32,t);star(a,b-10,honey,2)
+ }else if(o.trail&&style==='reeds'){
+  disk(a,b+5,15,8,'#236384');
+  for(let i=0;i<5;i++)lakePost(a-8+i*4,b+10-i*4,t);
+  for(const j of [-12,8,12]){
+   const h=22+j%5;box(a+j,b+7-h,2,h,'#b1b951');disk(a+j,b+8-h,2,5,'#f5be77')
+  }
+ }else return false;
+ return true
+}
+
 // Only the settlement path changes inventory. These samples are visual
 // receipts: a new encounter cannot cancel an earlier drop or pay it twice.
 let film=null;
@@ -9657,7 +10750,8 @@ function impactLabel(b,e){
  const labels=[];
  if(e.opening)labels.push(d.ability==='先攻'?'先攻':'重甲遲滯');
  if(e.venom)labels.push('毒 +'+e.venom);
- if(e.saved)labels.push('減傷 '+e.saved);
+ if(e.chilled&&!e.dodge)labels.push('浮冰耳墜');
+ if(e.saved&&!e.chilled)labels.push('減傷 '+e.saved);
  if(e.rage)labels.push('蓄力');
  if(e.stopCombo)labels.push('曙光截擊');
  if(e.combo)labels.push('連擊 '+(e.second?'Ⅱ':'Ⅰ'));
@@ -9925,9 +11019,9 @@ function sandColor(b){return valley[b.biome][9]}
 function soundRegion(){
  const r=rooms[s.room],h=r.style[s.y*r.w+s.x];
  if(snowCountry(r))return 'snow';
- if(r===forest||r===hut||(!s.room&&[0,3].includes(h)))return 'woods';
- if(r===forgeLand||r===ash||h===8)return 'kiln';
- if(r===wharf||r===sea||r===loft||r===shore||h===6||!s.room&&s.y>=74)return 'coast';
+ if(r===mere||r===forest||r===birches||r===hut||(!s.room&&[0,3].includes(h)))return 'woods';
+ if(r===haulway||r===forgeLand||r===ash||h===8)return 'kiln';
+ if(r===skerries||r===headland||r===wharf||r===sea||r===loft||r===shore||h===6||!s.room&&s.y>=74)return 'coast';
  if(r===deep||r===vaultSky||r===tower||h===5||h===7)return 'vault';
  return h===2?'mine':h===4?'keep':'village'
 }
@@ -9939,6 +11033,7 @@ function nearbySounds(){
   const gain=(1-distance/r)**1.35;
   if(!out[type]||gain>out[type].gain)out[type]={gain,pan:Math.max(-.88,Math.min(.88,dx/Math.max(2.2,distance))),dx,dy,name}
  }
+ if(s.room===cleft.id)hear('water',19-x,5-y,11,'瀑布');
  for(let u=x-8;u<=x+8;u++)for(let v=y-8;v<=y+8;v++){
   if(!inside(u,v))continue;
   const dx=u-x,dy=v-y,k=ground(u,v),o=objectAt(u,v);
@@ -10313,7 +11408,7 @@ const score=(()=>{
 })();
 
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V18 雲海上的哨火</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V19 斷劍橋的兩端</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -10321,7 +11416,7 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V18'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-V19'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
@@ -10466,7 +11561,7 @@ document.addEventListener('keydown',ev=>{
    if(openBook){ev.preventDefault();openBook.click();return}
   }
   if(ev.target.type==='range'&&k!=='escape')return;
-  if(ev.repeat&&(k==='enter'||k===' '||$('dialog').classList.contains('acquired'))){ev.preventDefault();return}
+  if(ev.repeat&&(dirKeys[k]||k==='escape'||k==='enter'||k===' '||$('dialog').classList.contains('acquired'))){ev.preventDefault();return}
   if(k==='escape'){ev.preventDefault();closeDialog();return}
   if(!ev.repeat&&$('dialog').classList.contains('ledger')){
    const other=({f:'forge',i:'gear',b:'book',g:'parts',l:'relics'})[k];
@@ -10522,13 +11617,14 @@ function titleFrame(t){
 }
 let lastFrame=0;
 function run(t){
+ // A failed world interaction must not silently cancel all later frames.
+ requestAnimationFrame(run);
  tendBell(t);acoustic.world(t);
  if(film){runClash(t)}else if(t-lastFrame>22){
   lastFrame=t;
   if(playing){if(!modal){tickWalk(t);if(!modal)advanceGrove(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
   else titleFrame(t)
  }
- requestAnimationFrame(run)
 }
 for(let el of document.querySelectorAll('[data-dir]')){
  el.onpointerdown=ev=>{
@@ -10547,7 +11643,9 @@ $('search').onclick=()=>{if(!modal&&!besideBell()){stopWalk();investigate()}};
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 for(let el of document.querySelectorAll('[data-act]'))el.onclick=()=>nav(el.dataset.act);
 $('play').onclick=()=>begin(!loaded);$('newTitle').onclick=askRestart;$('close').onclick=closeDialog;
-$('veil').addEventListener('click',e=>{if(e.target===$('veil')&&!$('dialog').classList.contains('acquired'))closeDialog()});
+$('veil').addEventListener('pointerdown',startDialogPress,true);
+$('veil').addEventListener('pointercancel',()=>{dialogPress=null},true);
+$('veil').addEventListener('click',finishDialogPress,true);
 document.documentElement.style.setProperty('--vista',getComputedStyle($('landscape')).backgroundImage);loadStore();titleState();syncTools();requestAnimationFrame(run);
 
 setInterval(()=>{if(playing&&dirty)storeGame()},2200);

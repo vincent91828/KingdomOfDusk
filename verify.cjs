@@ -168,7 +168,7 @@ const test=()=>{
   go(22,10);go(31,10);assert.equal(s.room,inn.id);assert.equal(s.phase,layer);assert.equal(s.kills,0);
   restoreLastEvent();assert.equal(s.room,wharf.id)
  }
- assert.equal(relicSite.size,56);
+ assert.equal(relicSite.size,60);
  start();s.room=sea.id;s.x=18;s.y=45;reveal();grantRelic('watch');
  const reachMill=()=>trip(18,46,...tideWalk.flat(),11,49,10,49,9,49);
  const turnWheel=()=>trip(9,48,8,48,7,48,7,49,7,50,8,50,9,50,9,49);
@@ -183,7 +183,7 @@ const test=()=>{
  for(const id of Object.keys(relics)){
   assert.ok(grantRelic(id)&&!grantRelic(id));assert.ok(relicSource(id))
  }
- assert.equal(s.bag.length,63);
+ assert.equal(s.bag.length,65);
  console.log('V16 · four departures, camp returns, zero-kill tide and watch, powers, forge and NPC rewards passed');
  {
  // V17: the two inputs spend the same dial. Loading, reaching backward over
@@ -605,6 +605,14 @@ const test=()=>{
  homeFire();trip(60,77);assert.equal(tile(61,77),'mist');
  trip(61,77);scrap('lamp');assert.equal(tile(61,77),'mist');create('lamp',3);
  hunt(68,82);trip(68,84);scrap('lamp');
+ // The four newer finds also have to be picked up, not injected into the bag.
+ fireAt(42,21,forest.id);trip(42,25,29,18,28,18,25,18,25,17,21,17,20,17,20,18,18,18);
+ assert.ok(hasRelic('tern'));
+ fireAt(21,17,ridge.id);trip(4,17,6,8,10,8,8,13,24,8);
+ assert.ok(hasRelic('swallow'));
+ trip(14,28,8,24,14,24,20,24);assert.ok(windowsLit());
+ trip(21,7,7,17,15,17,15,14,4,10);assert.ok(hasRelic('floe'));
+ go(14,10);interact(14,9);choose('望向右岸');trip(14,11,14,10);assert.ok(hasRelic('felt'));
  assert.deepEqual(new Set(s.bag),new Set([...relicSite.keys(),'hearth']));
  for(const p of Object.keys(patterns))testplan(p);
  console.log('All plans earned, forged and reclaimed',knownPlans().length);

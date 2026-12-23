@@ -4,8 +4,8 @@ const BW=480,BH=196,floorY=151;
 function battleBiome(d){
  const r=rooms[d.r],h=r.style[(d.y??s.y)*r.w+(d.x??s.x)];
  if(snowCountry(r))return 'snow';
- if(r===forgeLand)return 'mine';
- if(r===forest)return 'grove';
+ if(r===forgeLand||r===haulway)return 'mine';
+ if(r===mere||r===forest||r===birches)return 'grove';
  if(r===sea)return 'lake';
  if(r===vaultSky)return 'void';
  if(d.k==='sleeper')return 'ash';
