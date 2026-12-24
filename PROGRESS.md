@@ -1,10 +1,12 @@
 # 暮鐘之國 · 開發進度
 
-更新日期 2026-12-23。換工作區先讀這一頁和 AGENTS.md，檢查 GitHub main、私人網站的原始碼與已發布版本，確認哪個最新。只接著做尚未完成的項目。
+更新日期 2026-12-24。換工作區先讀這一頁和 AGENTS.md，檢查 GitHub main、私人網站的原始碼與已發布版本，確認哪個最新。只接著做尚未完成的項目。
 
 ## 現在
 
-V19.1 已修正營火、魔物名稱和棲鐘湖舊街。下次從 [ROADMAP.md](ROADMAP.md) 的 V20 開始。先檢查 src/outlands.js 的 lakeLow、worksGround、兩座秤橋和交班臺，配合 src/outlandsArt.js 的 lakeside 與 src/core.js 的地圖快取，規劃東礦抽水和西堤水門各自造成的變化。V19 的西堤水門能單獨露出舊街，東礦目前還不影響湖面。保留原路和鏡子旁的高地。
+2026-12-24 已將 V20.0～V20.3 寫入 [ROADMAP.md](ROADMAP.md)，目前可玩版本仍為 V19.1。網站來源 10c6e65 與 GitHub 6ee7046 為本次規劃前的共同基準。此次只更新文件，尚未實作或驗收 V20。
+
+下次先做 V20.0。從 src/outlands.js 的交班臺接出機房，將水泵與西堤水門分開記錄，依規劃表處理四種地形。同步更新 worksGround、src/outlandsArt.js 的 lakeside、src/ripples.js 的 tileset 和足跡地圖。先走通機房到井口的往返，再做遷徙與地下河。
 
 ### V19.1 紀錄
 
