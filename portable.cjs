@@ -7,7 +7,7 @@ function harness(text){
   const part=(from,to)=>{const a=js.indexOf(from),b=js.indexOf(to,a+1);assert.ok(a>=0&&b>a,from);return js.slice(a,b)};
   const rules=part("'use strict';","// All world art")+part("const packedJourney=","const icons=");
   const portable=part("const offlineHTML=","let ac=null;");
-  const desk={body:{dataset:{journey:text.split('<main',1)[0].match(/<body data-journey="([^"]+)"/)?.[1]},append(){}},
+  const desk={title:text.match(/<title>([^<]*)<\/title>/)[1],body:{dataset:{journey:text.split('<main',1)[0].match(/<body data-journey="([^"]+)"/)?.[1]},append(){}},
    currentScript:{textContent:js},createElement(){return {click(){},remove(){}}},
    getElementById:id=>id==='app'?ui():({textContent:text.match(/<style id="visuals">([\s\S]*?)<\/style>/)[1]})};
   const ui=()=>({outerHTML:text.match(/<main id="app">[\s\S]*?<\/main>/)[0]});
@@ -32,6 +32,7 @@ function harness(text){
  const {slot,...state}=live.read();
  const file=await live.save(true);
  const restored=harness(file);
+ const edition=q=>q.match(/<title>([^<]*)<\/title>/)[1];assert.equal(edition(file),edition(html));
  const {slot:offlineSlot,...actual}=restored.read();
  assert.deepEqual(actual,state);
  assert.equal(actual.s.freight,2);assert.equal(actual.s.catches,1);

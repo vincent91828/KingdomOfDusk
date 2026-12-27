@@ -1,5 +1,5 @@
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V19.3 雪線</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+document.title+'</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -7,7 +7,7 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V19.3'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-'+(document.title.match(/V[\d.]+/)||[''])[0]+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
@@ -59,7 +59,7 @@ function update(){
  watch.setAttribute('aria-label','懷錶，'+hint);
  $('winding').textContent='◆'.repeat(left)+'◇'.repeat(WATCH_LIMIT-left);
  $('forgeAction').textContent=canForge()?'鍛造':'配方';
- updateLook()
+ updateLook();ghostStatus()
 }
 function titleState(){
  $('playtext').textContent=loaded?'繼續旅程':'開始旅程';$('newTitle').hidden=!loaded;
@@ -73,11 +73,13 @@ function begin(fresh){
  paintGame(performance.now());fx('page');openMailbag(fresh)
 }
 function home(){
+ leaveGhost();
  storeGame();playing=false;titleState();closeDialog();syncTools()
 }
 function nav(action){
  if(modal)return;
  if(!playing&&!['sound','full','settings','help'].includes(action))return;
+ if(ghost&&!['sound','full','settings','help'].includes(action))return;
  if(playing&&menus()[action]===false)return;
  stopWalk();
  ({map:mapDialog,notes:notesDialog,bag:bagDialog,relics:()=>forgeUI('relics'),forge:()=>forgeUI(),gear:()=>forgeUI('gear'),book:()=>forgeUI('book'),undo,rewind:rewindMenu,settings:settingsDialog,help:helpDialog,sound:soundToggle,full:()=>{try{(document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen())?.catch(()=>{if(playing)toast('這個視窗無法切換全螢幕')})}catch{}}})[action]?.()
@@ -87,6 +89,7 @@ function dismissRide(){
  passage=null;stopWalk();return true
 }
 function walkDir(key,queued=false){
+ if(ghost)return ghostStep(key);
  if(dismissRide())return;
  if(performance.now()<lockUntil)return;
  const [dx,dy]=dirs[key];
@@ -118,6 +121,7 @@ board.onpointerdown=ev=>{
  if(modal||ev.button!==0||!playing||performance.now()<lockUntil||dismissRide())return;
  ev.preventDefault();board.focus();stopWalk();
  let [x,y]=pointing(ev);if(!inside(x,y))return;
+ if(ghost)return ghostMove(x,y);
  if(x===12&&y===5&&besideBell())y=6;
  if(!nowVisible(x,y)){target=null;return}
  target=[x,y];const k=tile(x,y);updateLook();
@@ -130,7 +134,7 @@ board.onpointerdown=ev=>{
  autoPath=path;lastClick=0;tickWalk(performance.now())
 };
 function tickWalk(t){
- if(held&&t>repeatAt){walkDir(held,true);repeatAt=t+122}
+ if(held&&t>repeatAt){walkDir(held,true);repeatAt=t+(ghost?96:122)}
  if(autoPath.length&&t-lastClick>=100){
   const queued=lastClick!==0||autoPath.length>1;
   let [x,y]=autoPath.shift();lastClick=t;interact(x,y,true,queued);
@@ -167,6 +171,7 @@ document.addEventListener('keydown',ev=>{
   }
   return
  }
+ if(ghostKeys(ev,k)){ev.preventDefault();return}
  if(!playing){
   if(k==='enter'&&!ev.repeat&&document.activeElement.tagName!=='BUTTON'){ev.preventDefault();begin(!loaded)}
   if(k==='escape')settingsDialog();
@@ -216,7 +221,7 @@ function run(t){
  tendBell(t);acoustic.world(t);
  if(film){runClash(t)}else if(t-lastFrame>22){
   lastFrame=t;
-  if(playing){if(!modal){tickWalk(t);if(!modal)advanceGrove(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
+  if(playing){if(!modal){tickWalk(t);if(!modal&&!ghost)advanceGrove(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
   else titleFrame(t)
  }
 }
@@ -233,7 +238,7 @@ $('search').onpointerdown=e=>{
  if(pullBell(e.pointerId,performance.now())){e.preventDefault();$('search').setPointerCapture(e.pointerId)}
 };
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(evt,e=>releaseBell(e.pointerId),true);
-$('search').onclick=()=>{if(!modal&&!besideBell()){stopWalk();investigate()}};
+$('search').onclick=()=>{if(ghost&&!modal)ghostUse();else if(!modal&&!besideBell()){stopWalk();investigate()}};
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 for(let el of document.querySelectorAll('[data-act]'))el.onclick=()=>nav(el.dataset.act);
 $('play').onclick=()=>begin(!loaded);$('newTitle').onclick=askRestart;$('close').onclick=closeDialog;

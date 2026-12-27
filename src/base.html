@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>暮鐘之國 · V19.6 峽谷與海崖</title>
+<title>暮鐘之國 · V19.7 幽靈模式</title>
 <style id="visuals">
 /*CSS*/
 </style>
@@ -23,7 +23,7 @@
 </svg>
 <h1>暮鐘之國</h1>
 <div class="subtitle">Kingdom of Dusk</div>
-<div class="chapter">峽谷與海崖　·　V19.6</div>
+<div class="chapter">峽谷與海崖　·　V19.7</div>
 <nav id="mainNav">
 <button id="play" class="ornate"><span id="playtext">開始旅程</span></button>
 <button id="newTitle" hidden>新的旅程</button>
@@ -60,6 +60,15 @@
 <button class="quest" data-act="map" aria-label="展開足跡地圖"><canvas width="220" height="80" id="mini"></canvas><span>北</span></button>
 <div id="kit" aria-label="已裝備"></div>
 <div id="look" aria-live="polite"></div>
+<div id="ghostBar" hidden>
+<div id="ghostWhere" aria-live="polite"></div>
+<div class="ghostRow">
+<button data-ghost-act="prev" title="上一張地圖">上一張<kbd>[</kbd></button><button data-ghost-act="next" title="下一張地圖">下一張<kbd>]</kbd></button>
+<button data-ghost-act="scenes" class="wide"><i data-icon="map"></i>選擇場景<kbd>M</kbd></button>
+<button data-ghost-act="era">時代　<span></span><kbd>T</kbd></button><button data-ghost-act="speed">一步　<span></span><kbd>V</kbd></button>
+<button data-ghost-act="works">機關　<span></span><kbd>K</kbd></button><button data-ghost-act="leave">離開<kbd>`</kbd></button>
+</div>
+</div>
 <div class="actions">
 <button data-act="forge"><i data-icon="hammer"></i><span id="forgeAction">配方</span><kbd>F</kbd></button>
 <button data-act="gear"><i data-icon="sword"></i>裝備<kbd>I</kbd></button>

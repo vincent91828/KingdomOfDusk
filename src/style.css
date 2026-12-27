@@ -596,3 +596,16 @@ div.mail.sent{text-decoration:line-through;text-decoration-color:#7f93a688}
 .openLetter{background:#efe3c4;color:#33281f;padding:.5em 1.15em .65em;margin:.9em 0;box-shadow:0 3px 14px #0007}
 #copy .sender{text-align:right}
 .mail.sent .sender{font-size:.92em}
+
+/* V19.7. Debugging walk. The side panel becomes a scene switcher. */
+.ghostly #game aside{display:flex;flex-direction:column;justify-content:flex-start}
+.ghostly aside>:not(#ghostBar){display:none!important}
+#ghostWhere{color:#bfeaf5;font:600 1.12em var(--serif);line-height:1.5;margin-bottom:.7em;font-variant-numeric:tabular-nums}
+.ghostRow{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+.ghostRow button{display:flex;align-items:center;justify-content:center;gap:.3em;padding:.62em .2em;border:1px solid #6fa6b880;background:#173748ad;color:#e2f7fc}
+.ghostRow button:hover{background:#23536a}.ghostRow button{white-space:nowrap}.ghostRow .wide,.ghostRow button:has(span),.ghostRow [data-ghost-act=leave]{grid-column:1/-1}.ghostRow span{color:#ffe0a0}
+.ghostScenes h3{color:var(--gold);font-size:1em;font-weight:600;margin:.8em 0 .35em}
+.ghostScenes>div{display:flex;flex-wrap:wrap;gap:.45em}.ghostScenes .option{padding:.38em .75em}
+.ghostScenes .here{border-color:#8fe3f3;color:#bff3fc}
+.ghostly #field{box-shadow:inset 0 0 0 1px #8fd9ea,inset 0 0 0 4px #15303d,inset 0 0 0 5px #6fb9cc80,0 9px 25px #02071499}
+@media(max-aspect-ratio:6/5){.ghostRow kbd{display:none}.ghostRow{grid-template-columns:repeat(3,1fr)}.ghostRow button{min-height:2.7em}.ghostRow .wide,.ghostRow button:has(span){grid-column:auto}.ghostRow .wide .ico{display:none}.ghostRow [data-ghost-act=leave]{grid-column:1/-1}}

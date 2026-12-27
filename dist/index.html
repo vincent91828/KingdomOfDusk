@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>暮鐘之國 · V19.6 峽谷與海崖</title>
+<title>暮鐘之國 · V19.7 幽靈模式</title>
 <style id="visuals">
 :root{color-scheme:dark;--gold:#f1d39a;--soft:#b8c9df;--ink:#091323;--hair:#b69b64a6;--serif:'Noto Serif TC','Songti TC','Source Han Serif TC','Noto Serif CJK TC',PMingLiU,serif;--s:min(1vw,1.6vh)}
 *{box-sizing:border-box}
@@ -604,6 +604,19 @@ div.mail.sent{text-decoration:line-through;text-decoration-color:#7f93a688}
 #copy .sender{text-align:right}
 .mail.sent .sender{font-size:.92em}
 
+/* V19.7. Debugging walk. The side panel becomes a scene switcher. */
+.ghostly #game aside{display:flex;flex-direction:column;justify-content:flex-start}
+.ghostly aside>:not(#ghostBar){display:none!important}
+#ghostWhere{color:#bfeaf5;font:600 1.12em var(--serif);line-height:1.5;margin-bottom:.7em;font-variant-numeric:tabular-nums}
+.ghostRow{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+.ghostRow button{display:flex;align-items:center;justify-content:center;gap:.3em;padding:.62em .2em;border:1px solid #6fa6b880;background:#173748ad;color:#e2f7fc}
+.ghostRow button:hover{background:#23536a}.ghostRow button{white-space:nowrap}.ghostRow .wide,.ghostRow button:has(span),.ghostRow [data-ghost-act=leave]{grid-column:1/-1}.ghostRow span{color:#ffe0a0}
+.ghostScenes h3{color:var(--gold);font-size:1em;font-weight:600;margin:.8em 0 .35em}
+.ghostScenes>div{display:flex;flex-wrap:wrap;gap:.45em}.ghostScenes .option{padding:.38em .75em}
+.ghostScenes .here{border-color:#8fe3f3;color:#bff3fc}
+.ghostly #field{box-shadow:inset 0 0 0 1px #8fd9ea,inset 0 0 0 4px #15303d,inset 0 0 0 5px #6fb9cc80,0 9px 25px #02071499}
+@media(max-aspect-ratio:6/5){.ghostRow kbd{display:none}.ghostRow{grid-template-columns:repeat(3,1fr)}.ghostRow button{min-height:2.7em}.ghostRow .wide,.ghostRow button:has(span){grid-column:auto}.ghostRow .wide .ico{display:none}.ghostRow [data-ghost-act=leave]{grid-column:1/-1}}
+
 </style>
 </head>
 <body>
@@ -621,7 +634,7 @@ div.mail.sent{text-decoration:line-through;text-decoration-color:#7f93a688}
 </svg>
 <h1>暮鐘之國</h1>
 <div class="subtitle">Kingdom of Dusk</div>
-<div class="chapter">峽谷與海崖　·　V19.6</div>
+<div class="chapter">峽谷與海崖　·　V19.7</div>
 <nav id="mainNav">
 <button id="play" class="ornate"><span id="playtext">開始旅程</span></button>
 <button id="newTitle" hidden>新的旅程</button>
@@ -658,6 +671,15 @@ div.mail.sent{text-decoration:line-through;text-decoration-color:#7f93a688}
 <button class="quest" data-act="map" aria-label="展開足跡地圖"><canvas width="220" height="80" id="mini"></canvas><span>北</span></button>
 <div id="kit" aria-label="已裝備"></div>
 <div id="look" aria-live="polite"></div>
+<div id="ghostBar" hidden>
+<div id="ghostWhere" aria-live="polite"></div>
+<div class="ghostRow">
+<button data-ghost-act="prev" title="上一張地圖">上一張<kbd>[</kbd></button><button data-ghost-act="next" title="下一張地圖">下一張<kbd>]</kbd></button>
+<button data-ghost-act="scenes" class="wide"><i data-icon="map"></i>選擇場景<kbd>M</kbd></button>
+<button data-ghost-act="era">時代　<span></span><kbd>T</kbd></button><button data-ghost-act="speed">一步　<span></span><kbd>V</kbd></button>
+<button data-ghost-act="works">機關　<span></span><kbd>K</kbd></button><button data-ghost-act="leave">離開<kbd>`</kbd></button>
+</div>
+</div>
 <div class="actions">
 <button data-act="forge"><i data-icon="hammer"></i><span id="forgeAction">配方</span><kbd>F</kbd></button>
 <button data-act="gear"><i data-icon="sword"></i>裝備<kbd>I</kbd></button>
@@ -4848,7 +4870,8 @@ function paintGame(now){
    ctx.globalAlpha=(1-off%5/5)*.26;disk(Math.round(x),Math.round(y),2+n%3,2+n%3,'#dadfec');ctx.globalAlpha=1
   }
  }
- drawTravelerEcho(a,b,now,t,phase);
+ if(ghost){ctx.save();ctx.globalAlpha=.5+.08*Math.sin(t/420);drawTravelerEcho(a,b-3-Math.round(Math.sin(t/520)*2),now,t,phase);ctx.restore()}
+ else drawTravelerEcho(a,b,now,t,phase);
  if(shelterFlash)drawShelterFlash(a,b,t);
  travelingWind(a,b,t);
  if(s.bag.includes('letter')&&!s.discoveries.post)paperBird(a-11,b-15+Math.sin(t/410)*2,ice,Math.sin(t/215)*2);
@@ -4870,7 +4893,7 @@ function paintGame(now){
   let x=(i*179+Math.sin(t/1800+i)*10+11+(petal?t/85:0))%544,y=(i*109+Math.sin(t/2300+i)*15+16+(petal?t/41:0))%352;
   let val=Math.sin(t/850+i*4);if(val>.05){ctx.globalAlpha=val*.76;if(petal&&garden)box(x,y,3,2,'#ffc2cd');else{glow(x,y,6,themes[hue][12],.32);box(x,y,1,1,honey)}ctx.globalAlpha=1}
  }
- let g=ctx.createRadialGradient(272,176,r.dark?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,r.dark?'#040a1cbf':'#0612262b');g.addColorStop(1,r.dark?'#030918ff':'#04112893');box(0,0,544,352,g);if(relicLift)paintRelicLift(now,a-camX,b-camY);
+ const dim=r.dark&&!ghost;let g=ctx.createRadialGradient(272,176,dim?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,dim?'#040a1cbf':'#0612262b');g.addColorStop(1,dim?'#030918ff':'#04112893');box(0,0,544,352,g);if(relicLift)paintRelicLift(now,a-camX,b-camY);
  else{lowLife(t,s.hp/s.max);gestureMark(now);drawGains(now,a-camX,b-camY);
   if(mapEcho?.kind==='retreat')retreatShade(544,352,1-ramp((now-mapEcho.t)/370))}
  drawThreshold(now)
@@ -6208,6 +6231,8 @@ function newState(){
 }
 const copy=o=>JSON.parse(JSON.stringify(o));
 let s=newState(),undoStack=[],endings=[],loaded=false,playing=false,canSave=true,atlas={},pins={},dirty=false;
+// Set only while src/ghost.js walks a copy of the journey. Nothing is saved.
+let ghost=null;
 let target=null,autoPath=[],lastClick=0,lockUntil=0,held='',repeatAt=0,modal=false;
 const defaultMix={music:24,combat:45,world:8,spots:12,walk:10,clue:27,loot:30,ui:20},mix={...defaultMix};
 let subtitles=false,mapCut=null,fieldLoot=[],gainRows=[],mapEcho=null,passage=null,pendingPrize=null;
@@ -6238,7 +6263,7 @@ function loadStore(){
  }catch{canSave=false}
 }
 function storeGame(){
- if(!loaded)return;
+ if(!loaded||ghost)return;
  try{
   localStorage.setItem(slot,JSON.stringify({state:s,stack:undoStack,atlas,pins}));canSave=true;
  }catch{
@@ -6367,7 +6392,7 @@ function ray(x,y){
  }
  return true
 }
-function eyeRange(){return (rooms[s.room].dark?4.25+(s.gear.includes('wing')?2:0):8.65)+(s.bag.includes('wick')?1:0)+(rooms[s.room].dark&&s.bag.includes('lantern')?2:0)}
+function eyeRange(){return ghost?40:(rooms[s.room].dark?4.25+(s.gear.includes('wing')?2:0):8.65)+(s.bag.includes('wick')?1:0)+(rooms[s.room].dark&&s.bag.includes('lantern')?2:0)}
 const nowVisible=(x,y)=>inside(x,y)&&visible.has(keyAt(x,y));
 const known=(x,y)=>inside(x,y)&&!!atlas[sheetId()]?.[keyAt(x,y)];
 // Keep short interiors in view while leaving longer passages free to scroll.
@@ -6390,6 +6415,7 @@ function focusTile(x,y){
  return [clamp(x,lim[0],lim[1]),clamp(y,lim[2],lim[3])]
 }
 function reveal(onFoot=false){
+ if(ghost)return ghostSight();
  if(s.room===tower.id&&!s.towerWays){
   // Pre-V7 journeys may already be upstairs without an entrance record.
   const prior=undoStack.slice().reverse().find(z=>z.room!==tower.id);
@@ -6756,7 +6782,7 @@ function interact(x,y,clicked=false,queued=false){
   case 'tomb':return listenAtGrave(x,y);
  }
 }
-const besideBell=()=>playing&&!modal&&s.room===tower.id&&Math.abs(s.x-12)+Math.abs(s.y-6)===1;
+const besideBell=()=>playing&&!modal&&!ghost&&s.room===tower.id&&Math.abs(s.x-12)+Math.abs(s.y-6)===1;
 let bellPull=null;
 function pullBell(input,t){
  if(!besideBell())return false;
@@ -7025,10 +7051,11 @@ function settingsDialog(){
   ['遊玩指南','book',helpDialog],
   ['下載離線版','download',offline],
  ];
- if(loaded)actions.push(['備份遊戲與進度','save',()=>offline(true)]);
- if(playing)actions.push(['手動存檔','save',()=>{try{localStorage.setItem(slot+'.save',JSON.stringify({...s,chart:atlas,labels:pins}));selectedSave=copy({...s,chart:atlas,labels:pins});closeDialog();toast('已手動存檔')}catch{openDialog('存檔','儲存空間無法使用','<p>請允許瀏覽器使用本機儲存空間。</p>',[['返回',settingsDialog]])}}]);
- if(selectedSave)actions.push(['讀取存檔','load',()=>openDialog('手動存檔',label(rooms[selectedSave.room],selectedSave.x,selectedSave.y),'<p>讀取第 '+selectedSave.steps+' 步的紀錄？目前的自動存檔將被覆蓋。</p>',[['取消',settingsDialog],['讀取',()=>{s=copy(selectedSave);atlas=s.chart||{};pins=s.labels||{};delete s.chart;delete s.labels;undoStack=[];loaded=true;begin(false)}]])]);
+ if(loaded&&!ghost)actions.push(['備份遊戲與進度','save',()=>offline(true)]);
+ if(playing&&!ghost)actions.push(['手動存檔','save',()=>{try{localStorage.setItem(slot+'.save',JSON.stringify({...s,chart:atlas,labels:pins}));selectedSave=copy({...s,chart:atlas,labels:pins});closeDialog();toast('已手動存檔')}catch{openDialog('存檔','儲存空間無法使用','<p>請允許瀏覽器使用本機儲存空間。</p>',[['返回',settingsDialog]])}}]);
+ if(selectedSave&&!ghost)actions.push(['讀取存檔','load',()=>openDialog('手動存檔',label(rooms[selectedSave.room],selectedSave.x,selectedSave.y),'<p>讀取第 '+selectedSave.steps+' 步的紀錄？目前的自動存檔將被覆蓋。</p>',[['取消',settingsDialog],['讀取',()=>{s=copy(selectedSave);atlas=s.chart||{};pins=s.labels||{};delete s.chart;delete s.labels;undoStack=[];loaded=true;begin(false)}]])]);
  if(!playing&&location.protocol!=='file:')actions.push(['回到初版','undo',()=>{storeGame();location.href='./classic/index.html'}]);
+ if(playing)actions.push([ghost?'離開幽靈模式':'幽靈模式（除錯）','map',()=>{if(ghost)leaveGhost();else{closeDialog();enterGhost()}}]);
  if(playing)actions.push(['回到標題','home',home]);
  let info=canSave?'進度存在這個瀏覽器。':'無法寫入本機儲存空間，關閉前請先備份。';
  if(loaded)info+='「備份遊戲與進度」會下載一份包含目前進度的網頁。開啟後可離線接著玩，進度與原版分開儲存。';
@@ -12505,8 +12532,121 @@ const score=(()=>{
  return {begin,step,victory,preview,cancelPreview}
 })();
 
+// V19.7. A debugging walk through the scenery. The traveller becomes a copy
+// that touches nothing. Saving is refused in core.js for as long as `ghost`
+// is set, so closing the page halfway leaves the real journey as it was.
+const ghostSpeeds=[1,2,4],ghostWorks=['照存檔','全開','全關'];
+const ghostFlags=['belfry','causeway','cellar','farbank','hawser','hemlock','mill','mirrorSea','northSeal','orchard','pole','post','rails','sails','seaway','sluice','span','twin','watchfire','wharf'];
+const ghostTour=[
+ ['中央',[land,inn,hut,abbey,loft,wharf,deep,ash,shore,tower,vaultSky]],
+ ['北境',[downs,birches,lodge,cleft,highPass,ridge,priory,icewalk,winterCopy]],
+ ['東礦',[forgeLand,haulway]],['西林',[forest,mere]],['南海',[sea,headland,skerries]]
+];
+const ghostOrder=ghostTour.flatMap(([,list])=>list);
+function ghostLanding(r){
+ if(r===land)return [60,60];
+ const way=portals.find(p=>p.to[0]===r.id);
+ return way?way.to.slice(1):r===winterCopy?[8,15]:[r.w>>1,r.h>>1]
+}
+function enterGhost(){
+ if(ghost||!playing)return;
+ stopWalk();storeGame();
+ const keep={s,undoStack,atlas,pins};
+ s=copy(s);atlas=copy(atlas);pins=copy(pins);undoStack=[];
+ s.hp=s.max;ghost={keep,speed:1,works:0};
+ breakHunt();closeDialog();ghostRefresh();toast('幽靈模式。這裡的一切都不會存檔')
+}
+function leaveGhost(){
+ if(!ghost)return;
+ const {keep}=ghost;
+ ghost=null;atlas=keep.atlas;pins=keep.pins;undoStack=keep.undoStack;crossing=null;
+ recover(keep.s);ghostRefresh();toast('回到原本的位置')
+}
+function ghostRefresh(){
+ stepAnim=null;target=null;crossing=null;lockUntil=0;
+ $('app').classList.toggle('ghostly',!!ghost);$('ghostBar').hidden=!ghost;
+ $('search').textContent=ghost?'場景':'調查';
+ reveal();update()
+}
+// Everything on the screen is in sight. Nothing is charted, lit or met.
+function ghostSight(){
+ const [cx,cy]=focusTile(s.x,s.y),u=Math.floor(cx)-10,v=Math.floor(cy)-7;
+ visible.clear();
+ for(let y=v;y<v+16;y++)for(let x=u;x<u+22;x++)if(inside(x,y))visible.add(keyAt(x,y));
+ rev++
+}
+function ghostMove(x,y){
+ const r=rooms[s.room],u=Math.max(0,Math.min(r.w-1,x)),v=Math.max(0,Math.min(r.h-1,y));
+ if(u===s.x&&v===s.y)return;
+ stepAnim={dx:u-s.x,dy:v-s.y,time:performance.now()};s.x=u;s.y=v;reveal();ghostStatus()
+}
+function ghostStep(key){
+ const [dx,dy]=dirs[key],n=ghostSpeeds[ghost.speed];
+ s.face=key;ghostMove(s.x+dx*n,s.y+dy*n)
+}
+function ghostGo(r,x,y,phase=s.phase){
+ closeDialog();moveWorld(r.id,x,y,phase);crossing=null;lockUntil=0;stepAnim=null
+}
+function ghostNext(n){
+ const i=ghostOrder.indexOf(rooms[s.room]),r=ghostOrder[(i+n+ghostOrder.length)%ghostOrder.length];
+ ghostGo(r,...ghostLanding(r))
+}
+// Shows a scene with its mechanisms as saved, all worked, or never touched.
+function ghostMechanisms(){
+ const from=ghost.keep.s,n=ghost.works=(ghost.works+1)%3;
+ for(const k of ['catches','freight','sunPorts','facets','beacon','shuttered'])if(from[k]===undefined)delete s[k];else s[k]=from[k];
+ s.discoveries=copy(from.discoveries);
+ if(n){
+  for(const k of ghostFlags)if(n===1)s.discoveries[k]=1;else delete s.discoveries[k];
+  s.catches=n===1?3:0;s.sunPorts=n===1?3:0;s.beacon=n===1;s.shuttered=false;if(n===2)s.freight=0
+ }
+ reveal();update()
+}
+function ghostScenes(){
+ if(!ghost)return;
+ const button=(label,data,on)=>'<button class="option'+(on?' here':'')+'" data-ghost="'+data+'">'+label+'</button>';
+ const html='<div class="ghostScenes">'+ghostTour.map(([name,list])=>'<h3>'+name+'</h3><div>'+list.map(r=>button(r.title,'r'+r.id,r.id===s.room)).join('')+'</div>').join('')+
+  '<h3>風行原各處</h3><div>'+land.landmarks.map((a,i)=>button(a.name,'m'+i)).join('')+'</div></div>';
+ openDialog('幽靈模式','去哪裡看',html,[['返回',closeDialog],['離開幽靈模式',leaveGhost]]);
+ for(const el of $('copy').querySelectorAll('[data-ghost]'))el.onclick=()=>{
+  const id=+el.dataset.ghost.slice(1);
+  if(el.dataset.ghost[0]==='r')ghostGo(rooms[id],...ghostLanding(rooms[id]));
+  else ghostGo(land,Math.round(land.landmarks[id].x),Math.round(land.landmarks[id].y))
+ }
+}
+// A doorway under the ghost still leads somewhere. Elsewhere, open the list.
+function ghostUse(){
+ const door=things.get(keyAt(s.x,s.y));
+ if(door?.k==='portal')ghostGo(rooms[door.to[0]],door.to[1],door.to[2],door.mode??s.phase);else ghostScenes()
+}
+const ghostActions={
+ prev:()=>ghostNext(-1),next:()=>ghostNext(1),scenes:ghostScenes,
+ era:()=>ghostGo(rooms[s.room],s.x,s.y,1-s.phase),
+ speed:()=>{ghost.speed=(ghost.speed+1)%ghostSpeeds.length;ghostStatus()},
+ works:ghostMechanisms,leave:leaveGhost
+};
+function ghostStatus(){
+ if(!ghost)return;
+ const set=(id,text)=>{$('ghostBar').querySelector('[data-ghost-act="'+id+'"] span').textContent=text};
+ $('ghostWhere').textContent=rooms[s.room].title+'　'+s.x+', '+s.y;
+ set('era',s.phase?'昨日':'黃昏');set('speed',ghostSpeeds[ghost.speed]+' 格');set('works',ghostWorks[ghost.works])
+}
+// Returns true when the key belonged to the ghost.
+function ghostKeys(ev,k){
+ if(ev.code==='Backquote'||k==='`'){
+  if(!ev.repeat&&!modal){ghost?leaveGhost():enterGhost()}
+  return playing&&!modal
+ }
+ if(!ghost||modal||dirKeys[k])return false;
+ const act=({'[':'prev',']':'next',m:'scenes',t:'era',v:'speed',k:'works'})[k];
+ if(act){if(!ev.repeat)ghostActions[act]();return true}
+ if(['e',' ','enter'].includes(k)){if(!ev.repeat)ghostUse();return true}
+ return k!=='escape'&&k!=='?'
+}
+for(const el of document.querySelectorAll('[data-ghost-act]'))el.onclick=()=>{if(ghost&&!modal){stopWalk();ghostActions[el.dataset.ghostAct]();if(!modal)board.focus({preventScroll:true})}};
+
 // Keep the standalone document pristine for an in-game offline download.
-const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>暮鐘之國 · V19.3 雪線</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
+const offlineHTML='<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>'+document.title+'</title><style id="visuals">'+document.getElementById('visuals').textContent+'</style></head><body>'+$('app').outerHTML+'<script>'+document.currentScript.textContent+'<\/script></body></html>';
 function offline(withProgress=false){
  let html=offlineHTML;
  if(withProgress===true&&loaded){
@@ -12514,7 +12654,7 @@ function offline(withProgress=false){
   html=html.replace('<body>', '<body data-journey="'+encodeURIComponent(JSON.stringify(journey))+'">')
  }
  let link=document.createElement('a'),url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- link.download='KingdomOfDusk-V19.3'+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
+ link.download='KingdomOfDusk-'+(document.title.match(/V[\d.]+/)||[''])[0]+(withProgress===true?'-Save-'+Date.now():'')+'.html';link.href=url;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),25000)
 }
 let ac=null;
 function updateLook(){
@@ -12566,7 +12706,7 @@ function update(){
  watch.setAttribute('aria-label','懷錶，'+hint);
  $('winding').textContent='◆'.repeat(left)+'◇'.repeat(WATCH_LIMIT-left);
  $('forgeAction').textContent=canForge()?'鍛造':'配方';
- updateLook()
+ updateLook();ghostStatus()
 }
 function titleState(){
  $('playtext').textContent=loaded?'繼續旅程':'開始旅程';$('newTitle').hidden=!loaded;
@@ -12580,11 +12720,13 @@ function begin(fresh){
  paintGame(performance.now());fx('page');openMailbag(fresh)
 }
 function home(){
+ leaveGhost();
  storeGame();playing=false;titleState();closeDialog();syncTools()
 }
 function nav(action){
  if(modal)return;
  if(!playing&&!['sound','full','settings','help'].includes(action))return;
+ if(ghost&&!['sound','full','settings','help'].includes(action))return;
  if(playing&&menus()[action]===false)return;
  stopWalk();
  ({map:mapDialog,notes:notesDialog,bag:bagDialog,relics:()=>forgeUI('relics'),forge:()=>forgeUI(),gear:()=>forgeUI('gear'),book:()=>forgeUI('book'),undo,rewind:rewindMenu,settings:settingsDialog,help:helpDialog,sound:soundToggle,full:()=>{try{(document.fullscreenElement?document.exitFullscreen():$('app').requestFullscreen())?.catch(()=>{if(playing)toast('這個視窗無法切換全螢幕')})}catch{}}})[action]?.()
@@ -12594,6 +12736,7 @@ function dismissRide(){
  passage=null;stopWalk();return true
 }
 function walkDir(key,queued=false){
+ if(ghost)return ghostStep(key);
  if(dismissRide())return;
  if(performance.now()<lockUntil)return;
  const [dx,dy]=dirs[key];
@@ -12625,6 +12768,7 @@ board.onpointerdown=ev=>{
  if(modal||ev.button!==0||!playing||performance.now()<lockUntil||dismissRide())return;
  ev.preventDefault();board.focus();stopWalk();
  let [x,y]=pointing(ev);if(!inside(x,y))return;
+ if(ghost)return ghostMove(x,y);
  if(x===12&&y===5&&besideBell())y=6;
  if(!nowVisible(x,y)){target=null;return}
  target=[x,y];const k=tile(x,y);updateLook();
@@ -12637,7 +12781,7 @@ board.onpointerdown=ev=>{
  autoPath=path;lastClick=0;tickWalk(performance.now())
 };
 function tickWalk(t){
- if(held&&t>repeatAt){walkDir(held,true);repeatAt=t+122}
+ if(held&&t>repeatAt){walkDir(held,true);repeatAt=t+(ghost?96:122)}
  if(autoPath.length&&t-lastClick>=100){
   const queued=lastClick!==0||autoPath.length>1;
   let [x,y]=autoPath.shift();lastClick=t;interact(x,y,true,queued);
@@ -12674,6 +12818,7 @@ document.addEventListener('keydown',ev=>{
   }
   return
  }
+ if(ghostKeys(ev,k)){ev.preventDefault();return}
  if(!playing){
   if(k==='enter'&&!ev.repeat&&document.activeElement.tagName!=='BUTTON'){ev.preventDefault();begin(!loaded)}
   if(k==='escape')settingsDialog();
@@ -12723,7 +12868,7 @@ function run(t){
  tendBell(t);acoustic.world(t);
  if(film){runClash(t)}else if(t-lastFrame>22){
   lastFrame=t;
-  if(playing){if(!modal){tickWalk(t);if(!modal)advanceGrove(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
+  if(playing){if(!modal){tickWalk(t);if(!modal&&!ghost)advanceGrove(t);paintGame(t)}else if(relicLift)paintGame(t);else if(panorama)viewDistance(t)}
   else titleFrame(t)
  }
 }
@@ -12740,7 +12885,7 @@ $('search').onpointerdown=e=>{
  if(pullBell(e.pointerId,performance.now())){e.preventDefault();$('search').setPointerCapture(e.pointerId)}
 };
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(evt,e=>releaseBell(e.pointerId),true);
-$('search').onclick=()=>{if(!modal&&!besideBell()){stopWalk();investigate()}};
+$('search').onclick=()=>{if(ghost&&!modal)ghostUse();else if(!modal&&!besideBell()){stopWalk();investigate()}};
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 for(let el of document.querySelectorAll('[data-act]'))el.onclick=()=>nav(el.dataset.act);
 $('play').onclick=()=>begin(!loaded);$('newTitle').onclick=askRestart;$('close').onclick=closeDialog;

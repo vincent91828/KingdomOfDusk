@@ -8,6 +8,15 @@
 
 下次先做 V20.0。從 src/outlands.js 的交班臺接出機房，將水泵與西堤水門分開記錄，依規劃表處理四種地形。同步更新 worksGround、src/outlandsArt.js 的 lakeside、src/ripples.js 的 tileset 和足跡地圖。先走通機房到井口的往返，再做遷徙與地下河。
 
+### V19.7 紀錄
+
+2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 接續製作。私人網站尚未同步。
+
+- 新增 src/ghost.js 除錯用幽靈模式。core.js 的 `ghost` 有值時，storeGame 一律不寫入。進入時改用狀態、足跡、標記與回溯的副本，離開時換回原本的物件。
+- 新增地圖時，把它加進 ghost.js 的 ghostTour。verify.cjs 會檢查有沒有漏掉。新增會改變地形的機關時，把旗標加進 ghostFlags。
+- 修正下載離線版的檔名和分頁標題一直停在 V19.3，改為跟著 base.html 的標題。
+- 用 Chrome 在桌面、390×844 和 360×640 尺寸點過 27 張地圖。進出前後的狀態、回溯、足跡和瀏覽器存檔逐字相同，中途關閉頁面再開也相同。
+
 ### V19.6 紀錄
 
 2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 接續製作。只改畫面，私人網站尚未同步。

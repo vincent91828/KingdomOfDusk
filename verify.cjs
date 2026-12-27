@@ -206,6 +206,12 @@ const test=()=>{
  start();delete s.mail;undoStack=[copy(s)];openMailbag(false);assert.ok(d.body.includes('mailbag'));closeDialog();
  assert.ok(s.mail&&undoStack[0].mail);openMailbag(false);assert.ok(!d);
  console.log('V19.4 · seven letters, reachable addresses, open questions and older saves passed');
+ // V19.7. While the debugging ghost is out, nothing reaches the save.
+ start();storeGame();const sealed=backing[slot];ghost={};s.hp=1;s.x=3;storeGame();assert.equal(backing[slot],sealed);
+ ghost=null;storeGame();assert.notEqual(backing[slot],sealed);
+ const listed=ghostSource.match(/const ghostTour=\[([\s\S]*?)\n\];/)[1].match(/\b[a-zA-Z]+\b/g);
+ assert.equal(new Set(listed).size,rooms.length,'a map is missing from the ghost tour');
+ console.log('V19.7 · ghost never saves, every map listed');
  // V15. Only the learned powers may change the rules, never a menu visit.
  // Four new journeys, each walking out from the village and returning by fire.
  for(const [x,y,loot] of [[62,50,''],[72,58,''],[47,60,'fig'],[58,70,'']]){
@@ -884,4 +890,4 @@ const test=()=>{
  console.log('All tests passed.')
 };
 let clock=0;
-new Function('assert','relicsOnly','performance',rules+'\n'+test.toString().slice(5,-1))(assert,process.argv.includes('--relics'),{now:()=>clock,wait:()=>clock+=80})
+new Function('assert','relicsOnly','ghostSource','performance',rules+'\n'+test.toString().slice(5,-1))(assert,process.argv.includes('--relics'),source,{now:()=>clock,wait:()=>clock+=80})

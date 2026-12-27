@@ -572,7 +572,8 @@ function paintGame(now){
    ctx.globalAlpha=(1-off%5/5)*.26;disk(Math.round(x),Math.round(y),2+n%3,2+n%3,'#dadfec');ctx.globalAlpha=1
   }
  }
- drawTravelerEcho(a,b,now,t,phase);
+ if(ghost){ctx.save();ctx.globalAlpha=.5+.08*Math.sin(t/420);drawTravelerEcho(a,b-3-Math.round(Math.sin(t/520)*2),now,t,phase);ctx.restore()}
+ else drawTravelerEcho(a,b,now,t,phase);
  if(shelterFlash)drawShelterFlash(a,b,t);
  travelingWind(a,b,t);
  if(s.bag.includes('letter')&&!s.discoveries.post)paperBird(a-11,b-15+Math.sin(t/410)*2,ice,Math.sin(t/215)*2);
@@ -594,7 +595,7 @@ function paintGame(now){
   let x=(i*179+Math.sin(t/1800+i)*10+11+(petal?t/85:0))%544,y=(i*109+Math.sin(t/2300+i)*15+16+(petal?t/41:0))%352;
   let val=Math.sin(t/850+i*4);if(val>.05){ctx.globalAlpha=val*.76;if(petal&&garden)box(x,y,3,2,'#ffc2cd');else{glow(x,y,6,themes[hue][12],.32);box(x,y,1,1,honey)}ctx.globalAlpha=1}
  }
- let g=ctx.createRadialGradient(272,176,r.dark?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,r.dark?'#040a1cbf':'#0612262b');g.addColorStop(1,r.dark?'#030918ff':'#04112893');box(0,0,544,352,g);if(relicLift)paintRelicLift(now,a-camX,b-camY);
+ const dim=r.dark&&!ghost;let g=ctx.createRadialGradient(272,176,dim?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,dim?'#040a1cbf':'#0612262b');g.addColorStop(1,dim?'#030918ff':'#04112893');box(0,0,544,352,g);if(relicLift)paintRelicLift(now,a-camX,b-camY);
  else{lowLife(t,s.hp/s.max);gestureMark(now);drawGains(now,a-camX,b-camY);
   if(mapEcho?.kind==='retreat')retreatShade(544,352,1-ramp((now-mapEcho.t)/370))}
  drawThreshold(now)

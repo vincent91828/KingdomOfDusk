@@ -241,10 +241,11 @@ function settingsDialog(){
   ['遊玩指南','book',helpDialog],
   ['下載離線版','download',offline],
  ];
- if(loaded)actions.push(['備份遊戲與進度','save',()=>offline(true)]);
- if(playing)actions.push(['手動存檔','save',()=>{try{localStorage.setItem(slot+'.save',JSON.stringify({...s,chart:atlas,labels:pins}));selectedSave=copy({...s,chart:atlas,labels:pins});closeDialog();toast('已手動存檔')}catch{openDialog('存檔','儲存空間無法使用','<p>請允許瀏覽器使用本機儲存空間。</p>',[['返回',settingsDialog]])}}]);
- if(selectedSave)actions.push(['讀取存檔','load',()=>openDialog('手動存檔',label(rooms[selectedSave.room],selectedSave.x,selectedSave.y),'<p>讀取第 '+selectedSave.steps+' 步的紀錄？目前的自動存檔將被覆蓋。</p>',[['取消',settingsDialog],['讀取',()=>{s=copy(selectedSave);atlas=s.chart||{};pins=s.labels||{};delete s.chart;delete s.labels;undoStack=[];loaded=true;begin(false)}]])]);
+ if(loaded&&!ghost)actions.push(['備份遊戲與進度','save',()=>offline(true)]);
+ if(playing&&!ghost)actions.push(['手動存檔','save',()=>{try{localStorage.setItem(slot+'.save',JSON.stringify({...s,chart:atlas,labels:pins}));selectedSave=copy({...s,chart:atlas,labels:pins});closeDialog();toast('已手動存檔')}catch{openDialog('存檔','儲存空間無法使用','<p>請允許瀏覽器使用本機儲存空間。</p>',[['返回',settingsDialog]])}}]);
+ if(selectedSave&&!ghost)actions.push(['讀取存檔','load',()=>openDialog('手動存檔',label(rooms[selectedSave.room],selectedSave.x,selectedSave.y),'<p>讀取第 '+selectedSave.steps+' 步的紀錄？目前的自動存檔將被覆蓋。</p>',[['取消',settingsDialog],['讀取',()=>{s=copy(selectedSave);atlas=s.chart||{};pins=s.labels||{};delete s.chart;delete s.labels;undoStack=[];loaded=true;begin(false)}]])]);
  if(!playing&&location.protocol!=='file:')actions.push(['回到初版','undo',()=>{storeGame();location.href='./classic/index.html'}]);
+ if(playing)actions.push([ghost?'離開幽靈模式':'幽靈模式（除錯）','map',()=>{if(ghost)leaveGhost();else{closeDialog();enterGhost()}}]);
  if(playing)actions.push(['回到標題','home',home]);
  let info=canSave?'進度存在這個瀏覽器。':'無法寫入本機儲存空間，關閉前請先備份。';
  if(loaded)info+='「備份遊戲與進度」會下載一份包含目前進度的網頁。開啟後可離線接著玩，進度與原版分開儲存。';

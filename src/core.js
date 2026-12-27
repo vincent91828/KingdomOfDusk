@@ -9,6 +9,8 @@ function newState(){
 }
 const copy=o=>JSON.parse(JSON.stringify(o));
 let s=newState(),undoStack=[],endings=[],loaded=false,playing=false,canSave=true,atlas={},pins={},dirty=false;
+// Set only while src/ghost.js walks a copy of the journey. Nothing is saved.
+let ghost=null;
 let target=null,autoPath=[],lastClick=0,lockUntil=0,held='',repeatAt=0,modal=false;
 const defaultMix={music:24,combat:45,world:8,spots:12,walk:10,clue:27,loot:30,ui:20},mix={...defaultMix};
 let subtitles=false,mapCut=null,fieldLoot=[],gainRows=[],mapEcho=null,passage=null,pendingPrize=null;
@@ -39,7 +41,7 @@ function loadStore(){
  }catch{canSave=false}
 }
 function storeGame(){
- if(!loaded)return;
+ if(!loaded||ghost)return;
  try{
   localStorage.setItem(slot,JSON.stringify({state:s,stack:undoStack,atlas,pins}));canSave=true;
  }catch{
@@ -168,7 +170,7 @@ function ray(x,y){
  }
  return true
 }
-function eyeRange(){return (rooms[s.room].dark?4.25+(s.gear.includes('wing')?2:0):8.65)+(s.bag.includes('wick')?1:0)+(rooms[s.room].dark&&s.bag.includes('lantern')?2:0)}
+function eyeRange(){return ghost?40:(rooms[s.room].dark?4.25+(s.gear.includes('wing')?2:0):8.65)+(s.bag.includes('wick')?1:0)+(rooms[s.room].dark&&s.bag.includes('lantern')?2:0)}
 const nowVisible=(x,y)=>inside(x,y)&&visible.has(keyAt(x,y));
 const known=(x,y)=>inside(x,y)&&!!atlas[sheetId()]?.[keyAt(x,y)];
 // Keep short interiors in view while leaving longer passages free to scroll.
@@ -191,6 +193,7 @@ function focusTile(x,y){
  return [clamp(x,lim[0],lim[1]),clamp(y,lim[2],lim[3])]
 }
 function reveal(onFoot=false){
+ if(ghost)return ghostSight();
  if(s.room===tower.id&&!s.towerWays){
   // Pre-V7 journeys may already be upstairs without an entrance record.
   const prior=undoStack.slice().reverse().find(z=>z.room!==tower.id);
@@ -557,7 +560,7 @@ function interact(x,y,clicked=false,queued=false){
   case 'tomb':return listenAtGrave(x,y);
  }
 }
-const besideBell=()=>playing&&!modal&&s.room===tower.id&&Math.abs(s.x-12)+Math.abs(s.y-6)===1;
+const besideBell=()=>playing&&!modal&&!ghost&&s.room===tower.id&&Math.abs(s.x-12)+Math.abs(s.y-6)===1;
 let bellPull=null;
 function pullBell(input,t){
  if(!besideBell())return false;
