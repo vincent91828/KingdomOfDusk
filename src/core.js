@@ -251,7 +251,9 @@ function focusInfo(x,y){
  if(o?.linen!=null&&s.phase)return ['曬著的床單',''];
  if(k==='mill')return [mill.name,''];
  if(k==='forage')return [o.name,''];
- if(k==='cache')return ['封存的寶箱','灰塵下透出一點光。'];
+ if(k==='cache')return o.trophy?[o.name,boonText(o)]:['封存的寶箱','灰塵下透出一點光。'];
+ if(k==='g')return gateFocus(o);
+ if(k==='altar')return [o.name,altarChoice(o)?'已選'+altarNames[altarChoice(o)]+'。'+altarText(altarChoice(o)):'劍、盾、心，只能選一道。'];
  if(k==='keeper')return ['巡爐狸','牠沒有敵意，似乎想交換什麼。'];
  if(k==='crack'||k==='seal')return [k==='crack'?'龜裂的石壁':'金色封印','走近調查，這裡似乎藏著一條路。'];
  if(enemies[k]){
@@ -268,7 +270,7 @@ function focusInfo(x,y){
  if(k==='camp')return [o.name,s.lit[o.id]?'已記入地圖，可從遠處返回。':'靠近火堆記下歸途。'];
  if(k==='mirror')return ['落地鏡',s.phase||s.dark[o.lamp]?'鏡面像水一樣輕輕起伏。':'玻璃上映著不屬於這裡的景色。'];
  if(k==='r')return [o.what==='watch'&&!watchReady()?'停住的錶':relics[o.what][0],''];
- return ({'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],g:['金鎖門','需要一把黃銅鑰匙。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',beaconLit()?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
+ return ({'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',beaconLit()?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
 }
 function moveWorld(room,x,y,phase,msg){
  resetGrove();clearFieldStrike();pendingPrize=null;stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
@@ -534,14 +536,8 @@ function interact(x,y,clicked=false,queued=false){
    if(s.beacon)return turnBeacon(x,y);
    checkpoint();s.beacon=true;remember('light','一盞留給孩子的燈','光束掃過海面時，遠處閃了兩次。有人正從村口向我招手。');
    flash(x,y);storeGame();return openDialog('岬角孤燈','回信',paras(s.read.light[2]),[['守望片刻',closeDialog]]);
-  case 'g':
-   if(!s.keys){toast('還缺一把黃銅鑰匙');fx('deny');return}
-   return openDialog('封鎖的通路','金鎖門','<p>花一把鑰匙開啟這扇門？目前持有 '+s.keys+' 把。</p>',[
-    ['使用鑰匙',()=>{
-     if(!modal||!s.keys||objectAt(x,y)!==o||Math.abs(x-s.x)+Math.abs(y-s.y)!==1)return;
-     closeDialog();checkpoint();s.keys--;collect(x,y);place(x,y);storeGame();sceneryEvent('gate',x,y);fx('wall')
-    }],['先離開',closeDialog]
-   ],{explicit:true});
+  case 'g':return openGate(o);
+  case 'altar':return offerAltar(o);
   case 'B':return;
   case '=':toast('水有點深，站不穩。');return;
   case 'hearth':toast('灰燼裡還有火星。');return;

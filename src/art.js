@@ -126,7 +126,7 @@ function drawObject(k,x,y,time){
   glow(a,b,49,'#ffc251',.8);sprite('bell',a,b+11+f);star(a-14,b-8+f,honey)
  }else if(k==='girl'||k==='host'||k==='priest')sprite('npc',a,z,k==='girl'?{}:k==='host'?{l:'#db844b',k:'#793343',y:'#ad7356',g:'#854836'}:{l:'#9694c6',k:'#413c6d',y:ice,g:'#b2c8e0'})
  else if(k==='well')sprite('well',a,b+12);
- else if(k==='g')lockedDoor(a,b,time);
+ else if(k==='g'){lockedDoor(a,b,time);hoardSign(things.get(pos),a,b)}
  else if(k==='P'||k==='Q'){glow(a,b,21,'#8ce9ee',.45);sprite('lock',a,b+12,{y:ice,g:'#77ebea'})}
  else if(items[k]){glow(a,b,15,k==='k'?'#ffcb4d':'#fa6059',.45);sprite(({k:'key',h:'fruit',p:'bottle'})[k],a,z)}
 }
@@ -343,7 +343,7 @@ function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
  if(['witness','girl','host','priest'].includes(k)){personArt(o,a,b,t);return}
- if(worksObject(o,a,b,t)||uplandObject(o,a,b,t)||passObject(o,a,b,t)||northObject(o,a,b,t))return;
+ if(altarArt(o,a,b,t)||worksObject(o,a,b,t)||uplandObject(o,a,b,t)||passObject(o,a,b,t)||northObject(o,a,b,t))return;
  if(k==='hem'||o.linen!=null&&s.phase)return linenArt(o,a,b,t);
  if(o.style==='seam'){drawSeam(o,a,b,t);return}
  if(k==='boat'){skiff(a,b+3,32,t);return}

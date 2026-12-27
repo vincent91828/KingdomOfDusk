@@ -220,6 +220,29 @@ const trailTest=()=>{
  console.log('V19 · both rails, permanent catches, two water levels, three boats and return trips passed')
  console.log('V19 · village to snowline, both ways across the gorge, wet boots, ice gate, rewind and first strike passed')
 };
+// Paint every hoard, trophy and altar, before and after, in both layers.
+const hoardTest=()=>{
+ playing=loaded=true;sound=false;
+ Object.assign($('mini'),{width:220,height:80});
+ const draw=()=>{for(let n=0;n<4;n++){paintGame(advance(190));assert.equal(drawDepth(),0)}};
+ const look=o=>{target=[o.x,o.y];updateLook();return $('look').innerHTML};
+ for(const layer of [0,1])for(const o of [...things.values()].filter(o=>o.hoard||o.trophy||o.k==='altar')){
+  s=newState();atlas={};undoStack=[];s.keys=2;s.atk=s.def=300;s.hp=s.max=5000;s.bag=['wick','lantern'];s.sunPorts=3;
+  const guard=o.trophy&&[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[o.x+a,o.y+b]).map(([x,y])=>things.get(idAt(o.r,x,y))).find(g=>g?.profile);
+  const at=guard||o;
+  const side=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[at.x+a,at.y+b]).find(([x,y])=>['.','+','-'].includes(rooms[o.r].grid[y][x])&&!things.has(idAt(o.r,x,y)));
+  moveWorld(o.r,...side,layer);draw();
+  assert.ok(nowVisible(o.x,o.y),'hidden '+o.name);
+  if(o.trophy)assert.ok(look(o).includes(o.name)&&look(o).includes(boonText(o)));
+  if(o.hoard)assert.ok(look(o).includes(boonText(things.get(o.hoard))));
+  if(o.k==='altar'){
+   assert.ok(look(o).includes('只能選一道'));
+   interact(o.x,o.y);assert.ok(modal);closeDialog();
+   for(const k of Object.keys(altarBoons)){s.altars={[o.id]:k};draw();assert.ok(look(o).includes(altarText(k)))}
+  }else{s.taken[at.id]=1;reveal();draw()}
+ }
+ console.log('V19.2 · hoards, guarded prizes and altars painted in both layers')
+};
 const quickTest=()=>{
  playing=true;loaded=true;s=newState();sound=false;
  Object.assign($('mini'),{width:220,height:80});
@@ -444,9 +467,9 @@ const test=()=>{
 };
 const names=Array.from(js.slice(js.indexOf('function render(name)'),js.indexOf('function play(name,')).matchAll(/case '(\w+)'/g),m=>m[1]);
 names.push(...Array.from(js.matchAll(/"fx_(\w+)":"/g),m=>m[1]));
-new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(hotfix?campTest:process.argv.includes('--v19')?trailTest:process.argv.includes('--v18')?passTest:process.argv.includes('--v16')?quickTest:test)+')()')
+new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(hotfix?campTest:process.argv.includes('--v192')?hoardTest:process.argv.includes('--v19')?trailTest:process.argv.includes('--v18')?passTest:process.argv.includes('--v16')?quickTest:test)+')()')
  (document,assert,{addEventListener:noop},AudioContext,()=>starts,names,noop,noop,noop,()=>depth,dt=>(clock+=dt));
-if(hotfix||process.argv.includes('--v19')||process.argv.includes('--v16')||process.argv.includes('--v18'))process.exit(0);
+if(hotfix||process.argv.includes('--v192')||process.argv.includes('--v19')||process.argv.includes('--v16')||process.argv.includes('--v18'))process.exit(0);
 for(const wave of samples){
  let sum=0;
  for(const v of wave){assert.ok(Math.abs(v)<=1);sum+=v*v}
