@@ -501,19 +501,75 @@ const test=()=>{
  s.atk+=2;assert.ok(!fieldCard(slime()).includes('上次交手'));assert.ok(pastResult(slime()).includes('上次交手'));
  console.log('Three lethal routes overturned and cost display verified');
  // A gate is an object on ordinary ground. Every open gate costs exactly
- // one key, survives a reload and disappears in both time layers.
+ // its price, survives a reload and disappears in both time layers.
  const locks=[...things.values()].filter(o=>o.k==='g');
- assert.equal(locks.length,5);
+ assert.equal(locks.length,15);assert.equal(locks.filter(o=>!o.hoard).length,5);
+ assert.ok(locks.every(o=>o.hoard||gatePrice(o)===1));
  for(const r of rooms)assert.ok(!r.grid.some(row=>row.includes('g')));
  for(const o of locks)for(const phase of [0,1]){
   start();s.room=o.r;s.phase=phase;
   const [x,y]=neighbors(o.x,o.y).find(p=>walkable(tile(...p))||tile(...p)==='a');
   if(tile(x,y)==='a')collect(x,y);s.x=x;s.y=y;reveal();assert.ok(nowVisible(o.x,o.y));assert.equal(objectAt(o.x,o.y),o);
-  interact(o.x,o.y);assert.equal(tile(o.x,o.y),'g');s.keys=2;
+  interact(o.x,o.y);assert.equal(tile(o.x,o.y),'g');
+  assert.equal(!!d,!!o.hoard);if(d){assert.deepEqual(d.options.map(a=>a[0]),['先離開']);assert.ok(d.body.includes(boonText(things.get(o.hoard))));closeDialog()}
+  s.keys=1+gatePrice(o);
   interact(o.x,o.y);choose('使用鑰匙');assert.equal(s.keys,1);
   storeGame();loadStore();assert.ok(walkable(tile(o.x,o.y)));
   interact(x,y);interact(o.x,o.y);assert.equal(s.keys,1);
-  s.phase=1-phase;assert.ok(walkable(tile(o.x,o.y)));restoreLastEvent();assert.equal(s.keys,2);assert.equal(tile(o.x,o.y),'g')
+  s.phase=1-phase;assert.ok(walkable(tile(o.x,o.y)));restoreLastEvent();assert.equal(s.keys,1+gatePrice(o));assert.equal(tile(o.x,o.y),'g')
+ }
+ // V19.2. The keys must fall short, and nothing new may stand in a road.
+ {
+  const all=[...things.values()],hoards=locks.filter(o=>o.hoard),trophies=all.filter(o=>o.trophy);
+  const supply=all.filter(o=>o.k==='k').length,asked=locks.reduce((n,o)=>n+gatePrice(o),0);
+  assert.equal(supply,15);assert.equal(asked,19);assert.equal(hoards.length,10);assert.equal(trophies.length,9);assert.equal(altars.length,4);
+  const solid=(r,x,y)=>['#','~','w','H'].includes(r.grid[y][x])&&!things.has(idAt(r.id,x,y));
+  const openSides=o=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[o.x+a,o.y+b]).filter(p=>!solid(rooms[o.r],...p));
+  // Each prize is a dead end behind its own gate or guard. A gate or guard
+  // has one way in and one way on, so taking it away joins no two roads.
+  for(const g of hoards){
+   const box=things.get(g.hoard);assert.deepEqual(openSides(box),[[g.x,g.y]]);assert.equal(openSides(g).length,2)
+  }
+  const wardenOf=o=>{const [side,...rest]=openSides(o);assert.ok(!rest.length);return things.get(idAt(o.r,...side))};
+  for(const o of trophies){
+   const foe=wardenOf(o);assert.ok(foe.profile);assert.equal(openSides(foe).length,2);
+   for(const phase of [0,1]){
+    // Too strong for a new traveller, and no relic or mask talks it aside.
+    start();s.room=o.r;s.phase=phase;assert.ok(atFoe(foe).lethal);
+    s.bag=Object.keys(relics);s.marks=['a','b','c'];s.gear=[null,null,'mask',null];
+    assert.ok(!atFoe(foe).pass,o.name)
+   }
+  }
+  const rich=(o,phase)=>{
+   start();Object.assign(s,{atk:400,def:400,hp:9000,max:9000,keys:50,phase});s.bag=['boots','lantern','wick'];
+   if(o.r===priory.id)s.sunPorts=3; // the observatory still asks for its light puzzle
+   if(o.r){const p=portals.find(p=>p.to[0]===o.r);s.room=o.r;s.x=p.to[1];s.y=p.to[2]}
+   reveal()
+  };
+  let gained={atk:0,def:0,hp:0};
+  for(const phase of [0,1])for(const prize of [...hoards.map(g=>things.get(g.hoard)),...trophies]){
+   rich(prize,phase);go(...openSides(prize)[0]);
+   const {atk,def,max}=s;go(prize.x,prize.y);
+   assert.ok(s.taken[prize.id]);
+   assert.equal(s.atk,atk+(prize.atk||0));assert.equal(s.def,def+(prize.def||0));assert.equal(s.max,max+(prize.hp||0));
+   storeGame();loadStore();assert.ok(s.taken[prize.id]&&walkable(tile(s.x,s.y)));
+   if(!phase)for(const k in gained)gained[k]+=prize[k]||0;
+   restoreLastEvent();assert.deepEqual([s.atk,s.def,s.max],[atk,def,max]);assert.equal(tile(prize.x,prize.y),'cache')
+  }
+  for(const phase of [0,1])for(const o of altars)for(const [k,name] of Object.entries(altarNames)){
+   rich(o,phase);const [x,y]=openSides(o).find(p=>walkable(tile(...p)));go(x,y);
+   assert.equal(s.altars,undefined); // journeys saved before V19.2 have no such field
+   const before=[s.atk,s.def,s.max,s.hp],pick=name+'　'+altarText(k);
+   interact(o.x,o.y);assert.equal(d.options.length,4);choose(pick);choose('再想想');choose('先離開');
+   assert.deepEqual([s.atk,s.def,s.max,s.hp],before);assert.ok(!altarChoice(o));
+   interact(o.x,o.y);choose(pick);const yes=d.options.find(a=>a[0]==='確定')[1];yes();yes();
+   const after=[before[0]+(k==='atk'?6:0),before[1]+(k==='def'?6:0),before[2]+(k==='hp'?120:0),before[3]+(k==='hp'?120:0)];
+   assert.deepEqual([s.atk,s.def,s.max,s.hp],after);assert.deepEqual([s.x,s.y],[x,y]);
+   storeGame();loadStore();interact(o.x,o.y);assert.deepEqual(d.options.map(a=>a[0]),['離開']);closeDialog();
+   assert.deepEqual([s.atk,s.def,s.max,s.hp],after);
+   restoreLastEvent();assert.ok(!altarChoice(o));assert.deepEqual([s.atk,s.def,s.max,s.hp],before)
+  }
+  console.log('V19.2 · 15 keys against 19, ten hoards, nine guarded prizes and four altars passed',JSON.stringify(gained))
  }
  for(const [r,x,y,u,v,backX,backY,phase] of [[0,60,16,60,17,12,31,0],[1,46,3,46,4,10,13,1],[8,32,9,31,9,13,23,1]]){
   start();Object.assign(s,{room:r,x:u,y:v,phase});reveal();interact(x,y);assert.equal(s.room,r);
@@ -740,15 +796,23 @@ const test=()=>{
    if(o.k==='cache'){s.atk+=o.atk||0;s.def+=o.def||0;s.max+=o.hp||0}
    if(enemies[o.k]&&!farDrops.has(o.k))free[o.k]=(free[o.k]||0)+1;
   }
-  s.hp=s.max;for(let j=0;j<8;j++)s.discoveries[j]=1;
+  for(let j=0;j<8;j++)s.discoveries[j]=1;
+  const plainStats=[s.atk,s.def,s.max],shrine=altars.some(o=>rooms[o.r].axis?.bearing===side);
   const available=i=>[null,...Object.keys(patterns).filter(k=>patterns[k].slot===i&&Object.entries(patterns[k].cost).every(([kind,n])=>free[kind]>=n))];
   const trinkets=available(2),foe=[...things.values()].find(o=>o.k===goal);
   let trials=0,peak=0;
   for(const wep of available(0))for(const mail of available(1))for(const [i,r] of trinkets.entries())for(const extra of trinkets.slice(i)){
    if(r&&r===extra)continue;
-   const kit=[wep,mail,r,extra],outcome=atFoe(foe,kit);
-   assert.ok(outcome.lethal,side+' cleared alone '+kit);
-   peak=Math.max(peak,outcome.hp-outcome.beats.at(-1).foe);trials++
+   const kit=[wep,mail,r,extra];
+   assert.ok(shrine);
+   for(const pick of Object.keys(altarBoons)){
+    [s.atk,s.def,s.max]=plainStats;
+    if(pick==='hp')s.max+=altarBoons.hp;else s[pick]+=altarBoons[pick];
+    s.hp=s.max;
+    const outcome=atFoe(foe,kit);
+    assert.ok(outcome.lethal,side+' cleared alone '+kit+' '+pick);
+    peak=Math.max(peak,outcome.hp-outcome.beats.at(-1).foe);trials++
+   }
   }
   console.log('Single sector',side,'blocked',trials,'kits, maximum damage',peak,'/',foe.profile[1])
  }

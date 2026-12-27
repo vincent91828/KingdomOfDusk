@@ -146,6 +146,7 @@ function drawAtlas(canvas,mini=false){
   if(o?.k==='winch'||o?.k==='sealIce'||o?.k==='brake')badge(x,y,'#ffbd5e',mini?2:5,'diamond');
   if(o?.k==='basket'&&gateLit())badge(x,y,'#ffba64',mini?2:5,'square');
   if(o?.k==='boat')badge(x,y,'#e66155',mini?2:5,'square');
+  if(o?.k==='altar'&&!altarChoice(o))badge(x,y,'#d9e4ff',mini?3:6,'diamond');
   if(o?.k==='g')badge(x,y,'#ffce59',mini?2:5,'square');
   if(havens.has(keyAt(x,y)))badge(x,y,'#61eac9',mini?2:4,'diamond');
   if(o?.k==='camp'&&s.lit[o.id])badge(x,y,'#ffb044',mini?3:7,'diamond');
