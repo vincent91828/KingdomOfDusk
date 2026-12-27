@@ -121,7 +121,7 @@ board.onpointerdown=ev=>{
  if(modal||ev.button!==0||!playing||performance.now()<lockUntil||dismissRide())return;
  ev.preventDefault();board.focus();stopWalk();
  let [x,y]=pointing(ev);if(!inside(x,y))return;
- if(ghost)return ghostMove(x,y);
+ if(ghost)return ghostTap(x,y);
  if(x===12&&y===5&&besideBell())y=6;
  if(!nowVisible(x,y)){target=null;return}
  target=[x,y];const k=tile(x,y);updateLook();
@@ -238,7 +238,7 @@ $('search').onpointerdown=e=>{
  if(pullBell(e.pointerId,performance.now())){e.preventDefault();$('search').setPointerCapture(e.pointerId)}
 };
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(evt,e=>releaseBell(e.pointerId),true);
-$('search').onclick=()=>{if(ghost&&!modal)ghostUse();else if(!modal&&!besideBell()){stopWalk();investigate()}};
+$('search').onclick=()=>{if(ghost&&!modal)ghostScenes();else if(!modal&&!besideBell()){stopWalk();investigate()}};
 for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
 for(let el of document.querySelectorAll('[data-act]'))el.onclick=()=>nav(el.dataset.act);
 $('play').onclick=()=>begin(!loaded);$('newTitle').onclick=askRestart;$('close').onclick=closeDialog;

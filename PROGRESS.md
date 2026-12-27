@@ -8,6 +8,10 @@
 
 下次先做 V20.0。從 src/outlands.js 的交班臺接出機房，將水泵與西堤水門分開記錄，依規劃表處理四種地形。同步更新 worksGround、src/outlandsArt.js 的 lakeside、src/ripples.js 的 tileset 和足跡地圖。先走通機房到井口的往返，再做遷徙與地下河。
 
+### V19.8 紀錄
+
+2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 接續製作。幽靈模式碰到出入口直接進門，點房子任何一處也能進去。只在另一個時代存在的門不會觸發。用 Chrome 逐一走過所有出入口，三種步長都測過。
+
 ### V19.7 紀錄
 
 2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 接續製作。私人網站尚未同步。

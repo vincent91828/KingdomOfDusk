@@ -41,6 +41,22 @@ function ghostSight(){
  for(let y=v;y<v+16;y++)for(let x=u;x<u+22;x++)if(inside(x,y))visible.add(keyAt(x,y));
  rev++
 }
+// Doors open on contact. Those of the other era stay shut, or empty grass
+// at dusk would drop the ghost into a church that only stands yesterday.
+function ghostDoor(x,y){
+ const o=things.get(keyAt(x,y));
+ if(!o||o.phase!=null&&o.phase!==s.phase)return false;
+ if(o.k==='portal')ghostGo(rooms[o.to[0]],o.to[1],o.to[2],o.mode??s.phase);
+ else if(o.k==='rug')ghostGo(cleft,10,5);
+ else if(o.k==='burrow')ghostGo(lodge,14,12);
+ else return false;
+ fx('ivy');return true
+}
+// A tap on any part of a building finds its door.
+function ghostTap(x,y){
+ const home=rooms[s.room].decor.find(d=>(d.phase==null||d.phase===s.phase)&&Math.abs(x-d.x)<=d.w>>1&&y<=d.y&&y>d.y-d.h);
+ if(!(home&&ghostDoor(home.x,home.y)||ghostDoor(x,y)))ghostMove(x,y)
+}
 function ghostMove(x,y){
  const r=rooms[s.room],u=Math.max(0,Math.min(r.w-1,x)),v=Math.max(0,Math.min(r.h-1,y));
  if(u===s.x&&v===s.y)return;
@@ -48,7 +64,10 @@ function ghostMove(x,y){
 }
 function ghostStep(key){
  const [dx,dy]=dirs[key],n=ghostSpeeds[ghost.speed];
- s.face=key;ghostMove(s.x+dx*n,s.y+dy*n)
+ s.face=key;
+ // A long stride must not jump over a doorway.
+ for(let i=1;i<=n;i++)if(inside(s.x+dx*i,s.y+dy*i)&&ghostDoor(s.x+dx*i,s.y+dy*i))return;
+ ghostMove(s.x+dx*n,s.y+dy*n)
 }
 function ghostGo(r,x,y,phase=s.phase){
  closeDialog();moveWorld(r.id,x,y,phase);crossing=null;lockUntil=0;stepAnim=null
@@ -80,11 +99,6 @@ function ghostScenes(){
   else ghostGo(land,Math.round(land.landmarks[id].x),Math.round(land.landmarks[id].y))
  }
 }
-// A doorway under the ghost still leads somewhere. Elsewhere, open the list.
-function ghostUse(){
- const door=things.get(keyAt(s.x,s.y));
- if(door?.k==='portal')ghostGo(rooms[door.to[0]],door.to[1],door.to[2],door.mode??s.phase);else ghostScenes()
-}
 const ghostActions={
  prev:()=>ghostNext(-1),next:()=>ghostNext(1),scenes:ghostScenes,
  era:()=>ghostGo(rooms[s.room],s.x,s.y,1-s.phase),
@@ -106,7 +120,7 @@ function ghostKeys(ev,k){
  if(!ghost||modal||dirKeys[k])return false;
  const act=({'[':'prev',']':'next',m:'scenes',t:'era',v:'speed',k:'works'})[k];
  if(act){if(!ev.repeat)ghostActions[act]();return true}
- if(['e',' ','enter'].includes(k)){if(!ev.repeat)ghostUse();return true}
+ if(['e',' ','enter'].includes(k)){if(!ev.repeat)ghostScenes();return true}
  return k!=='escape'&&k!=='?'
 }
 for(const el of document.querySelectorAll('[data-ghost-act]'))el.onclick=()=>{if(ghost&&!modal){stopWalk();ghostActions[el.dataset.ghostAct]();if(!modal)board.focus({preventScroll:true})}};
