@@ -8,6 +8,15 @@
 
 下次先做 V20.0。從 src/outlands.js 的交班臺接出機房，將水泵與西堤水門分開記錄，依規劃表處理四種地形。同步更新 worksGround、src/outlandsArt.js 的 lakeside、src/ripples.js 的 tileset 和足跡地圖。先走通機房到井口的往返，再做遷徙與地下河。
 
+### V19.6 紀錄
+
+2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 接續製作。只改畫面，私人網站尚未同步。
+
+- 新增 src/cliffsArt.js，重畫斷劍峽谷和鯨骨海崖。移除 highlandsArt.js 的 splitWater 與 outlandsArt.js 的 seaLine。地圖格、碰撞、物件、鏡頭與存檔都沒有改。
+- seasonArt.js 的積雪在斷劍峽谷不再沿格線堆成一圈，其他地圖不變。
+- 處理器降速四倍時，第一次進入斷劍峽谷約多花 0.9 秒，鯨骨海崖約 0.3 秒，之後每格約 13 至 25 毫秒。峽谷若在實機上感覺卡頓，優先把 gorgeLand 分段繪製。
+- verify.cjs、portable.cjs、audiovisual.cjs 及 --v193、--v192、--v19、--v181、--v18、--v16 通過。用桌面 Chrome 看過兩個時代，含吊橋升起前後。未用實體手機測試。
+
 ### V19.5 紀錄
 
 2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 接續製作。只改畫面，私人網站尚未同步。

@@ -3,7 +3,12 @@
 // ground on both sides of a doorway agrees. Nothing here changes collision.
 const CELL=2;
 const hexRGB=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
-const blend=(a,b,q)=>{const u=hexRGB(a),v=hexRGB(b);return '#'+u.map((n,i)=>Math.round(n+(v[i]-n)*q).toString(16).padStart(2,'0')).join('')};
+const blended=new Map();
+const blend=(a,b,q)=>{
+ const tag=a+b+q;let c=blended.get(tag);if(c)return c;
+ const u=hexRGB(a),v=hexRGB(b);c='#'+u.map((n,i)=>Math.round(n+(v[i]-n)*q).toString(16).padStart(2,'0')).join('');
+ if(blended.size>4000)blended.clear();blended.set(tag,c);return c
+};
 const grainTable=Float32Array.from({length:4096},(_,i)=>(salt(i%64*7+3,(i>>6)*13+5)>>>7)%1000/1000);
 function grain(x,y){
  const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;
@@ -64,7 +69,8 @@ function seasonLayer(r){
    if(!crag&&!wall&&!floor&&!deck&&!water)continue;
    const base=snowDepth(r,x+.5,y+.5),litter=leafDepth(r,x+.5,y+.5);
    if(!crag&&!base&&!litter)continue;
-   const north=wallish(gridAt(r,x,y-1)),south=wallish(gridAt(r,x,y+1)),west=wallish(gridAt(r,x-1,y)),east=wallish(gridAt(r,x+1,y));
+   // The gorge has open edges. Only built walls gather drifts and cast shade.
+   const walled=r!==cleft,north=walled&&wallish(gridAt(r,x,y-1)),south=walled&&wallish(gridAt(r,x,y+1)),west=walled&&wallish(gridAt(r,x-1,y)),east=walled&&wallish(gridAt(r,x+1,y));
    const face=wall&&!south; // brick front, seen from the courtyard below
    let paved=false;if(floor)for(let q=-1;q<=1;q++)for(let p=-1;p<=1;p++)paved||=gridAt(r,x+p,y+q)==='+';
    const fire=things.get(idAt(r.id,x,y))?.k==='camp';
@@ -157,7 +163,7 @@ function softHaze(r){
   for(let j=0;j<15;j++)for(let i=0;i<22;i++){
    const x=u+i,y=v+j;
    if(!inside(x,y)||ground(x,y)==='#'||nowVisible(x,y))continue;
-   f.fillStyle='rgba('+tone+','+(r===downs?known(x,y)?.14:.3:known(x,y)?.34:.66)+')';f.fillRect(i*2,j*2,2,2)
+   f.fillStyle='rgba('+tone+','+(solidGround(r)?known(x,y)?.14:.3:known(x,y)?.34:.66)+')';f.fillRect(i*2,j*2,2,2)
   }
  }
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(haze,u*32,v*32,22*32,15*32);ctx.restore()

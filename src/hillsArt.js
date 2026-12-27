@@ -29,12 +29,14 @@ function hillTree(x,y,n,c,autumn){
 }
 // Stones of uneven size, warped so that no course runs straight. Broad
 // buttresses catch the light on their left and fall into shade on the right.
+const courses=Array.from({length:140},(_,i)=>[salt(i,71)%31,27+salt(i,19)%14]);
+const buttress=Float32Array.from({length:1600},(_,X)=>grain(X/34,2)-grain((X+9)/34,2));
 function stoneTone(c,X,Y,below){
  const wx=X+grain(X/26,Y/22)*30,wy=Y+grain(X/31+7,Y/40)*26;
- const row=Math.floor(wy/13),off=salt(row,71)%31,wide=27+salt(row,19)%14,col=Math.floor((wx+off)/wide);
- const u=wx+off-col*wide,v=wy-row*13,n=salt(col+40,row+9)%100;
- const swell=grain(X/34,2)-grain((X+9)/34,2);
+ const row=Math.floor(wy/13),[off,wide]=courses[row],col=Math.floor((wx+off)/wide);
+ const u=wx+off-col*wide,v=wy-row*13;
  if(v<1.6||u<1.8)return c.rock[0];
+ const n=salt(col+40,row+9)%100,swell=buttress[Math.max(0,Math.round(X))]||0;
  let tone=1.25+swell*3.4+(n-50)/120-below/70;
  if(v<4||u<4)tone+=.75;if(v>10.5)tone-=.5;
  if(below<7)tone-=.9;

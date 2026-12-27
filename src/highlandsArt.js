@@ -17,33 +17,6 @@ function sailsAt(x,y,t,r,turn){
  }
  disk(0,0,6,6,ink);disk(0,0,4,4,'#dd7944');star(0,-1,honey,2);ctx.restore()
 }
-function splitWater(t){
- const old=s.phase;
- gorgeSky(t);
- const stream=332-(camX-240)*.37;
- for(let j=-12;j<12;j++){
-  const a=stream+j*7,w=5+salt(j+25,52)%6;
-  box(a,0,w,352,j%4?old?'#60c5d6':'#6093bf':'#b9def3');
-  for(let k=0;k<6;k++)box(a+2,(k*76+j*j*33+t/(4+j*j%5))%400-49,2+k%3,11+k*7,'#eafdff8c')
- }
- for(let j=0;j<40;j++){
-  const x=stream-112+(j*49)%230,y=309+Math.sin(j*4+t/411)*7;
-  disk(x,y+j%9,12+j%6,5+j%9,'#c4efff65')
- }
- for(let j=0;j<4;j++)highCloud((j*218+900+t/93-camX*.58)%840-185,302-19*(j%3),j,true);
- // A colossal sword is visible through the missing section of the deck.
- const x=19*32-camX,y=16*32-camY+81;
- ctx.save();ctx.translate(x,y);ctx.rotate(.19);
- polygon('#213351',-17,0,17,0,14,131,4,122,-9,154,-17,112);
- polygon('#8eb5d8',-15,4,13,4,11,126,3,115,-7,143,-15,109);
- polygon('#476791',0,4,13,4,11,126,3,115,0,124);
- box(-15,3,3,109,'#d2eeea');box(-6,-67,12,65,ink);
- for(let j=0;j<8;j++)beam(-4,-64+j*7,4,-60+j*7,j%2?'#c5434a':'#f48358',5);
- disk(0,-67,10,9,bronze);disk(0,-69,6,6,gold);
- polygon('#764144',-48,-13,-31,-5,31,-5,48,-13,41,10,0,16,-41,10);
- box(-42,-4,84,5,'#f8ad5c');disk(0,3,12,12,gold);disk(0,3,8,8,'#244365');star(0,3,ice,4);
- ctx.restore()
-}
 function invertedKeep(t){
  skyWash('#071731','#3f7196','#152449');
  for(let j=0;j<90;j++)star((j*169+630-camX*.09)%610,32+salt(j,9)%310,j%3?'#acddea':'#5fd6eb',1);
@@ -144,17 +117,15 @@ function hangingDeck(x,y,len,on,key,t){
  }
 }
 function drawUplands(r,t){
- ctx.save();ctx.translate(camX,camY);
- if(r===cleft)splitWater(t);
- else if(r!==downs)invertedKeep(t);
- ctx.restore();
  if(r===downs)drawHills(t);
+ else if(r===cleft)drawGorge(t);
+ else{ctx.save();ctx.translate(camX,camY);invertedKeep(t);ctx.restore()}
  const left=Math.floor(camX/32),top=Math.floor(camY/32);
  const raising=r===cleft?deckProgress('span',t)<1:r===downs&&deckProgress('sails',t)<1;
  for(let y=top-2;y<=top+12;y++)for(let x=left;x<=left+17;x++){
   if(!inside(x,y))continue;
   const lifting=raising&&(r===cleft?y===16&&x>=17&&x<=20:y===13&&x>=24&&x<=25);
-  if(!lifting&&(r!==downs||ground(x,y)==='-'))ledgeTile(r,x,y,t)
+  if(!lifting&&(!solidGround(r)||ground(x,y)==='-'))ledgeTile(r,x,y,t)
  }
  drawSeason(r);
  if(r===downs){
@@ -162,10 +133,7 @@ function drawUplands(r,t){
  }
  if(r===cleft){
   hangingDeck(17,16,4,s.discoveries.span,'span',t);
-  for(let i=0;i<32;i++){
-   const x=16*32+i*7,y=4*32+(t/6+i*157)%126-28;
-   box(x,y,2,7,'#bef8ff90')
-  }
+  whiteFall(t)
  }
 }
 function drawCapstan(a,b,t,on){

@@ -99,38 +99,10 @@ function islandShape(style,x,y,t,near=false){
  if(!near)for(let j=0;j<7;j++)box(-33+j*10,1+Math.sin(j+t/305),9,1,ice);
  ctx.restore()
 }
-function seaLine(t){
- const old=s.phase;
- if(old)skyWash('#2f467f','#9ecfe2','#ffedca');
- else skyWash('#31225e','#f49578','#ffda8b');
- const horizon=247+Math.min(55,Math.max(0,Math.round((288-camY)*.77))),pan=camX-224;
- for(let j=0;j<7;j++)highCloud((j*116+920+t/237-pan*.08)%810-182,164+12*(j%4),j%3,old);
- const g=ctx.createLinearGradient(0,horizon,0,352);
- g.addColorStop(0,old?'#74bac2':'#c38090');g.addColorStop(.45,old?'#4379a6':'#69619b');g.addColorStop(1,'#243b71');
- box(0,horizon,544,352-horizon,g);
- for(const {style,moor} of landfalls){
-  const x=272+(moor-15)*23-pan*.71875;
-  islandShape(style,x,horizon,t);
-  for(let j=0;j<22;j++){
-   const w=2+salt(j,moor)%16;
-   box(x-w+Math.sin(j*41+t/620)*(j+3),horizon+2+j*3,w*2,1+j%2,style==='archSea'?'#ffeba392':'#47446d72')
-  }
- }
- for(let i=0;i<85;i++){
-  const a=(i*101+1170+t/(40+i%3*22)-camX*.6)%573-20;
-  box(a,254+salt(i,32)%98,3+i%15,1,'#caf6fc8e')
- }
- for(let j=0;j<3;j++){
-  const a=(t/86+37*j)%620-31,b=209+Math.sin(t/1512+j)*9;
-  for(const d of [-1,1])beam(a,b,a+5*d,b-2+3*Math.sin(t/211+j),'#fff4ca')
- }
-}
 function drawCrossroads(r,t){
- ctx.save();ctx.translate(camX,camY);
- if(r===haulway)shaftDepth(t);else seaLine(t);
- ctx.restore();
+ if(r===haulway){ctx.save();ctx.translate(camX,camY);shaftDepth(t);ctx.restore()}else drawCoast(t);
  const u=Math.floor(camX/32),v=Math.floor(camY/32);
- for(let y=v-2;y<v+13;y++)for(let x=u;x<u+18;x++)if(inside(x,y))ledgeTile(r,x,y,t);
+ for(let y=v-2;y<v+13;y++)for(let x=u;x<u+18;x++)if(inside(x,y)&&(!solidGround(r)||ground(x,y)==='-'))ledgeTile(r,x,y,t);
  if(r===haulway)freightScene(t)
 }
 function landmarkShore(t){
