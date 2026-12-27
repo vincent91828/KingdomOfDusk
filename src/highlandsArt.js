@@ -75,14 +75,7 @@ function valleyVillage(t){
 }
 function splitWater(t){
  const old=s.phase;
- skyWash('#12182f',old?'#408b9e':'#484475',old?'#82d4dd':'#8f7d9e');
- const offset=camX*.21;
- for(let i=0;i<18;i++){
-  const x=i*57-75-offset,y=36+salt(i,73)%110-camY*.19;
-  polygon(old?'#24607a':'#302f57',x-46,y+38,x,y,x+41,y+36,x+14,352,x-12,352);
-  for(let k=0;k<3;k++)box(x-13+10*k,y+44,4,39+salt(i,k)%131,'#b4cff517');
-  for(let k=0;k<4;k++)alpinePine(x-15+k*9,y+19,15+salt(i,k)%25,'#112541')
- }
+ gorgeSky(t);
  const stream=332-(camX-240)*.37;
  for(let j=-12;j<12;j++){
   const a=stream+j*7,w=5+salt(j+25,52)%6;
@@ -141,19 +134,20 @@ function ledgeTile(r,x,y,t){
  if(k==='#'||k==='H')return;
  const grassy=r===downs,cold=r===icewalk,wood=k==='-'&&!cold;
  const tile=wood?'-':grassy?k==='+'?'road':'lawn':k==='w'?'masonry':'pave';
- const hue=r===haulway?10:r===headland?6:grassy?1:cold||r===cleft&&y>=20&&x>=24?9:4;
+ const hue=r===haulway?10:r===headland?6:grassy?1:cold?9:r===cleft?13:4;
+ const icy=r===cleft&&snowDepth(r,x+.5,y+.5)>.5;
  if(ground(x,y+1)==='#'){
   const h=wood?8:grassy?16:25;
   box(a,b+32,32,h,'#201f36');
   for(let i=0;i<5;i++){
    const v=n>>(i*4)&7;
-   box(a+6*i,b+32,5,h+v,wood?'#623639':grassy?'#493137':cold?'#2c628e':'#39364d');
+   box(a+6*i,b+32,5,h+v,wood?'#623639':grassy?'#493137':cold?'#2c628e':icy?'#40557c':'#4a4358');
    if(!wood&&grassy){
     const u=a+6*i;
     box(u,b+31,6,4+v,'#506237');box(u,b+31,4,3+v,'#a38e46');
     if(v>3)box(u+2,b+34,2,10+v,'#637238')
    }
-   if(!wood&&!grassy)box(a+6*i+1,b+32,2,(cold?13:5)+v,cold?'#81d7e0':grassy?'#7c583b':'#80657a');
+   if(!wood&&!grassy)box(a+6*i+1,b+32,2,(cold||icy?13:5)+v,cold?'#81d7e0':icy?'#a9c9de':grassy?'#7c583b':'#80657a');
   }
  }
  ctx.drawImage(floorTile(tile,themes[hue],hue,n%7),a,b);
@@ -166,7 +160,7 @@ function ledgeTile(r,x,y,t){
  }
  for(const [dx,dy] of Object.values(dirs)){
   if(ground(x+dx,y+dy)!=='#')continue;
-  const color=wood?'#d6995e':grassy?'#b9b859':cold?'#a2f5fb':'#bf9e9b';
+  const color=wood?'#d6995e':grassy?'#b9b859':cold?'#a2f5fb':icy?'#e2f1f8':'#bf9e9b';
   const u=a+(dx>0?30:0),v=b+(dy>0?30:0);
   box(u,v,dx?2:32,dy?2:32,color);
   if(wood&&dy){
@@ -218,6 +212,7 @@ function drawUplands(r,t){
   const lifting=raising&&(r===cleft?y===16&&x>=17&&x<=20:y===13&&x>=24&&x<=25);
   if(!lifting)ledgeTile(r,x,y,t)
  }
+ drawSeason(r);
  if(r===downs){
   hangingDeck(24,13,2,s.discoveries.sails,'sails',t)
  }

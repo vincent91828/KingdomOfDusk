@@ -143,6 +143,19 @@ const test=()=>{
   assert.ok(neighbors(s.x,s.y).some(([x,y])=>objectAt(x,y)?.to?.[0]===exit.r),exit.name+' return')
  }
  console.log('V19.1 · local defeat, camp priority, lake cache, reload and trail landings passed');
+ // V19.3. Whoever steps out of a doorway looks away from it, in both eras,
+ // and a second push in that direction never walks straight back inside.
+ let turned=0;
+ for(const phase of [0,1])for(const exit of portals){
+  start();atlas={};s.room=exit.r;s.phase=phase;s.face='W';moveWorld(...exit.to,phase);
+  const back=Object.keys(dirs).find(k=>{const o=things.get(keyAt(s.x-dirs[k][0],s.y-dirs[k][1]));return o?.k==='portal'&&o.to[0]===exit.r});
+  assert.equal(crossing.room,s.room);assert.equal(crossing.first,true);
+  if(!back)continue;
+  turned++;assert.equal(s.face,back,exit.name||exit.style);
+  const [dx,dy]=dirs[s.face];assert.notEqual(objectAt(s.x+dx,s.y+dy)?.to?.[0],exit.r);
+  moveWorld(...exit.to,phase);assert.equal(crossing.first,false);assert.equal(crossing.face,'')
+ }
+ assert.ok(turned>=130);console.log('V19.3 · every doorway faces outward, first visits noted',turned);
  // V15. Only the learned powers may change the rules, never a menu visit.
  // Four new journeys, each walking out from the village and returning by fire.
  for(const [x,y,loot] of [[62,50,''],[72,58,''],[47,60,'fig'],[58,70,'']]){

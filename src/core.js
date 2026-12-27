@@ -272,10 +272,20 @@ function focusInfo(x,y){
  if(k==='r')return [o.what==='watch'&&!watchReady()?'停住的錶':relics[o.what][0],''];
  return ({'=':['淺灘',s.bag.includes('boots')?'靴子踏得住淺灘。':'水裡留著一行深深的鞋印。'],well:['老井','井壁的一側磨得很光滑。'],B:['終焉之鐘','鐘繩正隨風擺動。'],beacon:['燈塔的火盆',beaconLit()?'近海的船都能看見這道光。':'只剩一星微弱的火苗。'],stag:['白鹿','牠回過頭，等你跟上。']})[k]
 }
+// The rules only note that a border was crossed. Drawing owns the rest.
+let crossing=null;
+function facingAway(room,x,y,from){
+ return Object.keys(dirs).find(k=>{
+  const o=things.get(idAt(room,x-dirs[k][0],y-dirs[k][1]));
+  return o?.k==='portal'&&o.to[0]===from
+ })
+}
 function moveWorld(room,x,y,phase,msg){
+ const away=facingAway(room,x,y,s.room);
+ crossing={room,face:room===s.room?'':s.face,first:room!==s.room&&!atlas[room*2]&&!atlas[room*2+1]};
  resetGrove();clearFieldStrike();pendingPrize=null;stopWalk();target=null;stepAnim=null;burst=null;lastArea='';
- breakHunt();delete s.windward;s.footfalls=null;s.winding=0;delete s.wake;delete s.echo;delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=room===tower.id?'N':'S';
- lockUntil=performance.now()+195;reveal();fx('page');update();storeGame()
+ breakHunt();delete s.windward;s.footfalls=null;s.winding=0;delete s.wake;delete s.echo;delete s.chime;s.room=room;s.phase=phase;s.x=x;s.y=y;s.steps++;s.face=away||(room===tower.id?'N':'S');
+ lockUntil=performance.now()+250;reveal();fx('page');update();storeGame()
 }
 function place(x,y,noise=false){
  const from=keyAt(s.x,s.y);

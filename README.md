@@ -1,6 +1,6 @@
 # 暮鐘之國 · Kingdom of Dusk
 
-V19.2　不夠用的鑰匙
+V19.3　雪線
 
 從暮溪村出發，讓王城的鐘再次響起。方向鍵或 WASD 移動，靠近物件按 E 調查，也可直接點選。
 
@@ -22,7 +22,7 @@ V19.2　不夠用的鑰匙
 
 回到村裡，去小鹿旅店坐坐。要是看見貓，跟上去。
 
-V19.2 沿用 V16 的瀏覽器進度。離線遊玩請重新下載本版。
+V19.3 沿用 V16 的瀏覽器進度。離線遊玩請重新下載本版。
 
 [版本規劃](ROADMAP.md) · [開發進度](PROGRESS.md) · [音樂與音效出處](SOUND.md)
 
@@ -35,12 +35,13 @@ V19.2 沿用 V16 的瀏覽器進度。離線遊玩請重新下載本版。
 使用 Python 3.10 以上及 Node.js 18 以上。打包與本版局部檢查
 
     python pack.py
-    node audiovisual.cjs --v192
+    node audiovisual.cjs --v193
 
 完整的路線與影音檢查可另行執行
 
     node verify.cjs
     node audiovisual.cjs
+    node audiovisual.cjs --v192
     node audiovisual.cjs --v19
     node audiovisual.cjs --v181
     node audiovisual.cjs --v18
