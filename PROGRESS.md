@@ -8,6 +8,14 @@
 
 下次先做 V20.0。從 src/outlands.js 的交班臺接出機房，將水泵與西堤水門分開記錄，依規劃表處理四種地形。同步更新 worksGround、src/outlandsArt.js 的 lakeside、src/ripples.js 的 tileset 和足跡地圖。先走通機房到井口的往返，再做遷徙與地下河。
 
+### V19.5 紀錄
+
+2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 接續製作。只改畫面，私人網站尚未同步。
+
+- 新增 src/hillsArt.js，重畫風車丘陵。移除 highlandsArt.js 的 valleyVillage。地圖格、碰撞、物件、鏡頭與存檔都沒有改。
+- 每個時代各畫一張地形與一張山谷，之後只貼圖。處理器降速四倍時，第一次進入約多花 0.5 秒，之後每格約 25 毫秒。
+- verify.cjs、portable.cjs、audiovisual.cjs 及 --v193、--v192、--v19、--v18 通過。用桌面 Chrome 看過兩個時代各 12 處，含吊橋升起前後。未用實體手機測試。
+
 ### V19.4 紀錄
 
 2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 製作，接在 V19.3（v20-north-transitions）之後，包含 V19.2 與 V19.3 的全部內容。私人網站尚未同步。

@@ -157,7 +157,7 @@ function softHaze(r){
   for(let j=0;j<15;j++)for(let i=0;i<22;i++){
    const x=u+i,y=v+j;
    if(!inside(x,y)||ground(x,y)==='#'||nowVisible(x,y))continue;
-   f.fillStyle='rgba('+tone+','+(known(x,y)?.34:.66)+')';f.fillRect(i*2,j*2,2,2)
+   f.fillStyle='rgba('+tone+','+(r===downs?known(x,y)?.14:.3:known(x,y)?.34:.66)+')';f.fillRect(i*2,j*2,2,2)
   }
  }
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(haze,u*32,v*32,22*32,15*32);ctx.restore()
