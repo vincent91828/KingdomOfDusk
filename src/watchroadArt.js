@@ -316,7 +316,7 @@ function guardWindow(x,y,on,t){
 function drawSnowRoad(t){
  ctx.save();ctx.translate(camX,camY);valleyLayers(t);ctx.restore();
  const deck=stamp('watchroad'+s.phase,highPass.w*32,highPass.h*32,passDeck);
- ctx.drawImage(deck,0,0);
+ ctx.drawImage(deck,0,0);drawSeason(highPass);
  // The old windows show the original signal. The three braziers on the walk
  // below reflect only what the player has done, in either period.
  if(camX<436){
@@ -342,15 +342,6 @@ function drawSnowRoad(t){
  }
  for(const [x,y] of [[44,14],[31,15],[27,8],[14,8]]){
   forkedFlag(x*32+6,y*32-11,t,.65);
- }
-}
-function roadFog(){
- // Keep the valley visible without charting remote cells. Unknown deck
- // segments stay dim, with no pickups or monsters painted outside sight.
- const u=Math.floor(camX/32),v=Math.floor(camY/32);
- for(let y=v;y<=v+11;y++)for(let x=u;x<=u+17;x++){
-  if(!inside(x,y)||ground(x,y)==='#'||nowVisible(x,y))continue;
-  box(x*32,y*32,32,32,known(x,y)?'#10163872':'#101638b3')
  }
 }
 function mountainDoor(a,b,t){

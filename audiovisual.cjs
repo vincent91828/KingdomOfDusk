@@ -11,7 +11,7 @@ let clock=0,depth=0,starts=0;
 const samples=[];
 const check=(...args)=>{if(args.some(n=>typeof n==='number'&&!Number.isFinite(n)))throw Error('Nonfinite draw/audio argument')};
 const gradient=(...args)=>{check(...args);return {addColorStop:check}};
-const canvas={save:()=>depth++,restore:()=>depth--,createLinearGradient:gradient,createRadialGradient:gradient,globalAlpha:1,
+const canvas={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:noop,save:()=>depth++,restore:()=>depth--,createLinearGradient:gradient,createRadialGradient:gradient,globalAlpha:1,
  beginPath:noop,closePath:noop,stroke:noop,fill:noop,clearRect:noop,fillRect:check,drawImage:check,translate:check,rotate:check,scale:check,
  lineTo:check,moveTo:check,rect:check,arc:check,strokeText:check,fillText:check};
 const el=()=>({parentElement:{},style:{setProperty:noop},dataset:{},previousElementSibling:{style:{}},firstElementChild:{style:{}},
@@ -219,6 +219,54 @@ const trailTest=()=>{
  }
  console.log('V19 · both rails, permanent catches, two water levels, three boats and return trips passed')
  console.log('V19 · village to snowline, both ways across the gorge, wet boots, ice gate, rewind and first strike passed')
+};
+// The climate must agree on both sides of every northern doorway. Paint all
+// maps through a crossing, early, late and interrupted, in both eras.
+const climateTest=()=>{
+ playing=loaded=true;sound=false;
+ Object.assign($('mini'),{width:220,height:80});
+ const north=[land,downs,birches,cleft,ridge]; // the pass paints its own snow
+ for(const layer of [0,1]){
+  s=newState();s.phase=layer;
+  for(const o of portals.filter(o=>north.includes(rooms[o.r])&&north.includes(rooms[o.to[0]]))){
+   const a=snowDepth(rooms[o.r],o.x,o.y),b=snowDepth(rooms[o.to[0]],o.to[1],o.to[2]);
+   assert.ok(Math.abs(a-b)<=.33,[rooms[o.r].title,rooms[o.to[0]].title,a,b].join())
+  }
+  for(const x of [8,14,20,26,32])assert.ok(snowDepth(cleft,x+6,14)>=snowDepth(cleft,x,14));
+  for(const o of portals){
+   s=newState();atlas={};s.room=o.r;s.phase=layer;
+   const near=neighbors(o.x,o.y).find(p=>walkable(tile(...p)));if(!near)continue;
+   [s.x,s.y]=near;reveal();paintGame(advance(400));
+   moveWorld(...o.to,layer);
+   for(const dt of [0,60,120,90,200,600,1900]){paintGame(advance(dt));assert.equal(drawDepth(),0)}
+   assert.ok(!crossing);
+   moveWorld(o.r,...near,layer);paintGame(advance(20));moveWorld(...o.to,layer);paintGame(advance(20));assert.equal(drawDepth(),0)
+  }
+ }
+ console.log('V19.3 · one snow line, every crossing painted in both eras')
+};
+// Paint every hoard, trophy and altar, before and after, in both layers.
+const hoardTest=()=>{
+ playing=loaded=true;sound=false;
+ Object.assign($('mini'),{width:220,height:80});
+ const draw=()=>{for(let n=0;n<4;n++){paintGame(advance(190));assert.equal(drawDepth(),0)}};
+ const look=o=>{target=[o.x,o.y];updateLook();return $('look').innerHTML};
+ for(const layer of [0,1])for(const o of [...things.values()].filter(o=>o.hoard||o.trophy||o.k==='altar')){
+  s=newState();atlas={};undoStack=[];s.keys=2;s.atk=s.def=300;s.hp=s.max=5000;s.bag=['wick','lantern'];s.sunPorts=3;
+  const guard=o.trophy&&[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[o.x+a,o.y+b]).map(([x,y])=>things.get(idAt(o.r,x,y))).find(g=>g?.profile);
+  const at=guard||o;
+  const side=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[at.x+a,at.y+b]).find(([x,y])=>['.','+','-'].includes(rooms[o.r].grid[y][x])&&!things.has(idAt(o.r,x,y)));
+  moveWorld(o.r,...side,layer);draw();
+  assert.ok(nowVisible(o.x,o.y),'hidden '+o.name);
+  if(o.trophy)assert.ok(look(o).includes(o.name)&&look(o).includes(boonText(o)));
+  if(o.hoard)assert.ok(look(o).includes(boonText(things.get(o.hoard))));
+  if(o.k==='altar'){
+   assert.ok(look(o).includes('只能選一道'));
+   interact(o.x,o.y);assert.ok(modal);closeDialog();
+   for(const k of Object.keys(altarBoons)){s.altars={[o.id]:k};draw();assert.ok(look(o).includes(altarText(k)))}
+  }else{s.taken[at.id]=1;reveal();draw()}
+ }
+ console.log('V19.2 · hoards, guarded prizes and altars painted in both layers')
 };
 const quickTest=()=>{
  playing=true;loaded=true;s=newState();sound=false;
@@ -444,9 +492,9 @@ const test=()=>{
 };
 const names=Array.from(js.slice(js.indexOf('function render(name)'),js.indexOf('function play(name,')).matchAll(/case '(\w+)'/g),m=>m[1]);
 names.push(...Array.from(js.matchAll(/"fx_(\w+)":"/g),m=>m[1]));
-new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(hotfix?campTest:process.argv.includes('--v19')?trailTest:process.argv.includes('--v18')?passTest:process.argv.includes('--v16')?quickTest:test)+')()')
+new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(hotfix?campTest:process.argv.includes('--v193')?climateTest:process.argv.includes('--v192')?hoardTest:process.argv.includes('--v19')?trailTest:process.argv.includes('--v18')?passTest:process.argv.includes('--v16')?quickTest:test)+')()')
  (document,assert,{addEventListener:noop},AudioContext,()=>starts,names,noop,noop,noop,()=>depth,dt=>(clock+=dt));
-if(hotfix||process.argv.includes('--v19')||process.argv.includes('--v16')||process.argv.includes('--v18'))process.exit(0);
+if(hotfix||process.argv.includes('--v193')||process.argv.includes('--v192')||process.argv.includes('--v19')||process.argv.includes('--v16')||process.argv.includes('--v18'))process.exit(0);
 for(const wave of samples){
  let sum=0;
  for(const v of wave){assert.ok(Math.abs(v)<=1);sum+=v*v}

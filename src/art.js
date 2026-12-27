@@ -126,7 +126,7 @@ function drawObject(k,x,y,time){
   glow(a,b,49,'#ffc251',.8);sprite('bell',a,b+11+f);star(a-14,b-8+f,honey)
  }else if(k==='girl'||k==='host'||k==='priest')sprite('npc',a,z,k==='girl'?{}:k==='host'?{l:'#db844b',k:'#793343',y:'#ad7356',g:'#854836'}:{l:'#9694c6',k:'#413c6d',y:ice,g:'#b2c8e0'})
  else if(k==='well')sprite('well',a,b+12);
- else if(k==='g')lockedDoor(a,b,time);
+ else if(k==='g'){lockedDoor(a,b,time);hoardSign(things.get(pos),a,b)}
  else if(k==='P'||k==='Q'){glow(a,b,21,'#8ce9ee',.45);sprite('lock',a,b+12,{y:ice,g:'#77ebea'})}
  else if(items[k]){glow(a,b,15,k==='k'?'#ffcb4d':'#fa6059',.45);sprite(({k:'key',h:'fruit',p:'bottle'})[k],a,z)}
 }
@@ -165,7 +165,7 @@ function stamp(tag,w,h,draw){
  stamps.set(tag,c);return c
 }
 function floorTile(k,t,i,v){
- let tag=k+'_'+i+'_'+v+'_'+s.phase+'_'+(k==='masonry'?s.room:0);
+ let tag=k+'_'+i+'_'+v+'_'+s.phase+'_'+(k==='masonry'||k==='bricks'?s.room:0);
  return stamp(tag,32,32,()=>{
   seed=77643*v+33*i+53;
   if(k==='void'){box(0,0,32,32,'#081120');return}
@@ -200,8 +200,8 @@ function floorTile(k,t,i,v){
     disk(x,y,r,r,t[5]);disk(x,y-3,r-1,r-2,t[6]);box(x-4,y-r,7,2,t[7]);box(x-5,y-r+2,3,2,t[7]);box(x-3,y-r,3,1,t[8])
    }
    if(v===0){for(let h=0;h<3;h++){let x=9+h*6,y=23-rn(9);box(x-2,y-4,6,10,i===5?'#4a5aae':'#91454c');box(x-1,y-6,4,9,t[12]);box(x,y-7,2,6,honey)}glow(16,16,17,t[12],.45)}
-  }else if(k==='masonry'){
-   wall(0,0,[2,3,6].includes(s.room)?themes[2]:t,true,v===2)
+  }else if(k==='masonry'||k==='bricks'){
+   const top=k==='masonry';wall(0,0,[2,3,6].includes(s.room)?themes[2]:t,top,top&&v===2)
   }else if(k==='lawn'||k==='road'){
    box(0,0,32,32,t[1]);
    for(let n=0;n<60;n++)box(rn(32),rn(32),1+rn(5),1+rn(3),pick([t[0],t[2],t[1]]));
@@ -261,6 +261,8 @@ function makeWorld(){
   let k=ground(x,y),i=r.style[y*r.w+x],t=themes[i],c=terrainKind(r,k,i),v=salt(x,y)%7;
   let a=x*32,b=y*32;
   if(c==='trees'){box(a,b,32,32,t[4]);continue}
+  // Only the top course of a wall carries a coping. The rest is plain brick.
+  if(c==='masonry'&&wallish(gridAt(r,x,y-1))&&!mountainside(r,x,y-1))c='bricks';
   ctx.drawImage(floorTile(c,t,i,v),a,b);
   seed=salt(x,y);
   if(c==='road'||watery(k)){
@@ -285,14 +287,16 @@ function makeWorld(){
    if(['#','H','w'].includes(ground(x-1,y)))box(a,b,4,32,'#06143744')
   }
  }
+ drawSeason(r);
  for(let y=patchY-1;y<=patchY+19;y++)for(let x=patchX-1;x<=patchX+25;x++){
+  if(mountainside(r,x,y)){snowyPine(x,y);continue}
   if(!inside(x,y))continue;
   let k=ground(x,y),i=r.style[y*r.w+x],t=themes[i],v=salt(x,y)%6;
-  if(r===birches&&k==='#'){drawBirch(x,y,v);continue}
+  if(r===birches&&k==='#'){drawBirch(x,y,v);snowCrown(r,x,y,true);continue}
   if(terrainKind(r,k,i)==='trees'){
    let crown=s.phase&&i!==6?themes[3]:t;
    let img=stamp('tree'+i+'_'+v+'_'+s.phase,52,58,()=>{seed=157+v*1773;tree(26,36,crown)});
-   ctx.drawImage(img,x*32-10+v-3,y*32-21+(v%3)*2)
+   ctx.drawImage(img,x*32-10+v-3,y*32-21+(v%3)*2);if(r===land)snowCrown(r,x,y)
   }
   if(k==='i'||objectAt(x,y)?.style==='ivy'){
    seed=salt(x,y);box(x*32,y*32,32,32,'#0b2531');
@@ -343,7 +347,7 @@ function special(o,t){
  const {x,y,k}=o;let a=x*32+16,b=y*32+16,f=Math.round(Math.sin(t/375+x));
  seed=salt(x,y);
  if(['witness','girl','host','priest'].includes(k)){personArt(o,a,b,t);return}
- if(worksObject(o,a,b,t)||uplandObject(o,a,b,t)||passObject(o,a,b,t)||northObject(o,a,b,t))return;
+ if(altarArt(o,a,b,t)||worksObject(o,a,b,t)||uplandObject(o,a,b,t)||passObject(o,a,b,t)||northObject(o,a,b,t))return;
  if(k==='hem'||o.linen!=null&&s.phase)return linenArt(o,a,b,t);
  if(o.style==='seam'){drawSeam(o,a,b,t);return}
  if(k==='boat'){skiff(a,b+3,32,t);return}
@@ -445,6 +449,7 @@ function camera(t){
  let [u,v]=focusTile((a-16)/32,(b-16)/32);camX=Math.round((u-8)*32);camY=Math.round((v-5)*32);return [Math.round(a),Math.round(b),phase]
 }
 function drawFog(){
+ const r=rooms[s.room],air=r===ridge?'26,42,74':'3,11,30';
  if(fogRev!==rev){
   fogRev=rev;const f=mist.getContext('2d');f.clearRect(0,0,46,34);
   for(let j=0;j<17;j++)for(let i=0;i<23;i++){
@@ -452,13 +457,15 @@ function drawFog(){
    let vis=nowVisible(x,y),opaqueGround=['#','H','w'].includes(ground(x,y));
    let shadow=vis?Math.min(.75,Math.max(0,(dist-eyeRange()+1.4)*.24)):known(x,y)?.58:opaqueGround&&!rooms[s.room].dark?.38:.95;
    if(!inside(x,y))shadow=1;
+   const mountain=mountainside(r,x,y);if(mountain)shadow=vis?0:.3;
    if(s.room===1&&!vis&&opaqueGround)shadow=.78;
-   f.fillStyle='rgba(3,11,30,'+shadow+')';f.fillRect(i*2,j*2,2,2)
+   f.fillStyle='rgba('+air+','+shadow+')';f.fillRect(i*2,j*2,2,2)
   }
  }
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(mist,(s.x-11)*32,(s.y-8)*32,736,544);ctx.restore();
 }
 function paintGame(now){
+ keepLastFrame();
  const t=now,[a,b,phase]=camera(now);
  const r=rooms[s.room],garden=r.id===0||r===shore,pass=r===highPass||r===downs||r===cleft||r===icewalk||r===haulway||r===headland;
  if(!pass&&(terrain!==tileset()||Math.abs(camX/32-patchX-4)>3.5||Math.abs(camY/32-patchY-4)>3.5))makeWorld();
@@ -547,7 +554,7 @@ function paintGame(now){
  }
  for(let [x,y] of autoPath)if(nowVisible(x,y))box(x*32+15,y*32+15,3,3,'#ffefb1b0');
  if(s.room===inn.id)innCat(t);
- if(pass)roadFog();else drawFog();
+ if(pass)softHaze(r);else drawFog();
  // The sails, cable and island silhouettes project over non-walkable cells.
  // Shade the path, leaving the landmark whole instead of cutting it in tiles.
  if(r===downs){
@@ -580,7 +587,7 @@ function paintGame(now){
  ctx.restore();
  if(r===highPass)alpineForeground(a,b,t);
  if(r===downs||r===birches)birchWind(t,r);
- borderWeather(s.room,t);
+ borderWeather(s.room,t);seasonAir(t);
  if(!atCourt()&&s.room!==tower.id&&distanceToBell()>6)airMotion(t,soundRegion());drawPassage(now);
  const hue=r.style[s.y*r.w+s.x],petal=s.phase||hue===3;
  for(let i=0;i<(petal?48:25);i++){
@@ -590,6 +597,7 @@ function paintGame(now){
  let g=ctx.createRadialGradient(272,176,r.dark?50:110,272,176,320);g.addColorStop(0,'#08102a00');g.addColorStop(.7,r.dark?'#040a1cbf':'#0612262b');g.addColorStop(1,r.dark?'#030918ff':'#04112893');box(0,0,544,352,g);if(relicLift)paintRelicLift(now,a-camX,b-camY);
  else{lowLife(t,s.hp/s.max);gestureMark(now);drawGains(now,a-camX,b-camY);
   if(mapEcho?.kind==='retreat')retreatShade(544,352,1-ramp((now-mapEcho.t)/370))}
+ drawThreshold(now)
 }
 // A color pair and a small hand-pixeled silhouette for every new encounter.
 Object.assign(sprites,{

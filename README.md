@@ -1,6 +1,6 @@
 # 暮鐘之國 · Kingdom of Dusk
 
-V19.1　斷劍橋的兩端
+V19.3　雪線
 
 從暮溪村出發，讓王城的鐘再次響起。方向鍵或 WASD 移動，靠近物件按 E 調查，也可直接點選。
 
@@ -16,11 +16,13 @@ V19.1　斷劍橋的兩端
 
 暮鴉墓園的石頭是朝哪一邊擺的？帶著岬角的船票故事，去看看昨天的曬衣場。
 
+鑰匙不夠打開每一扇門。新的金鎖門會刻出門後的東西，想清楚再開。四境各有一座石臺，劍、盾、心只能選一道。
+
 沿路的素材、補給與普通寶箱都能邊走邊撿。滿血時藥水留在原地，遺物則會升起，等你確認。鐵匠、手札、圖鑑和裝備選單隨探索開啟。潮針讓每場交戰從原速逐漸加快，海的深處還藏著它遺失的另一半。
 
 回到村裡，去小鹿旅店坐坐。要是看見貓，跟上去。
 
-V19.1 沿用 V16 的瀏覽器進度。離線遊玩請重新下載本版。
+V19.3 沿用 V16 的瀏覽器進度。離線遊玩請重新下載本版。
 
 [版本規劃](ROADMAP.md) · [開發進度](PROGRESS.md) · [音樂與音效出處](SOUND.md)
 
@@ -33,12 +35,14 @@ V19.1 沿用 V16 的瀏覽器進度。離線遊玩請重新下載本版。
 使用 Python 3.10 以上及 Node.js 18 以上。打包與本版局部檢查
 
     python pack.py
-    node audiovisual.cjs --v19
+    node audiovisual.cjs --v193
 
 完整的路線與影音檢查可另行執行
 
     node verify.cjs
     node audiovisual.cjs
+    node audiovisual.cjs --v192
+    node audiovisual.cjs --v19
     node audiovisual.cjs --v181
     node audiovisual.cjs --v18
     node audiovisual.cjs --v16
