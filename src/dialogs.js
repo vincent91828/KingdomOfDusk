@@ -204,18 +204,20 @@ function notesDialog(){
  if(s.read.dial&&!hasRelic('watch'))notes=notes.map(n=>n===s.read.dial?[n[0],n[1],n[2]+'\n\n'+watchTrace()]:n);
  let list=notes.reverse().map(([area,title,n])=>'<details class="entry"><summary><span>'+area+'</span>'+title+'</summary>'+paras(n)+'</details>').join('');
  let history=endings.map(i=>endStory[i][0]).join('　·　');
- openDialog('旅人手札','黃昏裡的筆記',openNotebook()+'<div class="rows">'+(list||'<p class="small">調查有意思的地方，線索會留在這裡。</p>')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]])
+ openDialog('旅人手札','黃昏裡的筆記','<div class="journal">'+openNotebook()+mailPages()+wonderPages()+(list?'<details class="fold"><summary>沿途的見聞<span>'+notes.length+'</span></summary><div class="rows">'+list+'</div></details>':'')+'</div>'+(history?'<p class="entry"><b>見過的結局</b>'+history+'</p>':''),[['返回',closeDialog]]);
+ update();storeGame()
 }
 function helpDialog(){
  const a=playing?menus():{},lines=[];
  const tip=(title,text)=>lines.push('<p><b>'+title+'</b><br>'+text+'</p>');
  tip('讓王城的鐘再次響起','用方向鍵或 WASD 移動，靠近物件按 E 調查，也能直接點選看得見的地方。紅晶加攻，藍晶加防。');
+ tip('送信','郵袋裡的信沒有先後順序，只寫了地址。找到收件的地方，調查那裡就能交件。');
  tip('離開暮溪村','沿路靠近營火，記下回家的路。斷橋的另一頭、白花與藤蔓之間，偶爾會有小徑。');
  tip('交手','主動接近魔物時可以先離開，踩進紅色雙劍格則直接交戰。落敗會回到本區最近的營火。這裡若還沒有火光，就回到上次停靠處。保留原有生命和收穫。有些魔物願意借道，往後仍能靠近調查。P 暫停，方向鍵右逐擊觀看。');
  if(playing&&hasRelic('windback'))tip('返風羽','交鋒中按 Q 或點「逃跑」，回到交手前的狀態。勝負決定後無法脫身。');
  if(a.map)tip('荒野','槍尖掃過直線，飛鰩會撲到前方，幽魂的影子會跟著你。退回上一步可以避開紅色雙劍。走進青盾旗下，接下來 '+windLength()+' 步可穿過攔截和地面陷阱。');
  if(a.map)tip('歸途','按 M 標記地點、尋找上次折返的對手，或回到點亮過的營火。');
- if(a.notes)tip('手札','按 J 翻閱沿途的見聞。');
+ if(a.notes)tip('手札','按 J 翻閱。上面記著要送的信、還沒看懂的事，以及沿途的見聞。');
  if(a.book)tip('魔物圖鑑','按 B 追蹤魔物。交手後才會記下攻防與傷勢。');
  if(a.bag)tip('行囊','按 G 翻看行囊。'+(a.relics?'按 L 可重看遺物的特性與搭配。':''));
  if(a.forge)tip('鍛造','按 F 翻配方。鐵匠和爐臺可鍛造、拆解。'+(hasRelic('file')?'也能借用點亮的營火。':'')+(travelForge()?'你已能在任何地方開爐。':'')+(a.gear?'按 I 換裝。':''));

@@ -92,7 +92,7 @@ function menus(foe=null){
  const hasParts=Object.keys(getHaul().total).length>0,hasGear=s.crafted.length>0;
  const time=hasRelic('watch'),relics=s.bag.length>0;
  return {
-  map:!!atlas.mapped,notes:Object.keys(s.read).length>0,bag:hasParts||relics,
+  map:!!atlas.mapped,notes:!!s.mail||Object.keys(s.read).length>0,bag:hasParts||relics,
   parts:hasParts,relics,book:!!(foe||atlas.lastEncounter||challenges().length),
   forge:canForge()||!!Object.keys(s.smiths).length||hasGear,gear:hasGear,
   undo:time,rewind:time

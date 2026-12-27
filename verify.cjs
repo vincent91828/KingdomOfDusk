@@ -156,6 +156,56 @@ const test=()=>{
   moveWorld(...exit.to,phase);assert.equal(crossing.first,false);assert.equal(crossing.face,'')
  }
  assert.ok(turned>=130);console.log('V19.3 · every doorway faces outward, first visits noted',turned);
+ // V19.4. Every address can be reached on foot from a doorway of its map and
+ // accepts its letter once. Letters move no tile, and a rewind returns them.
+ const addressed=Object.entries(postbag).filter(([,l])=>l.at);
+ assert.equal(Object.keys(postbag).length,7);assert.equal(addressed.length,6);
+ for(const [key,l] of addressed){
+  const o=things.get(l.at);let served=0;
+  for(const phase of key==='bell'?[1]:[0,1]){
+   const ways=key==='twin'?[{to:[winterCopy.id,8,15]}]:portals.filter(p=>p.to[0]===o.r&&(p.phase===undefined||p.phase===phase));assert.ok(ways.length,key);
+   let landed=false;
+   for(const way of ways){
+    start();s.mail={};s.atk=s.def=900;s.hp=s.max=9000;grantRelic('watch');moveWorld(...way.to,phase);
+    const side=neighbors(o.x,o.y).find(([x,y])=>walkable(tile(x,y))&&!objectAt(x,y));
+    if(!side)continue;
+    try{go(...side)}catch{continue}
+    landed=true;break
+   }
+   assert.ok(landed,key+' cannot be reached');
+   const was=[s.atk,s.def,s.max],grid=rooms.map(r=>r.grid.map(q=>q.join('')).join('/')).join('|');
+   assert.equal(mailCount(),0);interact(o.x,o.y,true);choose(l.hand);
+   assert.ok(s.mail[key]&&mailCount()===1);assert.ok(d.body.includes(l.from));
+   const b=l.boon;assert.deepEqual([s.atk,s.def,s.max],[was[0]+(b.atk||0),was[1]+(b.def||0),was[2]+(b.hp||0)]);
+   closeDialog();deliver(o);assert.equal(mailCount(),1);assert.equal(s.atk,was[0]+(b.atk||0));
+   interact(o.x,o.y,true);assert.ok(!d?.options.some(q=>q[0]===l.hand));if(d)closeDialog();
+   assert.equal(rooms.map(r=>r.grid.map(q=>q.join('')).join('/')).join('|'),grid);
+   while(s.mail[key])undo();assert.deepEqual([s.atk,s.def,s.max],was);served++
+  }
+  assert.ok(served)
+ }
+ // The seventh is the letter that already waited at the inn.
+ start();s.mail={};assert.ok(mailList().includes('袋子裡沒有這一封'));
+ grantRelic('letter');assert.ok(!mailList().includes('袋子裡沒有這一封'));assert.ok(!mailed('dawn'));
+ s.discoveries.post=1;assert.ok(mailed('dawn'));
+ // Questions appear with their first sign, collect clues, then close. The
+ // list reports the journey and is never consulted by it.
+ start();s.mail={};assert.equal(pondering().length,0);assert.equal(freshWonders().length,0);
+ go(66,54);assert.deepEqual(pondering().map(w=>w.id),['hinge']);assert.equal(freshWonders().length,1);
+ const calm=copy(s);let pages=wonderPages();assert.deepEqual(s,calm);
+ assert.ok(pages.includes('<i>新</i>')&&pages.includes('野地裡的門檻'));assert.equal(freshWonders().length,0);
+ trip(66,58,64,58,68,53);assert.equal(s.room,abbey.id);
+ assert.ok(!pondering().some(w=>w.id==='hinge')&&understood().some(w=>w.id==='hinge'));
+ for(const w of wonders){
+  start();s.mail={};assert.ok(!w.done(),w.id+' starts solved');
+  s.read[w.sign[0]]=['x','y','z'];assert.ok(pondering().includes(w),w.id);assert.ok(cluesOf(w).length);
+  assert.ok(!(w.q+postbagText()).match(/[;；]/));
+ }
+ function postbagText(){return Object.values(postbag).map(l=>l.to+(l.text||'')).join('')}
+ // An older save gains the bag once, in the present and in every snapshot.
+ start();delete s.mail;undoStack=[copy(s)];openMailbag(false);assert.ok(d.body.includes('mailbag'));closeDialog();
+ assert.ok(s.mail&&undoStack[0].mail);openMailbag(false);assert.ok(!d);
+ console.log('V19.4 · seven letters, reachable addresses, open questions and older saves passed');
  // V15. Only the learned powers may change the rules, never a menu visit.
  // Four new journeys, each walking out from the village and returning by fire.
  for(const [x,y,loot] of [[62,50,''],[72,58,''],[47,60,'fig'],[58,70,'']]){

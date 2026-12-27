@@ -41,6 +41,10 @@ function update(){
  const retry=challenges(),mapBtn=$('retryCount');
  mapBtn.textContent=retry.length||'';mapBtn.hidden=!mapBtn.textContent;
  mapBtn.parentElement.title=retry.length?'再挑戰 · '+(mapBtn.textContent||0)+' 處足跡':'足跡地圖';
+ const puzzled=freshWonders().length,badge=$('wonderCount');
+ if(puzzled&&badge.textContent!==String(puzzled))badge.animate?.([{transform:'scale(2)'},{transform:'none'}],{duration:520,easing:'ease-out'});
+ badge.textContent=puzzled||'';badge.hidden=!puzzled;
+ badge.parentElement.title=puzzled?'多了 '+puzzled+' 件沒看懂的事':'手札';
 
  let values=stats();
  for(let k of ['hp','atk','def','keys']){
@@ -66,8 +70,7 @@ function begin(fresh){
  if(fresh){score.begin();s=newState();undoStack=[];atlas={};pins={}}
  lastArea='';reveal();
  playing=true;loaded=true;target=null;stepAnim=null;burst=null;lockUntil=0;titleState();closeDialog();storeGame();
- paintGame(performance.now());fx('page');
-
+ paintGame(performance.now());fx('page');openMailbag(fresh)
 }
 function home(){
  storeGame();playing=false;titleState();closeDialog();syncTools()

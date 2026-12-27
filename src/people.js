@@ -99,7 +99,8 @@ function visitPerson(o){
   if(hasRelic(c.reward))after=paras(c.won);
   else buttons.unshift(['叩盾邀戰',()=>offerMatch(o)])
  }
- openDialog(s.phase?'昨日':here(),name,paras(line)+after,buttons)
+ buttons.unshift(...mailChoice(o));
+ openDialog(s.phase?'昨日':here(),name,paras(line)+mailRemark(o)+after,buttons)
 }
 function openNotebook(){
  const pieces=girlSpots.map((p,i)=>s.meet?.[i]?'<span title="'+p[3]+'">◆</span>':'<span class="dim">◇</span>');

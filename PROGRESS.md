@@ -8,6 +8,16 @@
 
 下次先做 V20.0。從 src/outlands.js 的交班臺接出機房，將水泵與西堤水門分開記錄，依規劃表處理四種地形。同步更新 worksGround、src/outlandsArt.js 的 lakeside、src/ripples.js 的 tileset 和足跡地圖。先走通機房到井口的往返，再做遷徙與地下河。
 
+### V19.4 紀錄
+
+2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 製作，接在 V19.3（v20-north-transitions）之後，包含 V19.2 與 V19.3 的全部內容。私人網站尚未同步。
+
+- 新增 src/letters.js，管理七封信、24 個疑問和手札的新分區。收件處全是原有物件，沒有新增或移動任何地圖格子和物件。
+- 送信紀錄在存檔的 s.mail，看過的疑問記在 atlas.pondered。沿用 kbDusk.mirror.16。舊存檔第一次讀取會補發郵袋，回溯紀錄一併補上。
+- 送信不寫入 s.discoveries，不影響王冠的星數。疑問清單只讀取進度，沒有任何機關會檢查它。
+- verify.cjs 從各地圖入口徒步走到六個收件處，檢查交件、獎勵只發一次、回溯、地圖格未變、第七封信、每個疑問的出現與解開，以及舊存檔。verify.cjs、portable.cjs、audiovisual.cjs 及 --v193、--v192、--v19、--v181、--v18、--v16 通過。
+- 用 Chrome 的桌面和 390×844 手機尺寸看過開場、交件、手札、重新整理與舊存檔。中途用程式直接換過地圖，未從頭徒步玩完七封信。未用實體手機測試，也未驗收體感。
+
 ### V19.3 紀錄
 
 2026-12-27。由 Claude 在 GitHub 分支 v20-north-transitions 製作，接在 V19.2 之後，包含 V19.2 的全部內容。私人網站同樣尚未同步。

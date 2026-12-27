@@ -576,3 +576,23 @@ aside{padding:1.05em 1em;gap:.55em}
 #look strong.hostile{color:#ff9b84}#look strong.sheltered{color:#88efd6}
 
 .legend .sheltered{color:#80efd4}
+
+/* V19.4. The delivery list and the open questions. */
+#wonderCount{color:#1a1420;background:#ffd987;border-radius:1em;min-width:1.5em;line-height:1.5;font-size:.78em;font-weight:700;text-align:center;padding:0 .35em}
+.journal{display:grid;gap:1.15em}
+.journal h3,.fold>summary{display:flex;align-items:baseline;justify-content:space-between;color:var(--gold);font-size:1.04em;font-weight:600;line-height:1.7;margin:0 0 .3em;border-bottom:1px solid #9c8c6255}
+.journal h3 span,.fold>summary span{color:#adbed2;font-size:.86em;font-weight:400}
+.fold>summary{cursor:pointer}.fold>summary:before{content:'＋';margin-right:.35em;font-weight:400}.fold[open]>summary:before{content:'－'}.fold>summary span{margin-left:auto}
+.mail,.wonder{padding:.42em 0;border-bottom:1px solid #9c8c6226;line-height:1.6}
+.mail small{display:block;color:#f0b58f;font-size:.86em}
+.mail.sent{color:#7f93a6}.mail.sent>summary{text-decoration:line-through;text-decoration-color:#7f93a688}
+div.mail.sent{text-decoration:line-through;text-decoration-color:#7f93a688}
+.mail summary,.wonder summary{cursor:pointer}
+.wonder summary i{font-style:normal;font-size:.74em;font-weight:700;color:#1a1420;background:#ffd987;border-radius:.3em;padding:.08em .4em;margin-right:.5em;vertical-align:.1em}
+.fold .wonder summary{color:#a9bccb}
+.clue{margin:.55em 0 .1em;padding:.1em 0 .1em .85em;border-left:2px solid #ab925f66;font-size:.94em}
+#copy .clue b small{color:#adbed2;font-weight:400;margin-left:.7em;font-size:.86em}
+#copy .clue p{margin:.25em 0}
+.openLetter{background:#efe3c4;color:#33281f;padding:.5em 1.15em .65em;margin:.9em 0;box-shadow:0 3px 14px #0007}
+#copy .sender{text-align:right}
+.mail.sent .sender{font-size:.92em}

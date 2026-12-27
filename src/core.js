@@ -453,7 +453,7 @@ function speak(o){
  if(o.k==='m'){collect(o.x,o.y);place(o.x,o.y)}
  if(o.blueprint)toast('新配方　'+patterns[o.blueprint].name);
  storeGame();fx('page');
- openDialog(here(),o.name,paras(body)+(o.blueprint?'<p class="end">學會鍛造　'+patterns[o.blueprint].name+'</p>':''),[['闔上手札',closeDialog]])
+ openDialog(here(),o.name,paras(body)+(o.blueprint?'<p class="end">學會鍛造　'+patterns[o.blueprint].name+'</p>':''),[...mailChoice(o),['闔上手札',closeDialog]])
 }
 function portal(o){
  const concealed=hiddenDoor(o);
@@ -516,6 +516,7 @@ function interact(x,y,clicked=false,queued=false){
  if(k==='silver')return throughWater(o);
  if(k==='underbell')return answerBelow();
  if(k==='draft')return enterDraft(o);
+ if(k==='clapper'&&letterFor(o))return openDialog(here(),o.name,paras('鐘架旁邊沒有人。'),[...mailChoice(o),['敲鐘',()=>{closeDialog();resonate(o)}],['離開',closeDialog]]);
  if(k==='clapper')return resonate(o);
  if(worksAction(o)||uplandAction(o)||northInteract(o))return;
  if(k==='watchLamp')return changeWatchLamp(o);
