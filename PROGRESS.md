@@ -14,7 +14,7 @@
 
 - 移除七段古典名曲與 GM 音色，換成 44 段原創配樂。重寫 score.py、render.py、src/soundtrack.js，新增 instruments.py 與 tuning.json。說明見 SOUND.md。
 - 新增地圖時，在 src/soundtrack.js 的 musicScene 決定它用哪個地區的音樂。沒有指定就沿用 foley.js 的 soundRegion。
-- dist/index.html 由約 11.8 MB 增為約 16.8 MB。
+- dist/index.html 由約 11.6 MB 增為約 16.8 MB。
 - audiovisual.cjs --v199 檢查每張地圖每一格的選曲、兩個時代、跨區、留白、首領、六個結局與靜音，連跑 80 次通過。verify.cjs、portable.cjs、audiovisual.cjs 及其餘分項通過。
 - 用桌面 Chrome 錄下實際輸出，走過村莊、昨日、雪線、海底的街、首領旁與結局，沒有爆音或播放錯誤。
 - 製作時只以頻譜、音高與響度檢查，沒有用耳朵聽過。好不好聽、音量比例與手機喇叭的效果都待玩家試聽。
