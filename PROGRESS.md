@@ -8,6 +8,17 @@
 
 下次先做 V20.0。從 src/outlands.js 的交班臺接出機房，將水泵與西堤水門分開記錄，依規劃表處理四種地形。同步更新 worksGround、src/outlandsArt.js 的 lakeside、src/ripples.js 的 tileset 和足跡地圖。先走通機房到井口的往返，再做遷徙與地下河。
 
+### V19.9 紀錄
+
+2026-12-27。由 Claude 在 GitHub 分支 v20-lullaby-score 製作，接在 V19.8（v20-seven-letters）之後。私人網站尚未同步。
+
+- 移除七段古典名曲與 GM 音色，換成 44 段原創配樂。重寫 score.py、render.py、src/soundtrack.js，新增 instruments.py 與 tuning.json。說明見 SOUND.md。
+- 新增地圖時，在 src/soundtrack.js 的 musicScene 決定它用哪個地區的音樂。沒有指定就沿用 foley.js 的 soundRegion。
+- dist/index.html 由約 11.8 MB 增為約 16.8 MB。
+- audiovisual.cjs --v199 檢查每張地圖每一格的選曲、兩個時代、跨區、留白、首領、六個結局與靜音，連跑 80 次通過。verify.cjs、portable.cjs、audiovisual.cjs 及其餘分項通過。
+- 用桌面 Chrome 錄下實際輸出，走過村莊、昨日、雪線、海底的街、首領旁與結局，沒有爆音或播放錯誤。
+- 製作時只以頻譜、音高與響度檢查，沒有用耳朵聽過。好不好聽、音量比例與手機喇叭的效果都待玩家試聽。
+
 ### V19.8 紀錄
 
 2026-12-27。由 Claude 在 GitHub 分支 v20-seven-letters 接續製作。幽靈模式碰到出入口直接進門，點房子任何一處也能進去。只在另一個時代存在的門不會觸發。用 Chrome 逐一走過所有出入口，三種步長都測過。

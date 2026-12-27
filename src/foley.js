@@ -199,6 +199,7 @@ const acoustic=(()=>{
  function fx(type){
   if(!sound||!channels)return;
   switch(type){
+   case 'dawn':case 'vigil':score.ending(type);break;
    case 'rest':score.victory();restUntil=ac.currentTime+4.25;break;
    case 'walk':if(atCourt()){play('drop',.22,0,.81,'walk');break}play(surfaceSound(),.31,s.steps%2?.07:-.07,s.steps%2?.94:1.03,'walk');break;
    case 'mill':play('wood',.32,-.08,.88,'clue');play('drop',.22,.12,1.1,'clue',.056);break;

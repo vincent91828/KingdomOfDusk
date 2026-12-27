@@ -1,6 +1,6 @@
 # 暮鐘之國 · Kingdom of Dusk
 
-V19.8　幽靈模式
+V19.9　缺一個音的搖籃曲
 
 你是王國外來的郵差，投遞單上有七個地址。先送哪一封都可以，不送也可以。遇到還沒看懂的事，手札會替你記著。王城的鐘還等著有人去敲。方向鍵或 WASD 移動，靠近物件按 E 調查，也可直接點選。
 
@@ -22,7 +22,7 @@ V19.8　幽靈模式
 
 回到村裡，去小鹿旅店坐坐。要是看見貓，跟上去。
 
-V19.8 沿用 V16 的瀏覽器進度。離線遊玩請重新下載本版。
+V19.9 沿用 V16 的瀏覽器進度。離線遊玩請重新下載本版。
 
 [版本規劃](ROADMAP.md) · [開發進度](PROGRESS.md) · [音樂與音效出處](SOUND.md)
 
@@ -49,6 +49,7 @@ V19.8 沿用 V16 的瀏覽器進度。離線遊玩請重新下載本版。
     node audiovisual.cjs
     node audiovisual.cjs --v192
     node audiovisual.cjs --v19
+    node audiovisual.cjs --v199
     node audiovisual.cjs --v181
     node audiovisual.cjs --v18
     node audiovisual.cjs --v16

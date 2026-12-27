@@ -81,6 +81,69 @@ const campTest=()=>{
  console.log('V18.1 · both camp maps, walking after crafting, gate dismissal and single key use passed')
 };
 
+// The score, with recordings replaced by their known lengths. Every map in
+// both eras, the borders between them, a boss, the endings and mute.
+const scoreTest=async()=>{
+ const flush=async()=>{for(let i=0;i<6;i++)await null};
+ for(const n of Object.keys(recordings))assert.ok(recordings[n].length>4000,n);
+ let live=[];
+ AudioContext.prototype.decodeAudioData=async function(){return {duration:AudioContext.next}};
+ const source=()=>{
+  const n={buffer:null,playbackRate:{value:1,setTargetAtTime(v){if(!(v>.5&&v<=1.001))throw Error('rate '+v);this.value=v}},connect(){},disconnect(){},
+   start(){n.began=clockNow();n.ends=n.began+n.buffer.duration/n.playbackRate.value;live.push(n)},stop(t){n.ends=Math.min(n.ends,t)}};
+  return n
+ };
+ playing=loaded=true;s=newState();sound=true;initFX();ac.createBufferSource=source;
+ let danger=0,silence=0,heard=new Set(),most=0;
+ const pass=async seconds=>{
+  for(let t=0;t<seconds;t+=.15){
+   advance(150);AudioContext.next=22;
+   const before=score.now();
+   // Beds are decoded first in a round, so give them their longer length.
+   if(before.phrase===null&&before.voices===0)AudioContext.next=48;
+   score.step({},danger);await flush();
+   for(const n of live.filter(n=>n.ends<=clockNow())){live=live.filter(m=>m!==n);n.onended?.()}
+   const now=score.now();if(now.phrase)heard.add(now.phrase);
+   silence+=now.voices?0:.15;most=Math.max(most,live.length)
+  }
+ };
+ const go=(r,x,y,phase=0)=>{s.room=r.id;s.x=x;s.y=y;s.phase=phase};
+ const keys=new Set(['village','woods','coast','snow','vault','kiln','keep']),used=new Set();
+ for(const r of rooms)for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){
+  go(r,x,y);const m=musicScene();
+  if(r===tower){assert.equal(m,null);continue}
+  assert.ok(keys.has(m.key),r.title);assert.ok(m.cut>=500&&m.rate>.8&&m.rate<=1);used.add(m.key)
+ }
+ assert.equal(used.size,7);
+ for(const k of keys)for(const e of ['dusk','past'])assert.ok(recordings[k+'_'+e+'1']&&recordings[k+'_'+e+'2'],k+e);
+ go(land,58,60);score.begin();await pass(6);
+ assert.equal(score.now().key,'village');assert.ok(score.now().voices>0,'the first bed comes within seconds');
+ heard.clear();silence=0;await pass(420);
+ assert.ok(heard.size>=2&&[...heard].every(n=>n.includes('_dusk')));
+ assert.ok(silence>8&&silence<170,'the place has to breathe '+silence);
+ assert.ok(most<=5,'voices piled up '+most);
+ // Two steps over a border change nothing, staying there does.
+ const until=async(test,what)=>{for(let i=0;i<400;i++){if(test(score.now()))return;await pass(.5)}assert.fail(what)};
+ await until(n=>n.key&&n.voices,'music returns after a rest');
+ go(ridge,7,35);await pass(.9);assert.notEqual(score.now().key,'snow');
+ await pass(4);assert.equal(score.now().key,'snow');
+ // Leaving during a rest does not carry the silence into the next place.
+ await until(n=>!n.key,'every place rests');
+ go(land,58,60);await pass(1.5);assert.equal(score.now().key,'village');
+ go(ridge,7,35);await pass(4);
+ // The other era speaks within a few seconds, and only in its own voice.
+ heard.clear();s.phase=1;await pass(12);assert.ok(heard.size&&[...heard].every(n=>n.startsWith('snow_past')),[...heard]+'');
+ s.phase=0;danger=.8;await pass(3);assert.ok(score.now().dread);danger=0;await pass(1);assert.ok(!score.now().dread);
+ film={d:{boss:{}}};await pass(3);assert.ok(score.now().dread);film=null;await pass(1);assert.ok(!score.now().dread);
+ go(tower,12,20);await pass(6);assert.equal(score.now().voices,0);
+ for(let i=0;i<6;i++){finish(i);closeDialog();await flush();await pass(1);assert.ok(score.now().finale);await pass(60);assert.ok(!score.now().finale)}
+ go(land,58,60);await pass(8);assert.ok(score.now().voices);
+ mix.music=0;await pass(1);assert.equal(score.now().voices,0);await pass(40);assert.equal(score.now().voices,0);
+ mix.music=24;await pass(6);assert.ok(score.now().voices);
+ sound=false;await pass(1);assert.equal(live.length,0);
+ console.log('V19.9 · every map has its music, both eras, borders, dread, six endings and mute passed')
+};
+
 // Focused entry point for the switchback, its shared sight/cursor camera
 // and its one-way changes. No long route or audio run is required.
 const passTest=()=>{
@@ -492,8 +555,9 @@ const test=()=>{
 };
 const names=Array.from(js.slice(js.indexOf('function render(name)'),js.indexOf('function play(name,')).matchAll(/case '(\w+)'/g),m=>m[1]);
 names.push(...Array.from(js.matchAll(/"fx_(\w+)":"/g),m=>m[1]));
-new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance',runtime+'\n('+(hotfix?campTest:process.argv.includes('--v193')?climateTest:process.argv.includes('--v192')?hoardTest:process.argv.includes('--v19')?trailTest:process.argv.includes('--v18')?passTest:process.argv.includes('--v16')?quickTest:test)+')()')
- (document,assert,{addEventListener:noop},AudioContext,()=>starts,names,noop,noop,noop,()=>depth,dt=>(clock+=dt));
+const outcome=new Function('document','assert','window','AudioContext','voiceCount','names','setTimeout','clearTimeout','requestAnimationFrame','drawDepth','advance','clockNow',runtime+'\nreturn ('+(process.argv.includes('--v199')?scoreTest:hotfix?campTest:process.argv.includes('--v193')?climateTest:process.argv.includes('--v192')?hoardTest:process.argv.includes('--v19')?trailTest:process.argv.includes('--v18')?passTest:process.argv.includes('--v16')?quickTest:test)+')()')
+ (document,assert,{addEventListener:noop},AudioContext,()=>starts,names,noop,noop,noop,()=>depth,dt=>(clock+=dt),()=>clock/1000);
+if(process.argv.includes('--v199')){outcome.catch(err=>{console.error(err);process.exit(1)});return}
 if(hotfix||process.argv.includes('--v193')||process.argv.includes('--v192')||process.argv.includes('--v19')||process.argv.includes('--v16')||process.argv.includes('--v18'))process.exit(0);
 for(const wave of samples){
  let sum=0;

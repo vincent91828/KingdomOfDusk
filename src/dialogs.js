@@ -97,7 +97,7 @@ function atBell(){
 }
 function finish(i){
  if(!endings.includes(i))endings.push(i);
- storeGame();storeOptions();fx('page');
+ storeGame();storeOptions();fx('page');fx(i===1?'vigil':'dawn');
  const picture=i===5?'<canvas id="distance" width="400" height="180" role="img" aria-label="一大一小兩排腳印，在橋上並在一起"></canvas>':'<div class="viewpoint finale"></div>';
  openDialog('暮鐘之國　·　終章',endStory[i][0],picture+paras(endStory[i][1])+(s.discoveries.post&&[2,3,4].includes(i)?'<p>父親摺下第一個角，莉亞接過來，摺完剩下的。小船的船底有一枚郵戳，日期是今天。</p>':'')+'<div class="entry end">足跡 '+s.steps+' 步　｜　遺物 '+s.bag.length+' 件　｜　交戰 '+s.kills+' 次</div>',[['繼續探索',closeDialog],['回到標題',home]])
  if(i===5)attachView('footprints')
@@ -258,9 +258,9 @@ function mixerDialog(){
   ['walk','腳步','claw'],['clue','異響','pin'],['loot','發現','gem'],['ui','介面','book']];
  const html='<div class="mixBox">'+rows.map(([key,name,ic])=>'<div class="mixRow"><label for="mix-'+key+'">'+icon(ic)+name+'</label><output id="level-'+key+'">'+mix[key]+'%</output><input id="mix-'+key+'" type="range" min="0" max="100" step="1" value="'+mix[key]+'"><button class="option" data-check="'+key+'" aria-label="試聽'+name+'" '+(sound?'':'disabled')+'>試聽</button></div>').join('')+'</div>'+
   '<div class="options"><button id="master" class="option">'+icon(sound?'volume':'mute')+(sound?'關閉聲音':'開啟聲音')+'</button><button id="caption" class="option" aria-pressed="'+subtitles+'">'+icon('pin')+'方位字幕　'+(subtitles?'開':'關')+'</button></div>'+
-  '<details class="credits small"><summary>樂曲與音效來源</summary><p>公版樂譜選段改編　·　鋼琴、豎琴與弦樂</p>'+
-  '<p>薩替　Gymnopédie nº 1（1895 版）、Gnossienne nº 1（1913 版）<br>德布西　Clair de lune（1905）、Des pas sur la neige（1910）<br>蕭邦　前奏曲作品 28 第 4、20 首（1839 版）<br>巴赫　無伴奏大提琴組曲前奏曲 BWV 1007（1879 版）</p>'+
-  '<p>音色　Tim Brechbill · TimGM6mb<br>音效　Dr. Richard Boulanger et al · <a href="https://archive.org/details/Berklee44v10" target="_blank" rel="noopener noreferrer">trash-empty</a> / <a href="https://archive.org/details/Berklee44v12" target="_blank" rel="noopener noreferrer">bell</a>（擷取、變調、濾波與混音） · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></p></details>';
+  '<details class="credits small"><summary>樂曲與音效來源</summary><p>原創配樂　·　為本作譜寫</p>'+
+  '<p>樂器取樣　Versilian Studios · VSCO 2 Community Edition、Versilian Community Sample Library（CC0）</p>'+
+  '<p>音效　Dr. Richard Boulanger et al · <a href="https://archive.org/details/Berklee44v10" target="_blank" rel="noopener noreferrer">trash-empty</a> / <a href="https://archive.org/details/Berklee44v12" target="_blank" rel="noopener noreferrer">bell</a>（擷取、變調、濾波與混音） · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></p></details>';
  openDialog('遊戲設定','音量與提示',html,[['返回設定',settingsDialog],['重設音量',()=>{Object.assign(mix,defaultMix);storeOptions();acoustic.refresh();mixerDialog()}]]);
  for(const [key] of rows){
   const range=$('mix-'+key);
